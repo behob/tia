@@ -125,4 +125,8 @@ const sectors = defineCollection({
     sections: z.array(z.string()).min(1),
   }),
 });
-export const collections = { blog, portfolio, services, team, sectors };
+const products = defineCollection({
+  loader: glob({ pattern: '**/*.json', base: './src/content/products' }),
+  schema: z.object({ name: z.string(), category: z.string(), image: imagePath, description: z.string() }),
+});
+export const collections = { products, blog, portfolio, services, team, sectors };

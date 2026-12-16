@@ -32,7 +32,7 @@ const { post } = Astro.props;
       <div class="row gy-5 justify-content-center">
         <div class="col-lg-8 col-md-12">
           <div class="blog-details-wrap">
-            <a class="back-to-blog" href="/blog-grid">← Back to Blog</a>
+            <a class="back-to-blog" href="/blog-grid/">← Back to Blog</a>
             <div class="post-card post-card-2 inner-post">
               <div class="post-content">
                 <ul class="post-meta">
@@ -108,7 +108,7 @@ const { post } = Astro.props;
                 {
                   post.tags.map((tag) => (
                     <li>
-                      <a href={`/blog/tag/${taxonomySlug(tag)}`}>{tag}</a>
+                      <a href={`/blog/tag/${taxonomySlug(tag)}/`}>{tag}</a>
                     </li>
                   ))
                 }
@@ -139,7 +139,7 @@ const { post } = Astro.props;
                 </div>
               )
             }
-            <p class="mt-40">Have a question about your space? <a href="/contact">Talk to our design team</a>.</p>
+            <p class="mt-40">Have a question about your space? <a href="/contact/">Talk to our design team</a>.</p>
           </div>
         </div>
       </div>

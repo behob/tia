@@ -1,0 +1,16 @@
+---
+import type { BlogPost } from '../../data/blog';
+interface Props {
+  post: BlogPost;
+}
+const { post } = Astro.props;
+---
+
+<div class="post-content">
+  <ul class="post-meta">
+    <li>{post.date}</li>
+    <li>By <span>{post.author}</span></li>
+  </ul>
+  <h3 class="title"><a href={post.href}>{post.title}</a></h3>
+  <p>{post.excerpt}</p>
+</div>

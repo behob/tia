@@ -28,7 +28,7 @@ export async function getBlogPosts(): Promise<BlogPost[]> {
 }
 
 export function getBlogHref(slug: string) {
-  return `/blog/${slug}`;
+  return `/blog/${slug}/`;
 }
 
 export const defaultBlogSlug = 'transform-your-home-with-the-modern-interior-design-tips';

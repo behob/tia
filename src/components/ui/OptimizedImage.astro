@@ -19,9 +19,13 @@ const image = images[src.replace('/assets/img/', '/src/assets/images/')]?.defaul
 const width = Number(attrs.width ?? image?.width);
 const height = Number(attrs.height ?? (image ? Math.round((width * image.height) / image.width) : undefined));
 const widths = image
-  ? [...new Set([320, 640, 960, 1280, 1920, width].filter((value) => value > 0 && value <= image.width))].sort(
-      (a, b) => a - b,
-    )
+  ? [
+      ...new Set(
+        [320, 640, 960, 1280, 1920, width, ...(src.endsWith('/about-img-1.webp') ? [480, 720] : [])].filter(
+          (value) => value > 0 && value <= image.width,
+        ),
+      ),
+    ].sort((a, b) => a - b)
   : [];
 const decorative = attrs['aria-hidden'] === 'true' || ['shape', 'shapes', 'decoration'].includes(alt.toLowerCase());
 ---

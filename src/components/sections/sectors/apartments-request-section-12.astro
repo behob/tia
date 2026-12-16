@@ -1,4 +1,5 @@
 ---
+import RequestDetails from '../RequestDetails.astro';
 import ContactForm from '../ContactForm.astro';
 interface Props {}
 ---
@@ -43,17 +44,7 @@ interface Props {}
               Have a <span>Project in <br /> Mind?</span> Let’s Make It <br /> Happen
             </h2>
           </div>
-          <div class="request-item-wrap">
-            <div class="request-item white-content">
-              <span>Address</span>
-              <p>5609 E Sprague Ave, Spokane <br /> Valley, WA 99212, USA</p>
-            </div>
-            <div class="request-item white-content">
-              <span>Support</span>
-              <a href="tel:+0844560789">+(084) 456-0789</a>
-              <a href="mailto:support@example.com">support@example.com</a>
-            </div>
-          </div>
+          <RequestDetails />
         </div>
       </div>
       <div class="col-lg-6">

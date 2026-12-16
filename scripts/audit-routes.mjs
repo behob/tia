@@ -77,6 +77,8 @@ const redirects = new Map(
 );
 
 const redirectDestinations = new Map([
+  ['/gallary-1', '/gallery-1/'],
+  ['/gallary-2', '/gallery-2/'],
   ['/index-2', '/spaces/apartments/'],
   ['/index-3', '/spaces/villas/'],
   ['/index-4', '/spaces/retail-spaces/'],

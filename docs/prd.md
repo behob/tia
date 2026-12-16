@@ -32,7 +32,7 @@ Publication is **build-time**, not a scheduler: changing JSON or reaching a futu
 
 **Potential follow-up work, not committed features:** remaining legacy-script reduction, editorial approval, and authorized live form tests. Production performance measurement, native HTTP redirect verification and the focused accessibility fixes are complete. See [tasks](tasks.md).
 
-**Outside the implemented product scope:** visitor accounts, admin/CMS editing, checkout/payment processing, working public comment/review submission, newsletter campaign delivery, and automatic scheduled publishing. Shop/pricing/demo routes still exist; their presence does not establish a commerce requirement. Arabic/localization, CRM integration and these additional features require product decisions.
+**Outside the implemented product scope:** visitor accounts, admin/CMS editing, checkout/payment processing, working public comment/review submission, newsletter campaign delivery, and automatic scheduled publishing. Shop and pricing remain indexed for enquiries. Visitors can search and filter products, select a quantity and send an enquiry about a product, service or plan. Arabic/localization, CRM integration and these additional features require product decisions.
 
 ## Nonfunctional requirements and dependencies
 

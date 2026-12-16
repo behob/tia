@@ -6,6 +6,12 @@ interface Props {}
   ><span id="scroll-percentage-value" aria-hidden="true"></span></button
 >
 <script>
+  document.addEventListener('click', (event) => {
+    const link = event.target instanceof Element ? event.target.closest('a') : null;
+    if (link?.protocol === 'tel:' || link?.protocol === 'mailto:') {
+      window.dispatchEvent(new CustomEvent('tia:conversion', { detail: link.protocol === 'tel:' ? 'phone' : 'email' }));
+    }
+  });
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const panels = [
     { id: 'popup-search-box', selector: '.dl-search-icon', close: '.search-close', className: 'toggled' },

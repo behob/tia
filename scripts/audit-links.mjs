@@ -27,7 +27,9 @@ function normalizeInternalPath(href) {
   return clean || '/';
 }
 
-const htmlFiles = existsSync(distDir) ? walkHtml(distDir).filter((file) => !routeFromHtml(file).startsWith('/gallary-')) : [];
+const htmlFiles = existsSync(distDir)
+  ? walkHtml(distDir).filter((file) => !routeFromHtml(file).startsWith('/gallary-'))
+  : [];
 const routes = new Set(htmlFiles.map(routeFromHtml));
 const publicFiles = new Set();
 
@@ -49,6 +51,14 @@ walkPublic(join(process.cwd(), 'public'));
 for (const file of htmlFiles) {
   const route = routeFromHtml(file);
   const html = readFileSync(file, 'utf8');
+  if (/support@example\.com|Spokane|0844560789|lorem ipsum|Modest, recently established|href="#"/i.test(html))
+    failures.push(route + ': placeholder content or link');
+  for (const [, href] of html.matchAll(/<a\b[^>]*\shref="(\/[^"]*)"/g)) {
+    const path = href.split(/[?#]/)[0];
+    if (routes.has(path) && path !== '/') failures.push(route + ': use trailing slash for ' + href);
+    if (href.endsWith('#enquiry') && !readFileSync(join(distDir, path, 'index.html'), 'utf8').includes('id="enquiry"'))
+      failures.push(route + ': missing enquiry form for ' + href);
+  }
   const matches = [
     ...html.matchAll(/\s(?:href|src|action)=(["'])(.*?)\1/g),
     ...html.matchAll(/\sdata-background(?:-mobile)?=(["'])(.*?)\1/g),
@@ -72,7 +82,12 @@ for (const file of htmlFiles) {
       continue;
     }
 
-    if (rawValue.startsWith('/assets/') || rawValue.startsWith('/_astro/') || rawValue === '/favicon.svg' || rawValue === '/favicon.ico') {
+    if (
+      rawValue.startsWith('/assets/') ||
+      rawValue.startsWith('/_astro/') ||
+      rawValue === '/favicon.svg' ||
+      rawValue === '/favicon.ico'
+    ) {
       const assetPath = rawValue.split('#')[0].split('?')[0];
       if (assetPath.startsWith('/assets/') && !publicFiles.has(assetPath)) {
         failures.push(`${route}: missing asset link ${rawValue}`);
@@ -92,6 +107,15 @@ for (const file of htmlFiles) {
   }
 }
 
+for (const [, location] of readFileSync(join(distDir, 'sitemap-0.xml'), 'utf8').matchAll(/<loc>(.*?)<\/loc>/g)) {
+  const html = readFileSync(join(distDir, new URL(location).pathname, 'index.html'), 'utf8');
+  if (
+    html.includes('http-equiv="refresh"') ||
+    html.includes('content="noindex') ||
+    !html.includes('<link rel="canonical" href="' + location + '"')
+  )
+    failures.push(location + ': sitemap must list final indexable canonical pages');
+}
 if (failures.length > 0) {
   console.error(failures.join('\n'));
   process.exit(1);

@@ -15,14 +15,14 @@ const entries = [
   ...portfolioDetailPages.map((project) => ({
     title: project.title,
     description: project.seoDescription,
-    href: `/portfolio/${project.slug}`,
+    href: `/portfolio/${project.slug}/`,
     type: 'Project',
   })),
   ...[
     ...site.nav.home,
     ...site.nav.services,
     ...site.nav.pages,
-    { label: 'Contact TIA Interior', href: '/contact' },
+    { label: 'Contact TIA Interior', href: '/contact/' },
   ].map((page) => ({
     title: page.label,
     description: `Explore ${page.label.toLowerCase()} at TIA Interior.`,

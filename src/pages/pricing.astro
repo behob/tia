@@ -70,8 +70,8 @@ import { pricingPlans, pricingFeatures } from '../data/pricing';
                   ))}
                 </ul>
                 <div class="pricing-btn">
-                  <a href="/contact" class="tl-primary-btn">
-                    Purchase Now{' '}
+                  <a href={"/contact/?topic=" + encodeURIComponent(plan.name) + "#enquiry"} class="tl-primary-btn">
+                    Enquire Now{' '}
                     <span class="icon">
                       <i class="fa-regular fa-arrow-right" />
                     </span>

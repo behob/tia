@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { createReadStream, existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
+import { createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, resolve, sep } from 'node:path';
 import { chromium } from '@playwright/test';
@@ -37,6 +37,8 @@ try {
   const page = await context.newPage();
   await page.addInitScript(() => {
     const callbacks = new Map();
+    window.conversions = [];
+    window.addEventListener('tia:conversion', (event) => window.conversions.push(event.detail));
     let nextWidget = 0;
     window.turnstile = {
       render(container, options) {
@@ -119,6 +121,7 @@ try {
     await page.getByRole('button', { name: 'Send Message' }).click();
     await page.getByRole('status').filter({ hasText: 'Your message has been sent.' }).waitFor();
     assert.equal(await page.getByLabel('Full Name').inputValue(), '');
+    assert.deepEqual(await page.evaluate(() => window.conversions), ['enquiry']);
     await page.unroute('**/api/mail');
     await page.screenshot({ path: `.astro/site-verification/contact-${width}.png`, fullPage: true });
   }
@@ -138,6 +141,7 @@ try {
   await newsletter.getByRole('button', { name: 'Subscribe to newsletter' }).click();
   await newsletter.getByRole('status').filter({ hasText: 'You are subscribed' }).waitFor();
   assert.equal(await newsletter.getByLabel('Email address for newsletter').inputValue(), '');
+  assert.deepEqual(await page.evaluate(() => window.conversions), ['newsletter']);
   await page.unroute('**/api/newsletter');
   const routes = [
     '/',
@@ -180,7 +184,7 @@ try {
     });
   }
   await page.goto(base + '/blog-list/2');
-  assert.equal(await page.locator('link[rel="canonical"]').getAttribute('href'), 'https://tiadecors.com/blog-grid/2');
+  assert.equal(await page.locator('link[rel="canonical"]').getAttribute('href'), 'https://tiadecors.com/blog-grid/2/');
   assert.equal(await page.locator('script[src^="/assets/js/"]').count(), 0);
   const post = 'four-ways-for-creating-extra-space-in-small-homes';
   await page.goto(base + '/blog/' + post);
@@ -242,6 +246,61 @@ try {
   await reducedPage.goto(base, { waitUntil: 'networkidle' });
   assert.equal(await reducedPage.evaluate(() => Boolean(window.ScrollSmoother?.get?.())), false);
   assert.equal(await reducedPage.evaluate(() => Boolean(window.mainSlider?.autoplay?.running)), false);
+  await reducedPage.setViewportSize({ width: 390, height: 844 });
+  for (const [index, plan] of ['Basic', 'Premium'].entries()) {
+    await reducedPage.goto(base + '/spaces/retail-spaces/');
+    const link = reducedPage.locator('.pricing-btn a').nth(index);
+    if (index === 0) {
+      await link.focus();
+      await link.press('Enter');
+    } else await link.click();
+    await reducedPage.waitForURL('**/contact/?topic=*#enquiry');
+    assert((await reducedPage.locator('#enquiry-message').inputValue()).includes('Retail ' + plan + ' Plan'));
+  }
+  await reducedPage.goto(base + '/shop/');
+  const cards = reducedPage.locator('[data-category]:visible');
+  assert.equal(await cards.count(), 9);
+  const name = await cards.last().getAttribute('data-name');
+  await reducedPage.getByRole('searchbox', { name: 'Search products' }).fill(name);
+  assert.equal(await cards.count(), 1);
+  await cards.first().locator('.title a').click();
+  await reducedPage.getByLabel('Quantity').fill('3');
+  await reducedPage.getByRole('button', { name: 'Enquire About This Item' }).click();
+  await reducedPage.waitForURL('**/contact/?topic=*#enquiry');
+  assert((await reducedPage.locator('#enquiry-message').inputValue()).includes(name + ' (quantity 3)'));
+  // Include noindex archive variants and utility pages, skipping redirect stubs.
+  const scanRoutes = readdirSync(root, { recursive: true })
+    .filter(
+      (file) => file.endsWith('index.html') && !readFileSync(join(root, file), 'utf8').includes('http-equiv="refresh"'),
+    )
+    .map((file) => '/' + file.split(sep).join('/').slice(0, -10));
+  const issues = [];
+  async function scan() {
+    const tab = await reduced.newPage();
+    while (scanRoutes.length) {
+      const path = scanRoutes.pop();
+      await tab.setViewportSize({ width: 390, height: 844 });
+      await tab.goto(base + path);
+      await tab.addScriptTag({ path: 'node_modules/axe-core/axe.min.js' });
+      const failures = await tab.evaluate(async () => {
+        await document.fonts.ready;
+        const result = await window.axe.run({
+          runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
+        });
+        return result.violations.map((rule) => rule.id + ' ' + rule.nodes[0].target.join(' '));
+      });
+      for (const issue of failures) issues.push(path + ' ' + issue);
+      for (const width of [390, 1440]) {
+        await tab.setViewportSize({ width, height: 900 });
+        if (await tab.evaluate(() => document.documentElement.scrollWidth > innerWidth))
+          issues.push(path + ' overflow at ' + width);
+      }
+    }
+    await tab.close();
+  }
+  console.log('Scanning ' + scanRoutes.length + ' pages for accessibility and overflow');
+  await Promise.all([scan(), scan(), scan()]);
+  assert.deepEqual(issues, []);
   const noJs = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
   await noJs.route('**/*', (route) =>
     new URL(route.request().url()).origin === base ? route.continue() : route.abort(),
@@ -261,6 +320,18 @@ try {
   assert.match(await plain.locator('h1').textContent(), /Page Not Found/);
   // Transfer-size budgets catch accidental reintroduction of global plugins.
   const home = readFileSync(join(root, 'index.html'), 'utf8');
+  const bootstrapPath = '/assets/css/bootstrap-home.min.css';
+  assert(home.includes(bootstrapPath) && !home.includes('/assets/css/bootstrap.min.css'));
+  assert(statSync(join(root, bootstrapPath)).size < 40000, 'Keep homepage Bootstrap below 40 KB');
+  const fullCss = readFileSync(join(root, 'assets/css/bootstrap.min.css'), 'utf8');
+  const homeCss = readFileSync(join(root, bootstrapPath), 'utf8');
+  for (const cls of home.matchAll(/ class="([^"]+)"/g)) {
+    for (const token of cls[1].split(/\s+/)) {
+      if (!/^[a-z][a-z0-9-]+$/.test(token)) continue;
+      const selector = new RegExp('\\.' + token + '(?![a-z0-9-])');
+      if (selector.test(fullCss)) assert(selector.test(homeCss), 'Missing Bootstrap class ' + token);
+    }
+  }
   const legacy = [...home.matchAll(/<script[^>]*src="(\/assets\/js\/[^\"]+)"/g)].map((m) => m[1]);
   assert(legacy.length <= 15, `Home loads ${legacy.length} legacy scripts`);
   const bytes = legacy.reduce((total, src) => total + statSync(join(root, src)).size, 0);

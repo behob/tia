@@ -1,8 +1,14 @@
 # Tasks and progress
 
-Updated 23 September 2026. Status vocabulary: `todo`, `in_progress`, `blocked`, `done`. IDs remain stable; mark work done only after its acceptance criteria are checked.
+Updated 16 December 2026. Status vocabulary: `todo`, `in_progress`, `blocked`, `done`. IDs remain stable; mark work done only after its acceptance criteria are checked.
 
 **Next actionable task: DOC-002**, reconcile outdated historical descriptions while preserving migration history and current guardrails.
+
+## December audit
+
+- AUD-001 done locally. Repaired contact details, enquiry links, placeholder copy, product and service navigation, accessibility, sitemap and canonical URLs. Added regression checks to `npm run verify`.
+- AUD-002 done locally. Reduced homepage styles, added responsive image options, privacy information, conversion events and static header rules. See the [audit follow-up](audit-2026-12-16.md).
+- AUD-003 blocked on owner review and release. Confirm claims, imagery, commercial terms, data retention, unsubscribe operations and measurement provider. Verify deployed headers, redirects, mobile performance and authorized delivery.
 
 ## Open work
 

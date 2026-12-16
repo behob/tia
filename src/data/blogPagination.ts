@@ -7,7 +7,7 @@ export function getBlogPageCount(postCount: number) {
 }
 
 export function getBlogArchiveHref(view: BlogView, page = 1) {
-  return page === 1 ? `/blog-${view}` : `/blog-${view}/${page}`;
+  return page === 1 ? `/blog-${view}/` : `/blog-${view}/${page}/`;
 }
 
 export function paginateBlogPosts<T>(posts: readonly T[], currentPage = 1) {

@@ -24,10 +24,10 @@ const { page, label } = Astro.props;
 ---
 
 <Layout
-  title={`${label}${page.currentPage > 1 ? ` - Page ${page.currentPage}` : ''} - TIA Interior Blog`}
-  description={`Explore ${label.toLowerCase()} ideas and advice from TIA Interior.`}
+  title={`${label} ${Astro.params.taxonomy === 'tag' ? 'Tag' : 'Category'}${page.currentPage > 1 ? ` - Page ${page.currentPage}` : ''} - TIA Interior Blog`}
+  description={`Explore ${label.toLowerCase()} ideas in the TIA Interior blog ${Astro.params.taxonomy} archive, page ${page.currentPage}.`}
 >
-  <PageHeader title={label} currentPage={label} parentLabel="Blog" parentHref="/blog-grid" />
+  <PageHeader title={label} currentPage={label} parentLabel="Blog" parentHref="/blog-grid/" />
   <section class="pt-130 pb-130">
     <div class="container container-2">
       <div class="row gy-5">
@@ -42,7 +42,7 @@ const { page, label } = Astro.props;
       <nav class="mt-40" aria-label="Blog pagination">
         {
           page.url.prev && (
-            <a class="tl-primary-btn" href={page.url.prev}>
+            <a class="tl-primary-btn" href={page.url.prev.replace(/\/?$/, '/')}>
               Previous
             </a>
           )
@@ -50,7 +50,7 @@ const { page, label } = Astro.props;
         <span> Page {page.currentPage} of {page.lastPage} </span>
         {
           page.url.next && (
-            <a class="tl-primary-btn" href={page.url.next}>
+            <a class="tl-primary-btn" href={page.url.next.replace(/\/?$/, '/')}>
               Next
             </a>
           )

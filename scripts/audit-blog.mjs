@@ -86,7 +86,7 @@ try {
         );
         assert.deepEqual(
           await links.evaluateAll((elements) => elements.map((el) => el.getAttribute('href'))),
-          expectedPosts.map((post) => `/blog/${post.slug}`),
+          expectedPosts.map((post) => `/blog/${post.slug}/`),
         );
         const cards = page.locator('#blog-posts .post-card');
         for (const [index, post] of expectedPosts.entries()) {
@@ -112,7 +112,7 @@ try {
         );
         const blogMenu = page
           .locator('header .mobile-menu-items > ul > li')
-          .filter({ has: page.locator('a[href="/blog-grid"]') });
+          .filter({ has: page.locator('a[href="/blog-grid/"]') });
         assert.equal(await blogMenu.count(), 1);
         assert.equal(await blogMenu.locator('ul').count(), 0);
         assert(
@@ -154,7 +154,7 @@ try {
     assert.equal(article.headline, post.title);
     for (const alias of post.aliases ?? []) {
       assert(
-        readFileSync(join(root, 'blog', alias, 'index.html'), 'utf8').includes(`/blog/${post.slug}`),
+        readFileSync(join(root, 'blog', alias, 'index.html'), 'utf8').includes(`/blog/${post.slug}/`),
         `Missing redirect: ${alias}`,
       );
     }
@@ -162,7 +162,7 @@ try {
   const modernSlug = 'transform-your-home-with-the-modern-interior-design-tips';
   for (const legacy of ['blog-single', 'blog-details']) {
     await page.goto(`${base}/${legacy}`);
-    await page.waitForURL(`**/blog/${modernSlug}`);
+    await page.waitForURL(`**/blog/${modernSlug}/`);
   }
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 1000 });

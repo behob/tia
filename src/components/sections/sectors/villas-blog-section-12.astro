@@ -1,7 +1,8 @@
 ---
 import OptimizedImage from '../../ui/OptimizedImage.astro';
 import { getBlogPosts } from '../../../data/blog';
-const blogDates = new Map((await getBlogPosts()).map((post) => [post.slug, post.date]));
+import SectorArticle from '../../cards/SectorArticle.astro';
+const posts = await getBlogPosts();
 interface Props {}
 ---
 
@@ -37,67 +38,28 @@ interface Props {}
         <div class="swiper-slide">
           <div class="post-card">
             <div class="post-thumb">
-              <OptimizedImage src="/assets/img/blog/post-1.webp" alt="post" loading="lazy" />
-              <span class="category">exteriors</span>
+              <OptimizedImage src="/assets/img/blog/post-1.webp" alt="" loading="lazy" />
+              <span class="category">{posts[0].category}</span>
             </div>
-            <div class="post-content">
-              <ul class="post-meta">
-                <li>{blogDates.get('four-ways-for-creating-extra-space-in-small-homes')}</li>
-                <li>By <span>Admin</span></li>
-              </ul>
-              <h3 class="title">
-                <a href="/blog/four-ways-for-creating-extra-space-in-small-homes"
-                  >Four Ways for Creating Extra Space in Small Homes</a>
-              </h3>
-              <p>
-                Modest, recently established interior design company that seeks to address a variety of topics,
-                including…
-              </p>
-            </div>
+            <SectorArticle post={posts[0]} />
           </div>
         </div>
         <div class="swiper-slide">
           <div class="post-card">
             <div class="post-thumb">
-              <OptimizedImage src="/assets/img/blog/post-2.webp" alt="post" loading="lazy" />
-              <span class="category">exteriors</span>
+              <OptimizedImage src="/assets/img/blog/post-2.webp" alt="" loading="lazy" />
+              <span class="category">{posts[1].category}</span>
             </div>
-            <div class="post-content">
-              <ul class="post-meta">
-                <li>{blogDates.get('four-ways-for-creating-extra-space-in-small-homes')}</li>
-                <li>By <span>Admin</span></li>
-              </ul>
-              <h3 class="title">
-                <a href="/blog/four-ways-for-creating-extra-space-in-small-homes"
-                  >Four Ways for Creating Extra Space in Small Homes</a>
-              </h3>
-              <p>
-                Modest, recently established interior design company that seeks to address a variety of topics,
-                including…
-              </p>
-            </div>
+            <SectorArticle post={posts[1]} />
           </div>
         </div>
         <div class="swiper-slide">
           <div class="post-card">
             <div class="post-thumb">
-              <OptimizedImage src="/assets/img/blog/post-3.webp" alt="post" loading="lazy" />
-              <span class="category">exteriors</span>
+              <OptimizedImage src="/assets/img/blog/post-3.webp" alt="" loading="lazy" />
+              <span class="category">{posts[2].category}</span>
             </div>
-            <div class="post-content">
-              <ul class="post-meta">
-                <li>{blogDates.get('four-ways-for-creating-extra-space-in-small-homes')}</li>
-                <li>By <span>Admin</span></li>
-              </ul>
-              <h3 class="title">
-                <a href="/blog/four-ways-for-creating-extra-space-in-small-homes"
-                  >Four Ways for Creating Extra Space in Small Homes</a>
-              </h3>
-              <p>
-                Modest, recently established interior design company that seeks to address a variety of topics,
-                including…
-              </p>
-            </div>
+            <SectorArticle post={posts[2]} />
           </div>
         </div>
       </div>

@@ -1,5 +1,5 @@
 import { portfolioDetail } from './portfolio';
-import { serviceFaqs, serviceNames } from './services';
+import { serviceFaqs, serviceDetails } from './services';
 import { site } from './site';
 
 export type OgType = 'website' | 'article';
@@ -167,6 +167,7 @@ export const routeMeta = {
     ogType: 'article',
     schemaType: 'article',
   },
+  '/privacy': { title: 'Privacy - TIA Interior', description: 'How TIA Interior handles enquiries and newsletter subscriptions.', schemaType: 'utility' },
   '/contact': {
     title: 'Contact Us - TIA Interior',
     description: "Get in touch with TIA Interior. Let's discuss your next luxury interior design project in Dubai.",
@@ -369,7 +370,7 @@ export function createPageJsonLd(meta: PageMeta, input: JsonLdInput) {
       hasOfferCatalog: {
         '@type': 'OfferCatalog',
         name: 'Interior design services',
-        itemListElement: serviceNames.map((name) => ({
+        itemListElement: serviceDetails.map(({title: name}) => ({
           '@type': 'Offer',
           itemOffered: {
             '@type': 'Service',

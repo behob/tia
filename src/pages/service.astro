@@ -1,4 +1,5 @@
 ---
+import { serviceHref } from '../data/services';
 import OptimizedImage from '../components/ui/OptimizedImage.astro';
 import Layout from '../layouts/Layout.astro';
 import PageHeader from '../components/ui/PageHeader.astro';
@@ -55,7 +56,7 @@ import { featureServices, iconServices } from '../data/services';
                   </div>
                 </div>
                 <div class="feature-content">
-                  <h3 class="title">{service.title}</h3>
+                  <h3 class="title"><a href={serviceHref(service.title)}>{service.title}</a></h3>
                   <p>{service.desc}</p>
                 </div>
               </div>

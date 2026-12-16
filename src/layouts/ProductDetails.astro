@@ -1,0 +1,131 @@
+---
+import OptimizedImage from '../components/ui/OptimizedImage.astro';
+import Layout from '../layouts/Layout.astro';
+import PageHeader from '../components/ui/PageHeader.astro';
+
+import type { CollectionEntry } from 'astro:content';
+import { products } from '../data/products';
+import ProductCard from '../components/cards/ProductCard.astro';
+interface Props {
+  item: CollectionEntry<'products'>;
+}
+const { item } = Astro.props;
+const product = item.data;
+const enquiry = '/contact/?topic=' + encodeURIComponent(product.name) + '#enquiry';
+const tabs = [
+  { id: 'description', label: 'Description', text: product.description },
+  {
+    id: 'information',
+    label: 'Additional information',
+    text: 'Contact the studio for dimensions, finish options, current pricing and availability.',
+  },
+  {
+    id: 'enquiries',
+    label: 'Enquiries',
+    text: 'Include the room dimensions and the quantity you need in your enquiry.',
+  },
+];
+const relatedProducts = products.filter((other) => other.id !== item.id).slice(0, 4);
+---
+
+<Layout title={product.name + ' - TIA Interior'} description={product.description} ogImage={product.image}>
+  <PageHeader title="Shop Details" currentPage={product.name} />
+  <section class="shop-section single pt-100 pb-100">
+    <div class="container container-2">
+      <div class="row">
+        <div class="col-lg-6 product-details-wrap">
+          <div class="product-details-img">
+            <OptimizedImage src={product.image} alt={product.name} loading="eager" />
+          </div>
+        </div>
+        <div class="col-lg-6">
+          <div class="product-details">
+            <div class="product-info">
+              <div class="product-inner">
+                <span class="category">{product.category}</span>
+                <h2 class="title">{product.name}</h2>
+                <h4 class="price">Price on request</h4>
+                <p class="pricing-desc">{product.description}</p>
+                <h4 class="quantity-title">Quantity:</h4>
+                <div class="product-btn">
+                  <form id="item-enquiry" action="/contact/#enquiry">
+                    <input type="hidden" name="topic" value={product.name} />
+                    <input type="number" name="quantity" min="1" max="100" step="1" value="1" aria-label="Quantity" />
+                  </form>
+                  <div class="cart-btn-wrap-2">
+                    <button type="submit" form="item-enquiry" class="cp-primary-btn cart-btn"
+                      >Enquire About This Item</button
+                    >
+                  </div>
+                </div>
+                <ul class="product-meta">
+                  <li><a href={enquiry}>Ask about availability</a></li>
+                  <li><a href="/shop/">Browse the collection</a></li>
+                </ul>
+                <ul class="product-list"><li>Category: {product.category}</li><li>Reference: TIA-{item.id}</li></ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section class="product-description pb-100">
+    <div class="container container-2">
+      <ul class="nav tab-navigation" id="product-tab-navigation" role="tablist" aria-label="Product information">
+        {
+          tabs.map(({ id, label }, i) => (
+            <li role="presentation">
+              <button
+                type="button"
+                id={id + '-tab'}
+                class:list={{ active: i === 0 }}
+                data-bs-toggle="tab"
+                data-bs-target={'#' + id}
+                role="tab"
+                aria-controls={id}
+                aria-selected={i === 0}
+              >
+                {label}
+              </button>
+            </li>
+          ))
+        }
+      </ul>
+      <div class="tab-content" id="product-tab-content">
+        {
+          tabs.map(({ id, text }, i) => (
+            <div
+              class:list={['tab-pane fade description', { active: i === 0, show: i === 0 }]}
+              id={id}
+              role="tabpanel"
+              aria-labelledby={id + '-tab'}
+              tabindex="0"
+            >
+              <div class="desc-wrap">
+                <p>{text}</p>
+                {id === 'enquiries' && <a href={enquiry}>Enquire about {product.name}</a>}
+              </div>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+  <section class="shop-inner pb-150">
+    <div class="container container-2">
+      <div class="section-heading">
+        <h2 class="section-title title-2">Related Products</h2>
+      </div>
+      <div class="row">
+        {
+          relatedProducts.map((product) => (
+            <div class="col-lg-3 col-md-6">
+              <ProductCard item={product} />
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </section></Layout
+>

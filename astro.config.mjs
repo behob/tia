@@ -1,15 +1,25 @@
 // @ts-check
+import { readFileSync } from 'node:fs';
+const redirects = new Set(
+  readFileSync(new URL('./public/_redirects', import.meta.url), 'utf8')
+    .split(/\r?\n/)
+    .filter((line) => line.startsWith('/'))
+    .map((line) => line.split(/\s+/)[0]),
+);
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 
+import { buildHomeStyles } from './scripts/home-styles.mjs';
 import cloudflare from '@astrojs/cloudflare';
 
 // https://astro.build/config
 export default defineConfig({
   site: 'https://tiadecors.com',
   integrations: [
+    { name: 'homepage-styles', hooks: { 'astro:build:start': buildHomeStyles } },
     sitemap({
       filter: (url) =>
+        !redirects.has(new URL(url).pathname) &&
         !/^\/(?:index-[2-9]|blog-(?:list|standard|single|details)|search|404|error-page|coming-soon)(?:\/|$)/.test(
           new URL(url).pathname,
         ),

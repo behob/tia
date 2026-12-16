@@ -1,4 +1,5 @@
 ---
+import { serviceHref } from '../../data/services';
 import OptimizedImage from '../ui/OptimizedImage.astro';
 
 interface Props {
@@ -9,7 +10,7 @@ interface Props {
   href?: string;
 }
 
-const { icon, title, description, desc, href = '/service-details' } = Astro.props;
+const { icon, title, description, desc, href = serviceHref(title) } = Astro.props;
 const cardDescription = description || desc || '';
 ---
 

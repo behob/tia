@@ -110,7 +110,11 @@ interface Props {}
         feedback.textContent = await response.text();
         feedback.classList.toggle('error', !response.ok);
         feedback.classList.toggle('success', response.ok);
-        if (response.ok) form.reset();
+        if (response.ok) {
+          form.reset();
+          const detail = form.getAttribute('action') === '/api/newsletter' ? 'newsletter' : 'enquiry';
+          window.dispatchEvent(new CustomEvent('tia:conversion', { detail }));
+        }
       } catch {
         feedback.textContent = 'The request could not be completed. Please try again or email info@tiadecors.com.';
       } finally {

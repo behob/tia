@@ -1,0 +1,16 @@
+---
+import { site } from '../../data/site';
+interface Props {}
+---
+
+<div class="request-item-wrap">
+  <div class="request-item white-content">
+    <span>Address</span>
+    <p>{site.address}</p>
+  </div>
+  <div class="request-item white-content">
+    <span>Support</span>
+    <a href={`tel:${site.phoneRaw}`}>{site.phone}</a>
+    <a href={`mailto:${site.email}`}>{site.email}</a>
+  </div>
+</div>

@@ -78,7 +78,7 @@ const { member } = Astro.props;
                     <div class="skills-item fade-top">
                       <h4 class="title">{skill.title}</h4>
                       <div class="progress">
-                        <div class="progress-bar" role="progressbar" style={`width: ${skill.width}`}>
+                        <div class="progress-bar" role="progressbar" aria-label={skill.title} aria-valuenow={parseInt(skill.width, 10)} style={`width: ${skill.width}`}>
                           <span>{skill.width}</span>
                           <div class="dot" />
                         </div>

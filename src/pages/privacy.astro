@@ -1,0 +1,33 @@
+---
+import Layout from '../layouts/Layout.astro';
+import PageHeader from '../components/ui/PageHeader.astro';
+import { site } from '../data/site';
+---
+
+<Layout>
+  <PageHeader title="Privacy" currentPage="Privacy" />
+  <article class="container pt-100 pb-100">
+    <h2>Project enquiries</h2>
+    <p>
+      TIA Interior uses your name, email, phone number and message to respond to your project enquiry. Resend delivers
+      your message to the studio. Please leave sensitive personal information out of the form.
+    </p>
+    <h2>Newsletter and unsubscribe requests</h2>
+    <p>
+      If you opt in, we send your email address to Resend to manage your subscription. To unsubscribe, email us from the
+      subscribed address with "Unsubscribe" in the subject line.
+    </p>
+    <h2>Site services</h2>
+    <p>
+      Cloudflare hosts this site and checks form submissions for spam using Turnstile. These services process network
+      and browser information. Playing embedded videos can also share information with YouTube.
+    </p>
+    <h2>Access, retention and removal</h2>
+    <p>
+      Enquiries are delivered to our mailbox and newsletter addresses are stored in our contact list. For retention
+      details or to request access, correction or removal, contact <a href={'mailto:' + site.email}
+        ><u>{site.email}</u></a
+      >.
+    </p>
+  </article>
+</Layout>

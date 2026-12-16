@@ -13,9 +13,9 @@ export function getPortfolioHref(title: string, category?: string) {
   const p =
     portfolioDetailPages.find((p) => p.title === title && (!category || p.category === category)) ??
     portfolioDetailPages.find((p) => p.title === title);
-  return p ? '/portfolio/' + p.slug : '/portfolio';
+  return p ? '/portfolio/' + p.slug + '/' : '/portfolio';
 }
 export function getTeamHref(name: string) {
   const p = teamDetailPages.find((p) => p.name === name);
-  return p ? '/team/' + p.slug : '/team';
+  return p ? '/team/' + p.slug + '/' : '/team';
 }

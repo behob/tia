@@ -1,0 +1,10 @@
+---
+import { getPortfolioDetailBySlug } from '../../data/detailPages';
+interface Props {
+  slug: string;
+}
+const project = getPortfolioDetailBySlug(Astro.props.slug);
+if (!project) throw new Error('Unknown project ' + Astro.props.slug);
+---
+
+<span>{project.category} <br />{project.date.slice(-4)}</span>

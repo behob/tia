@@ -7,7 +7,7 @@ const { id = 'enquiry' } = Astro.props;
 const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
 ---
 
-<form action="/api/mail" method="post" class="form-horizontal" data-enhanced-form>
+<form id={id} action="/api/mail" method="post" class="form-horizontal" data-enhanced-form>
   <input type="text" name="company_name" tabindex="-1" autocomplete="off" aria-hidden="true" class="form-trap" />
   <div class="form-group row">
     <div class="col-md-6">
@@ -74,9 +74,22 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
       >Send Message <span class="icon"><i class="fa-regular fa-arrow-right" aria-hidden="true"></i></span></button
     >
   </div>
+  <p><a href="/privacy/"><u>How we use your details</u></a></p>
   <FormFeedback />
 </form>
+<script>
+  const topic = new URLSearchParams(location.search).get('topic')?.trim();
+  const message = document.querySelector<HTMLTextAreaElement>('#enquiry-message');
+  if (topic && topic.length <= 120 && message && !message.value) {
+    const quantity = Number(new URLSearchParams(location.search).get('quantity'));
+    const count = Number.isInteger(quantity) && quantity >= 1 && quantity <= 100 ? ' (quantity ' + quantity + ')' : '';
+    message.value = 'I would like to enquire about ' + topic + count + '. ';
+  }
+</script>
 <style>
+  form {
+    scroll-margin-top: 100px;
+  }
   .form-trap {
     position: absolute;
     left: -9999px;

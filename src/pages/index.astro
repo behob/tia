@@ -1,4 +1,5 @@
 ---
+import ProjectCaption from '../components/ui/ProjectCaption.astro';
 import HeroBackground from '../components/ui/HeroBackground.astro';
 import NewsletterForm from '../components/sections/NewsletterForm.astro';
 import OptimizedImage from '../components/ui/OptimizedImage.astro';
@@ -41,7 +42,7 @@ const blogDates = new Map((await getBlogPosts()).map((post) => [post.slug, post.
                       </p>
                     </div>
                     <div class="antra-btn" data-animation="antra-fadeInUp" data-delay="1200ms" data-duration="1400ms">
-                      <a href="/contact" class="tl-primary-btn white-btn"
+                      <a href="/contact/" class="tl-primary-btn white-btn"
                         >Take counsel <span class="icon"><i class="fa-regular fa-arrow-right"></i></span></a
                       >
                     </div>
@@ -56,7 +57,7 @@ const blogDates = new Map((await getBlogPosts()).map((post) => [post.slug, post.
               data-duration="1300ms"
             >
               <div class="slider-element">
-                <h3 class="element-title">260+</h3>
+                <p class="element-title">260+</p>
                 <span>Successful projects <br /> and counting</span>
                 <p>Tech Specifications <br />Design Project <br />3D visualisation</p>
               </div>
@@ -99,7 +100,7 @@ const blogDates = new Map((await getBlogPosts()).map((post) => [post.slug, post.
                       </p>
                     </div>
                     <div class="antra-btn" data-animation="antra-fadeInUp" data-delay="1200ms" data-duration="1400ms">
-                      <a href="/contact" class="tl-primary-btn white-btn"
+                      <a href="/contact/" class="tl-primary-btn white-btn"
                         >Take counsel <span class="icon"><i class="fa-regular fa-arrow-right"></i></span></a
                       >
                     </div>
@@ -114,7 +115,7 @@ const blogDates = new Map((await getBlogPosts()).map((post) => [post.slug, post.
               data-duration="1300ms"
             >
               <div class="slider-element">
-                <h3 class="element-title">260+</h3>
+                <p class="element-title">260+</p>
                 <span>Successful projects <br /> and counting</span>
                 <p>Tech Specifications <br />Design Project <br />3D visualisation</p>
               </div>
@@ -175,7 +176,7 @@ const blogDates = new Map((await getBlogPosts()).map((post) => [post.slug, post.
         <div class="col-xl-3 col-lg-6 col-md-12">
           <div class="service-item slide-anim" data-delay="0.3" data-offset="100" data-direction="left">
             <div class="service-top">
-              <h3 class="title"><a href="/service-details">Architectural <br /> Design</a></h3>
+              <h3 class="title"><a href="/services/architectural-design/">Architectural <br /> Design</a></h3>
               <div class="icon">
                 <OptimizedImage
                   src="/assets/img/icon/service-icon-1.webp"
@@ -195,7 +196,7 @@ const blogDates = new Map((await getBlogPosts()).map((post) => [post.slug, post.
         <div class="col-xl-3 col-lg-6 col-md-12">
           <div class="service-item slide-anim" data-delay="0.3" data-offset="100" data-direction="bottom">
             <div class="service-top">
-              <h3 class="title"><a href="/service-details">Interior Design <br /> & Planning</a></h3>
+              <h3 class="title"><a href="/services/interior-design-and-planning/">Interior Design <br /> & Planning</a></h3>
               <div class="icon">
                 <OptimizedImage
                   src="/assets/img/icon/service-icon-2.webp"
@@ -215,7 +216,7 @@ const blogDates = new Map((await getBlogPosts()).map((post) => [post.slug, post.
         <div class="col-xl-3 col-lg-6 col-md-12">
           <div class="service-item slide-anim" data-delay="0.3" data-offset="100" data-direction="bottom">
             <div class="service-top">
-              <h3 class="title"><a href="/service-details">Consulting <br /> Services</a></h3>
+              <h3 class="title"><a href="/services/consulting-services/">Consulting <br /> Services</a></h3>
               <div class="icon">
                 <OptimizedImage
                   src="/assets/img/icon/service-icon-3.webp"
@@ -235,7 +236,7 @@ const blogDates = new Map((await getBlogPosts()).map((post) => [post.slug, post.
         <div class="col-xl-3 col-lg-6 col-md-12">
           <div class="service-item slide-anim" data-delay="0.3" data-offset="100" data-direction="right">
             <div class="service-top">
-              <h3 class="title"><a href="/service-details">Project <br /> Management</a></h3>
+              <h3 class="title"><a href="/services/project-management/">Project <br /> Management</a></h3>
               <div class="icon">
                 <OptimizedImage
                   src="/assets/img/icon/service-icon-4.webp"
@@ -300,7 +301,7 @@ const blogDates = new Map((await getBlogPosts()).map((post) => [post.slug, post.
               to life.Our numbers speak better than words:
             </p>
             <div class="about-btn">
-              <a href="/about" class="tl-primary-btn white-btn"
+              <a href="/about/" class="tl-primary-btn white-btn"
                 >More About Us <span class="icon"><i class="fa-regular fa-arrow-right"></i></span></a
               >
             </div>
@@ -312,6 +313,7 @@ const blogDates = new Map((await getBlogPosts()).map((post) => [post.slug, post.
               src="/assets/img/images/about-img-1.webp"
               alt="Contemporary living room designed by TIA Interior"
               loading="lazy"
+              sizes="(max-width: 991px) calc(100vw - 32px), (max-width: 1600px) 48vw, 809px"
               quality={60}
             />
           </div>
@@ -374,8 +376,8 @@ const blogDates = new Map((await getBlogPosts()).map((post) => [post.slug, post.
               data-text="Tailored design services for private homes, including room makeovers and complete home transformations."
             >
               <span class="number">01</span>
-              <h3 class="title"><a href="/service-details">Residential Interior Design</a></h3>
-              <a href="/service-details" class="arrow" aria-label="Residential Interior Design details"
+              <h3 class="title"><a href="/services/residential-interior-design/">Residential Interior Design</a></h3>
+              <a href="/services/residential-interior-design/" class="arrow" aria-label="Residential Interior Design details"
                 ><i class="fa-regular fa-arrow-right"></i></a
               >
             </div>
@@ -385,8 +387,8 @@ const blogDates = new Map((await getBlogPosts()).map((post) => [post.slug, post.
               data-text="Extending design services to outdoor spaces such as gardens, patios, and decks."
             >
               <span class="number">02</span>
-              <h3 class="title"><a href="/service-details">Commercial Interior Design</a></h3>
-              <a href="/service-details" class="arrow" aria-label="Commercial Interior Design details"
+              <h3 class="title"><a href="/services/commercial-interior-design/">Commercial Interior Design</a></h3>
+              <a href="/services/commercial-interior-design/" class="arrow" aria-label="Commercial Interior Design details"
                 ><i class="fa-regular fa-arrow-right"></i></a
               >
             </div>
@@ -396,8 +398,8 @@ const blogDates = new Map((await getBlogPosts()).map((post) => [post.slug, post.
               data-text="Providing professional advice on concepts, color schemes & material selection."
             >
               <span class="number">03</span>
-              <h3 class="title"><a href="/service-details">Interior Design Consultation</a></h3>
-              <a href="/service-details" class="arrow" aria-label="Interior Design Consultation details"
+              <h3 class="title"><a href="/services/interior-design-consultation/">Interior Design Consultation</a></h3>
+              <a href="/services/interior-design-consultation/" class="arrow" aria-label="Interior Design Consultation details"
                 ><i class="fa-regular fa-arrow-right"></i></a
               >
             </div>
@@ -407,8 +409,8 @@ const blogDates = new Map((await getBlogPosts()).map((post) => [post.slug, post.
               data-text="Designing functional and attractive interiors for businesses, including offices, retail spaces, and hospitality venues."
             >
               <span class="number">04</span>
-              <h3 class="title"><a href="/service-details">Outdoor & Landscape Design</a></h3>
-              <a href="/service-details" class="arrow" aria-label="Outdoor and Landscape Design details"
+              <h3 class="title"><a href="/services/outdoor-and-landscape-design/">Outdoor & Landscape Design</a></h3>
+              <a href="/services/outdoor-and-landscape-design/" class="arrow" aria-label="Outdoor and Landscape Design details"
                 ><i class="fa-regular fa-arrow-right"></i></a
               >
             </div>
@@ -418,8 +420,8 @@ const blogDates = new Map((await getBlogPosts()).map((post) => [post.slug, post.
               data-text="Overhauling existing spaces to modernize and improve functionality and aesthetics."
             >
               <span class="number">05</span>
-              <h3 class="title"><a href="/service-details">Renovation and Remodeling</a></h3>
-              <a href="/service-details" class="arrow" aria-label="Renovation and Remodeling details"
+              <h3 class="title"><a href="/services/renovation-and-remodeling/">Renovation and Remodeling</a></h3>
+              <a href="/services/renovation-and-remodeling/" class="arrow" aria-label="Renovation and Remodeling details"
                 ><i class="fa-regular fa-arrow-right"></i></a
               >
             </div>
@@ -558,7 +560,7 @@ const blogDates = new Map((await getBlogPosts()).map((post) => [post.slug, post.
         </div>
       </div>
       <div class="process-text">
-        <p class="bottom-text">We’ve been working hard to impress you. <a href="/contact">Start your’s today</a></p>
+        <p class="bottom-text">We’ve been working hard to impress you. <a href="/contact/">Start your’s today</a></p>
       </div>
     </div>
   </section>
@@ -618,13 +620,13 @@ const blogDates = new Map((await getBlogPosts()).map((post) => [post.slug, post.
                   loading="lazy"
                 />
                 <ul>
-                  <li><a href="/portfolio/luxury-skyline-residential">Residential</a></li>
-                  <li><a href="/portfolio/luxury-skyline-residential">Single Home</a></li>
+                  <li><a href="/portfolio/luxury-skyline-residential/">Residential</a></li>
+                  <li><a href="/portfolio/luxury-skyline-residential/">Single Home</a></li>
                 </ul>
               </div>
               <div class="project-content">
-                <h3 class="title"><a href="/portfolio/luxury-skyline-residential">Luxury Skyline</a></h3>
-                <span>Berlin, Germany <br />2025</span>
+                <h3 class="title"><a href="/portfolio/luxury-skyline-residential/">Luxury Skyline</a></h3>
+                <ProjectCaption slug="luxury-skyline-residential" />
               </div>
             </div>
           </div>
@@ -637,13 +639,13 @@ const blogDates = new Map((await getBlogPosts()).map((post) => [post.slug, post.
                   loading="lazy"
                 />
                 <ul>
-                  <li><a href="/portfolio/bohemian-rhapsody-residential">Residential</a></li>
-                  <li><a href="/portfolio/bohemian-rhapsody-residential">Single Home</a></li>
+                  <li><a href="/portfolio/bohemian-rhapsody-residential/">Residential</a></li>
+                  <li><a href="/portfolio/bohemian-rhapsody-residential/">Single Home</a></li>
                 </ul>
               </div>
               <div class="project-content">
-                <h3 class="title"><a href="/portfolio/bohemian-rhapsody-residential">Bohemian Rhapsody</a></h3>
-                <span>Berlin, Germany <br />2025</span>
+                <h3 class="title"><a href="/portfolio/bohemian-rhapsody-residential/">Bohemian Rhapsody</a></h3>
+                <ProjectCaption slug="bohemian-rhapsody-residential" />
               </div>
             </div>
           </div>
@@ -656,13 +658,13 @@ const blogDates = new Map((await getBlogPosts()).map((post) => [post.slug, post.
                   loading="lazy"
                 />
                 <ul>
-                  <li><a href="/portfolio/vintage-glamour-residential">Residential</a></li>
-                  <li><a href="/portfolio/vintage-glamour-residential">Single Home</a></li>
+                  <li><a href="/portfolio/vintage-glamour-residential/">Residential</a></li>
+                  <li><a href="/portfolio/vintage-glamour-residential/">Single Home</a></li>
                 </ul>
               </div>
               <div class="project-content">
-                <h3 class="title"><a href="/portfolio/vintage-glamour-residential">Vintage Glamour</a></h3>
-                <span>Berlin, Germany <br />2025</span>
+                <h3 class="title"><a href="/portfolio/vintage-glamour-residential/">Vintage Glamour</a></h3>
+                <ProjectCaption slug="vintage-glamour-residential" />
               </div>
             </div>
           </div>
@@ -675,13 +677,13 @@ const blogDates = new Map((await getBlogPosts()).map((post) => [post.slug, post.
                   loading="lazy"
                 />
                 <ul>
-                  <li><a href="/portfolio/titan-office-interior-residential">Residential</a></li>
-                  <li><a href="/portfolio/titan-office-interior-residential">Single Home</a></li>
+                  <li><a href="/portfolio/titan-office-interior-residential/">Residential</a></li>
+                  <li><a href="/portfolio/titan-office-interior-residential/">Single Home</a></li>
                 </ul>
               </div>
               <div class="project-content">
-                <h3 class="title"><a href="/portfolio/titan-office-interior-residential">Titan Office Interior </a></h3>
-                <span>Berlin, Germany <br />2025</span>
+                <h3 class="title"><a href="/portfolio/titan-office-interior-residential/">Titan Office Interior </a></h3>
+                <ProjectCaption slug="titan-office-interior-residential" />
               </div>
             </div>
           </div>
@@ -694,13 +696,13 @@ const blogDates = new Map((await getBlogPosts()).map((post) => [post.slug, post.
                   loading="lazy"
                 />
                 <ul>
-                  <li><a href="/portfolio/living-innovation-residential">Residential</a></li>
-                  <li><a href="/portfolio/living-innovation-residential">Single Home</a></li>
+                  <li><a href="/portfolio/living-innovation-residential/">Residential</a></li>
+                  <li><a href="/portfolio/living-innovation-residential/">Single Home</a></li>
                 </ul>
               </div>
               <div class="project-content">
-                <h3 class="title"><a href="/portfolio/living-innovation-residential">Living Innovation</a></h3>
-                <span>Berlin, Germany <br />2025</span>
+                <h3 class="title"><a href="/portfolio/living-innovation-residential/">Living Innovation</a></h3>
+                <ProjectCaption slug="living-innovation-residential" />
               </div>
             </div>
           </div>
@@ -906,25 +908,25 @@ const blogDates = new Map((await getBlogPosts()).map((post) => [post.slug, post.
             <div class="team-item" data-img="assets/img/team/team-img-1.webp">
               <div class="left-content">
                 <span class="number">01</span>
-                <h3 class="title"><a href="/team/mark-jackson">Mark Jackson</a></h3>
+                <h3 class="title"><a href="/team/mark-jackson/">Mark Jackson</a></h3>
               </div>
               <div class="mid-content">
                 <span>Exhibition designer</span>
               </div>
               <div class="arrow">
-                <a href="/team/mark-jackson" aria-label="View Mark Jackson"><i class="fa-solid fa-arrow-right"></i></a>
+                <a href="/team/mark-jackson/" aria-label="View Mark Jackson"><i class="fa-solid fa-arrow-right"></i></a>
               </div>
             </div>
             <div class="team-item" data-img="assets/img/team/team-img-2.webp">
               <div class="left-content">
                 <span class="number">02</span>
-                <h3 class="title"><a href="/team/valeria-novikova">Valeria Novikova</a></h3>
+                <h3 class="title"><a href="/team/valeria-novikova/">Valeria Novikova</a></h3>
               </div>
               <div class="mid-content">
                 <span>Exhibition designer</span>
               </div>
               <div class="arrow">
-                <a href="/team/valeria-novikova" aria-label="View Valeria Novikova"
+                <a href="/team/valeria-novikova/" aria-label="View Valeria Novikova"
                   ><i class="fa-solid fa-arrow-right"></i></a
                 >
               </div>
@@ -932,13 +934,13 @@ const blogDates = new Map((await getBlogPosts()).map((post) => [post.slug, post.
             <div class="team-item" data-img="assets/img/team/team-img-3.webp">
               <div class="left-content">
                 <span class="number">03</span>
-                <h3 class="title"><a href="/team/alex-podzemsky">Alex Podzemsky</a></h3>
+                <h3 class="title"><a href="/team/alex-podzemsky/">Alex Podzemsky</a></h3>
               </div>
               <div class="mid-content">
                 <span>Exhibition designer</span>
               </div>
               <div class="arrow">
-                <a href="/team/alex-podzemsky" aria-label="View Alex Podzemsky"
+                <a href="/team/alex-podzemsky/" aria-label="View Alex Podzemsky"
                   ><i class="fa-solid fa-arrow-right"></i></a
                 >
               </div>
@@ -946,25 +948,25 @@ const blogDates = new Map((await getBlogPosts()).map((post) => [post.slug, post.
             <div class="team-item" data-img="assets/img/team/team-img-4.webp">
               <div class="left-content">
                 <span class="number">04</span>
-                <h3 class="title"><a href="/team/helen-reeves">Helen Reeves</a></h3>
+                <h3 class="title"><a href="/team/helen-reeves/">Helen Reeves</a></h3>
               </div>
               <div class="mid-content">
                 <span>Exhibition designer</span>
               </div>
               <div class="arrow">
-                <a href="/team/helen-reeves" aria-label="View Helen Reeves"><i class="fa-solid fa-arrow-right"></i></a>
+                <a href="/team/helen-reeves/" aria-label="View Helen Reeves"><i class="fa-solid fa-arrow-right"></i></a>
               </div>
             </div>
             <div class="team-item" data-img="assets/img/team/team-img-5.webp">
               <div class="left-content">
                 <span class="number">05</span>
-                <h3 class="title"><a href="/team/jake-nicholson">Jake Nicholson</a></h3>
+                <h3 class="title"><a href="/team/jake-nicholson/">Jake Nicholson</a></h3>
               </div>
               <div class="mid-content">
                 <span>Exhibition designer</span>
               </div>
               <div class="arrow">
-                <a href="/team/jake-nicholson" aria-label="View Jake Nicholson"
+                <a href="/team/jake-nicholson/" aria-label="View Jake Nicholson"
                   ><i class="fa-solid fa-arrow-right"></i></a
                 >
               </div>
@@ -1050,7 +1052,7 @@ const blogDates = new Map((await getBlogPosts()).map((post) => [post.slug, post.
                   <li>By <span>Admin</span></li>
                 </ul>
                 <h3 class="title">
-                  <a href="/blog/contemporary-living-room-ideas-for-modern-homes"
+                  <a href="/blog/contemporary-living-room-ideas-for-modern-homes/"
                     >Contemporary Living Room Ideas for Modern Homes</a
                   >
                 </h3>
@@ -1077,7 +1079,7 @@ const blogDates = new Map((await getBlogPosts()).map((post) => [post.slug, post.
                   <li>By <span>Admin</span></li>
                 </ul>
                 <h3 class="title">
-                  <a href="/blog/minimalist-interior-design-for-calm-modern-living"
+                  <a href="/blog/minimalist-interior-design-for-calm-modern-living/"
                     >Minimalist Interior Design for Calm Modern Living</a
                   >
                 </h3>
@@ -1104,7 +1106,7 @@ const blogDates = new Map((await getBlogPosts()).map((post) => [post.slug, post.
                   <li>By <span>Admin</span></li>
                 </ul>
                 <h3 class="title">
-                  <a href="/blog/elegant-open-plan-interiors-for-modern-apartments"
+                  <a href="/blog/elegant-open-plan-interiors-for-modern-apartments/"
                     >Elegant Open-Plan Interiors for Modern Apartments</a
                   >
                 </h3>
@@ -1122,7 +1124,7 @@ const blogDates = new Map((await getBlogPosts()).map((post) => [post.slug, post.
   <!-- ./ blog-section -->
 
   <div class="gallary-section overflow-hidden">
-    <div class="gallary-text"><span>gallery</span></div>
+    <div class="gallary-text" aria-hidden="true"><span></span></div>
     <div class="gallary-wrap wrap-1">
       <div class="gallery-scroll-wrap">
         <div class="gallary-scroll-item">

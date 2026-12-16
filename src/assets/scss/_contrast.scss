@@ -1,0 +1,65 @@
+// Preserve the original gold on dark panels and as a decorative fill.
+.section-heading:not(.white-content) .section-title span,
+.service-details-cta a.number,
+.team-details a.number,
+.faq-accordion .accordion-button:not(.collapsed),
+.pricing-item h4.price,
+.skills-items .progress .progress-bar span {
+  color: #805b21;
+}
+.post-meta li,
+.post-meta li span,
+.post-meta li time {
+  color: var(--tl-color-text-body);
+}
+body .post-card .post-meta .category,
+body .post-card .category,
+body .post-thumb .category,
+body .pagination-wrap li a.active {
+  color: var(--tl-color-heading-primary);
+}
+
+.product-info .category,
+.product-info .product-btn input {
+  color: #191919;
+}
+.product-info .product-btn input:focus-visible {
+  outline: 2px solid #191919;
+}
+
+// Override the legacy nested selectors only on these light surfaces.
+.process-item .process-content .title span,
+.process-item-6 h3 span,
+.team-details-contact .number,
+.accordion-button:not(.collapsed) {
+  color: #805b21 !important;
+}
+.contact-page-area .request-item > span,
+.accordion-button > span,
+.project-details-meta .details-meta span,
+.service-item-inner .left-content > span {
+  color: #626267 !important;
+}
+.post-thumb .category,
+.post-meta .category,
+.service-category-list li.active a,
+.about-img-wrap-3 .about-counter p {
+  color: #191919 !important;
+}
+.process-item > .number {
+  color: #88888d;
+  opacity: 1;
+}
+@media (max-width: 767px) {
+  .coming-content .rr-product-countdown .rr-product-countdown-inner ul {
+    flex-wrap: wrap;
+    gap: 12px;
+    li {
+      font-size: clamp(22px, 7vw, 40px);
+    }
+  }
+}
+
+.testimonial-section-3 .testi-carousel-3 .swiper-slide {
+  opacity: 1;
+}

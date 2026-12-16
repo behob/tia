@@ -1,6 +1,10 @@
 # Project memory
 
-Last updated: 23 September 2026. Read [rules](rules.md), [PRD](prd.md) and relevant source before changes. This is a handoff, not a substitute for inspection.
+Last updated: 16 December 2026. Read [rules](rules.md), [PRD](prd.md) and relevant source before changes. This is a handoff, not a substitute for inspection.
+
+## December audit follow-up
+
+Keep shop and pricing indexed with enquiry links. Preserve the design and leave claims, staff and testimonials visible pending owner review. The [December audit](audit-2026-12-16.md) separates local repairs from production and owner checks. No email or subscription tests against real recipients.
 
 ## Current state and confirmed decisions
 

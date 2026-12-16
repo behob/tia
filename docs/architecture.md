@@ -2,6 +2,14 @@
 
 Inspected 20 September 2026. Current implementation is described below; proposed changes are separated at the end. See [requirements](prd.md) and [working rules](rules.md).
 
+## December audit changes
+
+The services collection supplies ten destinations under `/services/[slug]/`. Nine validated product records use `ProductDetails`, including product 2 on the existing `/shop-details/` route. The remaining records use `/shop/[slug]/`. Links carry an editable topic and optionally quantity to `/contact/#enquiry`. The contact component writes only to a blank textarea. The API contracts are unchanged.
+
+The Astro build hook derives a homepage-only Bootstrap file with PostCSS. Keep the reset, responsive grid, form control and required utility classes in `scripts/home-styles.mjs`. Development and other routes use full Bootstrap. The interaction audit checks the subset against built homepage classes. Cloudflare static headers come from `public/_headers`.
+
+Site controls and form feedback fire a local `tia:conversion` window event with detail limited to `phone`, `email`, `enquiry` or `newsletter`. Form events follow successful API responses. No provider receives these events.
+
 ## Stack and confirmed constraints
 
 | Layer       | Current implementation                                                                                       | Choice context                                                                                                                                     |
@@ -39,7 +47,7 @@ The [schema](../src/content.config.ts) is authoritative; counts are the inspecte
 | ---------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Blog       | 15      | Title, excerpt, publication/modification dates, status, category, author, image variants, order, intro/sections/gallery, tags, aliases and optional quote/conclusion/comments. Status defaults to published, so set draft explicitly while writing. |
 | Portfolio  | 17      | Listing group/order, imagery, project metadata, description/features and `reviewStatus`. Non-legacy detail URLs use file IDs.                                                                                                                       |
-| Services   | 24      | Group/order, title/description, optional image/icon and `reviewStatus`. Group adapters feed existing service pages; there is no service `[slug]` route yet.                                                                                         |
+| Services   | 24      | Group/order, title/description, optional image/icon and `reviewStatus`. Group adapters feed listings and service detail routes.                                                                                         |
 | Team       | 7       | Name/role, biography/expertise/skills, imagery, listed flag and `reviewStatus`; detail routes use file IDs.                                                                                                                                         |
 | Sectors    | 8       | Title/description, legacy path and ordered component names; `SectorLayout` resolves imported sections and fails on a missing section.                                                                                                               |
 

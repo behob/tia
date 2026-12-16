@@ -1,0 +1,9 @@
+---
+import ProductDetails from '../../layouts/ProductDetails.astro';
+import { products } from '../../data/products';
+export function getStaticPaths() {
+  return products.filter((item) => item.id !== '2').map((item) => ({ params: { slug: item.id }, props: { item } }));
+}
+---
+
+<ProductDetails item={Astro.props.item} />

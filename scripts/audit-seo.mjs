@@ -44,7 +44,7 @@ for (const { route, file } of pages) {
       assert(existsSync(join(distDir, destination, 'index.html')), `${route}: missing redirect destination`);
       assert(html.includes('<meta name="robots" content="noindex">'), `${route}: redirect must be noindex`);
       assert(
-        html.includes(`href="https://tiadecors.com${destination}"`),
+        html.includes(`href="https://tiadecors.com${destination}/"`),
         `${route}: redirect canonical must match destination`,
       );
       continue;

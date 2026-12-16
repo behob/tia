@@ -2,6 +2,10 @@
 
 Inspected 20 September 2026. **Confirmed direction:** preserve the purchased Antra-based architecture/interior design appearance. This is documentation of the current system, not a redesign approval. See [requirements](prd.md) and [coding rules](rules.md).
 
+## December audit adjustments
+
+Preserve the gold accent on dark backgrounds and as a fill. Use dark gold for meaningful text on light surfaces and dark lettering on gold badges. The decorative gallery watermark is generated in CSS. Product cards retain their grid and expose actions on touch and keyboard focus. Product tabs provide details and enquiry guidance. Contact and newsletter forms link to the privacy notice.
+
 ## Existing visual system
 
 Large interior photography, generous section spacing, prominent display headings, light gray surfaces, dark header/footer areas and muted gold accents define the current site. Reuse Bootstrap grid/container classes and the established `tl-*`, `post-*` and section classes before introducing a new pattern.

@@ -29,6 +29,7 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
     ><input id={`${id}-consent`} type="checkbox" name="consent" value="yes" required /> I agree to receive TIA Interior news
     and design tips by email. I can unsubscribe at any time.</label
   >
+  <a href="/privacy/"><u>Privacy and unsubscribe</u></a>
   <div class="newsletter-security" data-turnstile-key={siteKey ?? ''}></div>
   <FormFeedback />
 </form>

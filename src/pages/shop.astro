@@ -1,11 +1,14 @@
 ---
+import ProductCard from '../components/cards/ProductCard.astro';
+import { products, productHref } from '../data/products';
+const categories = [...new Set(products.map((p) => p.data.category))];
 import OptimizedImage from '../components/ui/OptimizedImage.astro';
 import Layout from '../layouts/Layout.astro';
 import PageHeader from '../components/ui/PageHeader.astro';
 ---
 
 <Layout title="Shop - TIA Interior" description="Browse our curated collection of furniture and decor.">
-  <PageHeader title="Gallery" currentPage="Shop" />
+  <PageHeader title="Shop" currentPage="Shop" />
 
   <section class="shop-grid pt-100 pb-100">
     <div class="container container-2">
@@ -13,9 +16,9 @@ import PageHeader from '../components/ui/PageHeader.astro';
         <div class="col-lg-3 col-md-12">
           <div class="shop-sidebar">
             <h3 class="sidebar-header">Search</h3>
-            <form action="#" class="search-form">
-              <input type="text" class="form-control" placeholder="Search..." />
-              <button class="search-btn" type="button" aria-label="Search products"
+            <form role="search" class="search-form">
+              <input type="search" aria-label="Search products" class="form-control" placeholder="Search..." />
+              <button class="search-btn" type="submit" aria-label="Search products"
                 ><i class="fa-regular fa-magnifying-glass"></i></button
               >
             </form>
@@ -24,16 +27,7 @@ import PageHeader from '../components/ui/PageHeader.astro';
             <h3 class="sidebar-header">Categories</h3>
             <ul class="sidebar-list">
               {
-                [
-                  'Bench (4)',
-                  'Bookcase (4)',
-                  'Dining Table (1)',
-                  'Dressing Table (12)',
-                  'Clothing & Apparel (2)',
-                  'Furniture (3)',
-                  'Office Chair (3)',
-                  'Uncategorized (5)',
-                ].map((cat, i) => (
+                categories.map((cat, i) => (
                   <li>
                     <input type="checkbox" id={`cat-${i}`} name={`cat-${i}`} value={cat} />
                     <label for={`cat-${i}`}> {cat}</label>
@@ -43,29 +37,19 @@ import PageHeader from '../components/ui/PageHeader.astro';
             </ul>
           </div>
           <div class="shop-sidebar sticky-widget">
-            <h3 class="sidebar-header">Brands</h3>
+            <h3 class="sidebar-header">Featured items</h3>
             <div class="sidebar-items">
               {
-                [
-                  { img: '/assets/img/shop/sidebar-img-1.webp', title: 'Durable Timber Structure' },
-                  { img: '/assets/img/shop/sidebar-img-2.webp', title: 'Arabesque Design Vase' },
-                  { img: '/assets/img/shop/sidebar-img-3.webp', title: 'Coffee Table Ocean Blue' },
-                  { img: '/assets/img/shop/sidebar-img-4.webp', title: 'Framed Canvas Painting' },
-                ].map((item) => (
+                products.slice(0, 4).map((item) => (
                   <div class="sidebar-item">
                     <div class="item-img">
-                      <OptimizedImage src={item.img} alt={item.title} loading="lazy" />
+                      <OptimizedImage src={item.data.image} alt={item.data.name} loading="lazy" />
                     </div>
                     <div class="content">
-                      <h4 class="title">{item.title}</h4>
-                      <ul class="review">
-                        {[1, 2, 3, 4, 5].map(() => (
-                          <li>
-                            <i class="fa-solid fa-star" />
-                          </li>
-                        ))}
-                      </ul>
-                      <span class="price">$55.00</span>
+                      <h4 class="title">
+                        <a href={productHref(item.id)}>{item.data.name}</a>
+                      </h4>
+                      <span>{item.data.category}</span>
                     </div>
                   </div>
                 ))
@@ -76,52 +60,19 @@ import PageHeader from '../components/ui/PageHeader.astro';
         <div class="col-lg-9 col-md-12">
           <div class="shop-grid-left">
             <div class="top-grid-content">
-              <span>Showing 1-12 of 88 results</span>
+              <span role="status">{products.length} items</span>
             </div>
             <div class="tab-content" id="nav-tabContent">
-              <div class="tab-pane fade show active" id="nav-home" role="tabpanel">
+              <div class="tab-pane fade show active" id="nav-home">
                 <div class="row gy-4">
                   {
-                    [1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => (
-                      <div class="col-xl-4 col-lg-6 col-md-6">
-                        <div class="shop-item">
-                          <div class="shop-thumb">
-                            <div class="overlay" />
-                            <OptimizedImage src={`/assets/img/shop/shop-${i}.webp`} alt="shop" loading="lazy" />
-                            <ul class="shop-list">
-                              <li>
-                                <a href="#">
-                                  <i class="fa-regular fa-cart-shopping" />
-                                </a>
-                              </li>
-                              <li>
-                                <a href="#">
-                                  <i class="fa-light fa-heart" />
-                                </a>
-                              </li>
-                              <li>
-                                <a href="#">
-                                  <i class="fa-light fa-eye" />
-                                </a>
-                              </li>
-                            </ul>
-                          </div>
-                          <div class="shop-content">
-                            <h3 class="title">
-                              <a href="/shop-details">Modern Caramel Fabric Sofa</a>
-                            </h3>
-                            <div class="review-wrap">
-                              <ul class="review">
-                                {[1, 2, 3, 4, 5].map(() => (
-                                  <li>
-                                    <i class="fa-solid fa-star" />
-                                  </li>
-                                ))}
-                              </ul>
-                            </div>
-                            <span class="price">$157.00</span>
-                          </div>
-                        </div>
+                    products.map((item) => (
+                      <div
+                        class="col-xl-4 col-lg-6 col-md-6"
+                        data-category={item.data.category}
+                        data-name={item.data.name}
+                      >
+                        <ProductCard item={item} />
                       </div>
                     ))
                   }
@@ -129,14 +80,37 @@ import PageHeader from '../components/ui/PageHeader.astro';
               </div>
             </div>
           </div>
-          <ul class="pagination-wrap mt-50 justify-content-center">
-            <li><a href="#">1</a></li>
-            <li><a href="#" class="active">2</a></li>
-            <li><a href="#">3</a></li>
-            <li><a href="#"><i class="fa-regular fa-arrow-right"></i></a></li>
-          </ul>
         </div>
       </div>
     </div>
   </section>
 </Layout>
+<script>
+  const form = document.querySelector<HTMLFormElement>('.shop-grid .search-form')!;
+  const field = form.querySelector('input')!;
+  const boxes = document.querySelectorAll<HTMLInputElement>('.shop-grid input[type=checkbox]');
+  function filter() {
+    const query = field.value.trim().toLowerCase();
+    const selected = Array.from(boxes)
+      .filter((box) => box.checked)
+      .map((box) => box.value);
+    let count = 0;
+    document.querySelectorAll<HTMLElement>('.shop-grid [data-category]').forEach((card) => {
+      const category = card.dataset.category!;
+      card.hidden =
+        (selected.length > 0 && !selected.includes(category)) ||
+        !(card.dataset.name + ' ' + category).toLowerCase().includes(query);
+      if (!card.hidden) count++;
+    });
+    document.querySelector('.top-grid-content [role=status]')!.textContent = count
+      ? count + (count === 1 ? ' item' : ' items')
+      : 'No matching items. Try another search or category.';
+  }
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    filter();
+  });
+  field.addEventListener('input', filter);
+  boxes.forEach((box) => box.addEventListener('change', filter));
+  filter();
+</script>

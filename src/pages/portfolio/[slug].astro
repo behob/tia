@@ -12,9 +12,10 @@ export function getStaticPaths() {
 }
 
 const { project } = Astro.props;
+const edition = project.title === 'Coastal Harmony Home' ? ' — ' + project.category + ', ' + project.date : '';
 ---
 
-<Layout title={`${project.title} - TIA Interior`} description={project.seoDescription} ogImage={project.heroImage}>
+<Layout title={`${project.title}${edition} - TIA Interior`} description={edition ? project.title + edition + '. ' + project.seoDescription : project.seoDescription} ogImage={project.heroImage}>
   <PageHeader title={project.title} currentPage="Project Details" />
 
   <section class="portfolio-details pt-130 pb-130">
