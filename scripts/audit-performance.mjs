@@ -42,12 +42,16 @@ try {
       // Separate edge-injected warnings from application code without recording query strings.
       const deprecations = new Set();
       const session = await context.newCDPSession(page);
-      session.on('Log.entryAdded', ({ entry }) => {
-        if (entry.source !== 'deprecation') return;
-        const path = URL.canParse(entry.url) ? new URL(entry.url).pathname : 'unknown';
-        deprecations.add(path.startsWith('/cdn-cgi/challenge-platform/') ? 'Cloudflare challenge platform' : path);
+      // Use the same Inspector deprecation issues that Lighthouse scores.
+      session.on('Audits.issueAdded', ({ issue }) => {
+        const warning = issue.details.deprecationIssueDetails;
+        if (!warning) return;
+        const url = warning.sourceCodeLocation?.url;
+        const path = url && URL.canParse(url) ? new URL(url).pathname : 'unknown';
+        const source = path.startsWith('/cdn-cgi/challenge-platform/') ? 'Cloudflare challenge platform' : path;
+        deprecations.add(source + ' (' + warning.type + ')');
       });
-      await session.send('Log.enable');
+      await session.send('Audits.enable');
       await page.addInitScript(() => {
         window.__performanceAudit = { cls: 0, lcp: 0, longTasks: [] };
 

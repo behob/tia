@@ -11,9 +11,10 @@ Updated 16 December 2026. Status vocabulary: `todo`, `in_progress`, `blocked`, `
 - AUD-003 blocked on owner review. Confirm claims, imagery, commercial terms, data retention, unsubscribe operations and measurement provider. Headers, redirects, mobile performance and contact delivery were checked on release `9061870`.
 
 - AUD-004 done locally. Reduced startup work on mobile, added mobile and desktop script budgets, and checked carousel, gallery and preview behavior. Release `3ac9db4` reached median mobile performance 99 and zero median blocking time across three production runs.
-- AUD-005 blocked on Cloudflare. The managed JavaScript Detections script intermittently calls a deprecated storage API. Keep protection enabled and check the provider script after updates.
+- AUD-005 blocked on Cloudflare. The managed JavaScript Detections script intermittently calls a deprecated storage API. The performance audit now records Chrome deprecation issues. Keep protection enabled and recheck after provider updates.
 
-- AUD-006 done locally. Replaced low-density brand images with traced vectors and added logo regression checks. Three local mobile Lighthouse runs scored 100 for Best Practices. Recheck after deployment with the Cloudflare challenge script active.
+- AUD-006 live. Vector logos passed the production mobile resolution check in all three runs.
+- AUD-007 done locally. Added mobile AVIF homepage slides and a first-slide preload. Recheck mobile Lighthouse on production after deployment.
 
 ## Open work
 

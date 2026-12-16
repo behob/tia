@@ -9,6 +9,7 @@ const mime = {
   '.js': 'text/javascript',
   '.css': 'text/css',
   '.webp': 'image/webp',
+  '.avif': 'image/avif',
   '.svg': 'image/svg+xml',
   '.woff2': 'font/woff2',
 };
@@ -161,6 +162,13 @@ try {
   for (const route of routes) {
     await page.goto(base + route, { waitUntil: 'networkidle' });
     if (route === '/') {
+      assert.match(
+        await page
+          .locator('.antra-slider .hero-background img')
+          .first()
+          .evaluate((img) => img.currentSrc),
+        /\.webp$/,
+      );
       assert(await page.evaluate(() => !!window.gsap && !!window.mainSlider));
       const desktopScripts = await page.evaluate(() =>
         performance
@@ -213,6 +221,20 @@ try {
   assert((await page.locator('.post-card').count()) > 0);
   await page.setViewportSize({ width: 390, height: 900 });
   await page.goto(base, { waitUntil: 'networkidle' });
+  const phoneHero = await page
+    .locator('.antra-slider .hero-background img')
+    .first()
+    .evaluate((img) => img.currentSrc);
+  assert.match(phoneHero, /\.avif$/);
+  assert.equal(await page.locator('link[rel="preload"][as="image"]').evaluate((link) => link.href), phoneHero);
+  const firstSlideRequests = await page.evaluate(() =>
+    performance
+      .getEntriesByType('resource')
+      .filter((entry) => entry.name.includes('/slider-img-1.'))
+      .map((entry) => entry.name),
+  );
+  assert.deepEqual(firstSlideRequests, [phoneHero], 'Only the matching mobile image should download');
+  assert(statSync(join(root, new URL(phoneHero).pathname)).size < 20000, 'Keep the first phone slide below 20 KB');
   const mobileScripts = await page.evaluate(() =>
     performance
       .getEntriesByType('resource')

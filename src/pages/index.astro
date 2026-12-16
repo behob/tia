@@ -1,4 +1,7 @@
 ---
+import { getImage } from 'astro:assets';
+import firstSlide from '../assets/images/bg-img/slider-img-1.webp';
+import secondSlide from '../assets/images/bg-img/slider-img-2.webp';
 import CounterValue from '../components/ui/CounterValue.astro';
 import ProjectCaption from '../components/ui/ProjectCaption.astro';
 import HeroBackground from '../components/ui/HeroBackground.astro';
@@ -6,6 +9,14 @@ import NewsletterForm from '../components/sections/NewsletterForm.astro';
 import OptimizedImage from '../components/ui/OptimizedImage.astro';
 import Layout from '../layouts/Layout.astro';
 import { getBlogPosts } from '../data/blog';
+// At 480px and below the hero is at least 582px tall. Keep the same centered
+// cover crop while discarding the landscape edges outside the phone viewport.
+const phoneMedia = '(max-width: 480px)';
+const [firstPhone, secondPhone] = await Promise.all(
+  [firstSlide, secondSlide].map((src) =>
+    getImage({ src, width: 600, height: 720, fit: 'cover', position: 'center', format: 'avif', quality: 50 }),
+  ),
+);
 const blogDates = new Map((await getBlogPosts()).map((post) => [post.slug, post.date]));
 ---
 
@@ -13,12 +24,13 @@ const blogDates = new Map((await getBlogPosts()).map((post) => [post.slug, post.
   title="TIA Interior - Architecture & Interior Design"
   description="TIA Interior - Luxury interior design and architecture studio in Dubai. Transform your vision into beautifully crafted spaces."
 >
+  <link slot="hero-preload" rel="preload" as="image" href={firstPhone.src} media={phoneMedia} type="image/avif" fetchpriority="high" />
   <section class="slider-section overflow-hidden">
     <div class="antra-slider swiper-container">
       <div class="swiper-wrapper">
         <div class="swiper-slide">
           <div class="slider-item">
-            <HeroBackground src="/assets/img/bg-img/slider-img-1.webp" priority={true} />
+            <HeroBackground src="/assets/img/bg-img/slider-img-1.webp" phone={{ src: firstPhone.src, media: phoneMedia }} priority={true} />
             <div class="container slider-container">
               <div class="slider-content-wrap">
                 <div class="slider-content">
@@ -76,7 +88,7 @@ const blogDates = new Map((await getBlogPosts()).map((post) => [post.slug, post.
         </div>
         <div class="swiper-slide">
           <div class="slider-item">
-            <HeroBackground src="/assets/img/bg-img/slider-img-2.webp" priority={false} />
+            <HeroBackground src="/assets/img/bg-img/slider-img-2.webp" phone={{ src: secondPhone.src, media: phoneMedia }} priority={false} />
             <div class="container slider-container">
               <div class="slider-content-wrap">
                 <div class="slider-content">
