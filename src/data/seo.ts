@@ -268,7 +268,7 @@ export function createSiteJsonLd(siteUrl: string) {
       '@id': `${siteUrl}#organization`,
       name: site.name,
       url: siteUrl,
-      logo: new URL('/assets/img/logo/logo-2.webp', siteUrl).href,
+      logo: new URL('/assets/img/logo/tia.svg', siteUrl).href,
       email: site.email,
       telephone: site.phoneRaw,
       sameAs: socialUrls,

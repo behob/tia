@@ -3,9 +3,18 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import sharp from 'sharp';
 const root = 'dist/client';
+const logo = '/assets/img/logo/tia.svg';
+for (const file of [logo, '/assets/img/logo/tia-dark.svg']) {
+  const artwork = readFileSync(join(root, file), 'utf8');
+  assert.match(artwork, /viewBox="0 0 124 29"/);
+  assert.doesNotMatch(artwork, /<image\b/i, 'Keep the logo vector-based at high pixel densities');
+}
+const header = readFileSync(join(root, 'index.html'), 'utf8').match(/<header\b[^>]*>[\s\S]*?<\/header>/)?.[0];
+assert(header?.includes('src="' + logo + '"'), 'Homepage header must use the scalable logo');
 const variants = new Map();
 for (const file of readdirSync(root, { recursive: true }).filter((file) => file.endsWith('.html'))) {
   const html = readFileSync(join(root, file), 'utf8');
+  assert(!/src="[^"]*\/logo-[12][.]/.test(html), 'Legacy logo on ' + file);
   for (const [, set] of html.matchAll(/srcset="([^"]+)"/g))
     for (const variant of set.split(',')) {
       const match = variant.trim().match(/^(\/_astro\/\S+) (\d+)w$/);

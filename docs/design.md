@@ -2,6 +2,10 @@
 
 Inspected 20 September 2026. **Confirmed direction:** preserve the purchased Antra-based architecture/interior design appearance. This is documentation of the current system, not a redesign approval. See [requirements](prd.md) and [coding rules](rules.md).
 
+## TIA logo
+
+Use `/assets/img/logo/tia.svg` on dark surfaces and `/assets/img/logo/tia-dark.svg` on the light sidebar. Both use a 124 by 29 viewBox, including the transparent horizontal padding of the supplied PNG. Keep the image element at 124 by 29 CSS pixels. These paths were traced from the repository artwork and should be compared with the studio master if it becomes available.
+
 ## December audit adjustments
 
 Preserve the gold accent on dark backgrounds and as a fill. Use dark gold for meaningful text on light surfaces and dark lettering on gold badges. The decorative gallery watermark is generated in CSS. Product cards retain their grid and expose actions on touch and keyboard focus. Product tabs provide details and enquiry guidance. Contact and newsletter forms link to the privacy notice.
