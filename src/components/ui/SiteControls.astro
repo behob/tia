@@ -99,13 +99,10 @@ interface Props {}
     document.querySelector('.primary-header')?.classList.toggle('fixed', top >= 110);
   }
   addEventListener('scroll', updateScroll, { passive: true });
-  updateScroll();
+  // Scroll restoration also fires on back/forward navigation.
+  addEventListener('pageshow', updateScroll);
   back.addEventListener('click', () => {
     scrollTo({ top: 0, behavior: reduced.matches ? 'instant' : 'smooth' });
-  });
-  document.querySelectorAll<HTMLElement>('[data-background]').forEach((el) => {
-    const src = innerWidth <= 767 && el.dataset.backgroundMobile ? el.dataset.backgroundMobile : el.dataset.background;
-    if (src) el.style.backgroundImage = `url("${src}")`;
   });
 </script>
 <style is:global>

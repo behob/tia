@@ -1,15 +1,18 @@
 ---
 import { legacyScriptAssets, shouldLoadScript } from '../../data/assets';
+import HomeScripts from './HomeScripts.astro';
 
 interface Props {
   currentPath: string;
 }
-
 const { currentPath } = Astro.props;
+const scripts = legacyScriptAssets.filter((asset) => shouldLoadScript(asset, currentPath));
 ---
 
 {
-  legacyScriptAssets
-    .filter((asset) => shouldLoadScript(asset, currentPath))
-    .map((asset) => <script is:inline src={asset.src} defer />)
+  currentPath === '/' ? (
+    <HomeScripts sources={scripts.map((asset) => asset.src)} />
+  ) : (
+    scripts.map((asset) => <script is:inline src={asset.src} defer />)
+  )
 }

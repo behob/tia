@@ -39,6 +39,15 @@ try {
       });
       const page = await context.newPage();
       page.setDefaultTimeout(45000);
+      // Separate edge-injected warnings from application code without recording query strings.
+      const deprecations = new Set();
+      const session = await context.newCDPSession(page);
+      session.on('Log.entryAdded', ({ entry }) => {
+        if (entry.source !== 'deprecation') return;
+        const path = URL.canParse(entry.url) ? new URL(entry.url).pathname : 'unknown';
+        deprecations.add(path.startsWith('/cdn-cgi/challenge-platform/') ? 'Cloudflare challenge platform' : path);
+      });
+      await session.send('Log.enable');
       await page.addInitScript(() => {
         window.__performanceAudit = { cls: 0, lcp: 0, longTasks: [] };
 
@@ -90,7 +99,7 @@ try {
         };
       });
 
-      samples.push({ ...sample, run, status: response?.status() ?? null });
+      samples.push({ ...sample, deprecations: [...deprecations], run, status: response?.status() ?? null });
       await context.close();
     }
 
@@ -158,6 +167,8 @@ writeFileSync(outputPath, `${JSON.stringify(report, null, 2)}\n`);
 
 for (const page of pages) {
   const metrics = page.medians;
+  const sources = new Set(page.samples.flatMap((sample) => sample.deprecations));
+  if (sources.size) console.warn(page.route, 'deprecated API sources', [...sources]);
   console.log(
     `${page.route} — LCP ${metrics.lcpMs}ms, CLS ${metrics.cls}, blocking ${metrics.longTaskBlockingTimeMs}ms, ` +
       `${metrics.resourceCount} resources / ${(metrics.resourceBytes / 1024).toFixed(0)} KiB`,

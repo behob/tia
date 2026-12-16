@@ -1,0 +1,22 @@
+---
+interface Props {
+  value: string;
+}
+const { value } = Astro.props;
+---
+
+<!-- Match the theme's fixed digit width without measuring each digit at runtime. -->
+<span class="odometer odometer-auto-theme">
+  {
+    Array.from(value, (digit) => (
+      <span class="odometer-digit">
+        <span class="odometer-digit-spacer" aria-hidden="true">
+          8
+        </span>
+        <span class="odometer-digit-inner">
+          <span class="odometer-value">{digit}</span>
+        </span>
+      </span>
+    ))
+  }
+</span>

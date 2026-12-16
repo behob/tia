@@ -6,6 +6,8 @@ Last updated: 16 December 2026. Read [rules](rules.md), [PRD](prd.md) and releva
 
 Keep shop and pricing indexed with enquiry links. Preserve the design and leave claims, staff and testimonials visible pending owner review. The [December audit](audit-2026-12-16.md) separates local repairs from production and owner checks. No email or subscription tests against real recipients.
 
+Release `9061870` was pushed by the owner. Live checks confirmed 94 canonical sitemap pages, 30 redirects and delivery of one authorized enquiry. Subsequent homepage JS changes are local. The intermittent storage API warning came from Cloudflare challenge code. Keep bot protection and Turnstile enabled.
+
 ## Current state and confirmed decisions
 
 - 22 September implementation batch: all 15 posts use distinct high-resolution full-size interior assets while sidebar thumbnails remain separate. Homepage at 767px and below renders reveal targets directly, without SplitType/GSAP scroll-reveal setup; desktop motion remains. Production measurements are in [performance baseline](performance-baseline.md).

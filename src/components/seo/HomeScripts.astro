@@ -1,0 +1,23 @@
+---
+interface Props {
+  sources: string[];
+}
+const desktop = Astro.props.sources;
+const mobile = [
+  '/assets/js/vendor/swiper.min.js',
+  '/assets/js/slider.js',
+  '/assets/js/vendor/venobox.min.js',
+  '/assets/js/home-mobile.js',
+];
+---
+
+<script is:inline define:vars={{ desktop, mobile }}>
+  // Keep dependencies in execution order while downloading them concurrently.
+  const sources = matchMedia('(max-width: 767px)').matches ? mobile : desktop;
+  for (const src of sources) {
+    const script = document.createElement('script');
+    script.async = false;
+    script.src = src;
+    document.head.append(script);
+  }
+</script>

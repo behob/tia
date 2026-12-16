@@ -2,6 +2,12 @@
 
 Inspected 20 September 2026. Current implementation is described below; proposed changes are separated at the end. See [requirements](prd.md) and [working rules](rules.md).
 
+## Homepage script delivery
+
+`LegacyScripts` selects `HomeScripts` only on the homepage. At initial widths up to 767px the browser loads Swiper, the hero initializer, VenoBox and `home-mobile.js` in order. The mobile initializer spreads carousel setup across frames and uses native events for previews and gallery movement. Desktop keeps the legacy motion scripts. The chosen path lasts until the next navigation. Both paths render final counter digits with `CounterValue` and the original counter stylesheet. Other routes retain their existing script selection.
+
+`SiteControls` waits for page display or scroll before reading page height. CSS selects backgrounds from the existing custom properties. `npm run audit:performance` records browser deprecation sources by path and groups challenge platform warnings without retaining query strings.
+
 ## December audit changes
 
 The services collection supplies ten destinations under `/services/[slug]/`. Nine validated product records use `ProductDetails`, including product 2 on the existing `/shop-details/` route. The remaining records use `/shop/[slug]/`. Links carry an editable topic and optionally quantity to `/contact/#enquiry`. The contact component writes only to a blank textarea. The API contracts are unchanged.

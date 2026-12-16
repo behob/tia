@@ -8,7 +8,10 @@ Updated 16 December 2026. Status vocabulary: `todo`, `in_progress`, `blocked`, `
 
 - AUD-001 done locally. Repaired contact details, enquiry links, placeholder copy, product and service navigation, accessibility, sitemap and canonical URLs. Added regression checks to `npm run verify`.
 - AUD-002 done locally. Reduced homepage styles, added responsive image options, privacy information, conversion events and static header rules. See the [audit follow-up](audit-2026-12-16.md).
-- AUD-003 blocked on owner review and release. Confirm claims, imagery, commercial terms, data retention, unsubscribe operations and measurement provider. Verify deployed headers, redirects, mobile performance and authorized delivery.
+- AUD-003 blocked on owner review. Confirm claims, imagery, commercial terms, data retention, unsubscribe operations and measurement provider. Headers, redirects, mobile performance and contact delivery were checked on release `9061870`.
+
+- AUD-004 done locally. Reduced startup work on mobile, added mobile and desktop script budgets, and checked carousel, gallery and preview behavior. The [performance measurements](audit-2026-12-16.md) need a production comparison after the next release.
+- AUD-005 blocked on Cloudflare. The managed JavaScript Detections script intermittently calls a deprecated storage API. Keep protection enabled and check the provider script after updates.
 
 ## Open work
 

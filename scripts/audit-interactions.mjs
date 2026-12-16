@@ -160,6 +160,18 @@ try {
   await page.setViewportSize({ width: 1440, height: 900 });
   for (const route of routes) {
     await page.goto(base + route, { waitUntil: 'networkidle' });
+    if (route === '/') {
+      assert(await page.evaluate(() => !!window.gsap && !!window.mainSlider));
+      const desktopScripts = await page.evaluate(() =>
+        performance
+          .getEntriesByType('resource')
+          .map((entry) => new URL(entry.name).pathname)
+          .filter((path) => path.startsWith('/assets/js/')),
+      );
+      assert(!desktopScripts.includes('/assets/js/home-mobile.js'));
+      assert(desktopScripts.length <= 15);
+      assert(desktopScripts.reduce((total, path) => total + statSync(join(root, path)).size, 0) < 550000);
+    }
     assert.equal(await page.locator('h1').count(), 1, `${route}: one primary heading`);
     assert(
       await page.locator('h1').evaluate((heading) => {
@@ -201,6 +213,20 @@ try {
   assert((await page.locator('.post-card').count()) > 0);
   await page.setViewportSize({ width: 390, height: 900 });
   await page.goto(base, { waitUntil: 'networkidle' });
+  const mobileScripts = await page.evaluate(() =>
+    performance
+      .getEntriesByType('resource')
+      .map((entry) => new URL(entry.name).pathname)
+      .filter((path) => path.startsWith('/assets/js/')),
+  );
+  assert(mobileScripts.includes('/assets/js/home-mobile.js'));
+  assert(
+    !mobileScripts.some((path) => /jquery|gsap|split-type|scroll-trigger|waypoints|odometer|main\.min/.test(path)),
+  );
+  const mobileBytes = mobileScripts.reduce((total, path) => total + statSync(join(root, path)).size, 0);
+  assert(mobileBytes < 180000, 'Mobile home scripts exceed 180 KB');
+  await page.waitForFunction(() => document.querySelectorAll('.swiper-initialized').length === 5);
+  assert.equal(await page.locator('.odometer-digit').count(), 11);
   const carouselState = await page.locator('[aria-roledescription="carousel"]').evaluateAll((carousels) =>
     carousels.map((carousel) => {
       const slides = [...carousel.querySelectorAll(':scope > .swiper-wrapper > .swiper-slide')];
@@ -238,6 +264,23 @@ try {
     0,
     'Mobile home motion targets must render without hidden scroll states',
   );
+  assert(
+    await page
+      .locator('[data-background-mobile]')
+      .first()
+      .evaluate((el) => getComputedStyle(el).backgroundImage.includes(el.dataset.backgroundMobile)),
+  );
+  await page.locator('.feature-item').nth(1).hover();
+  await page.waitForSelector('.primary-header.fixed');
+  await page.waitForSelector('.feature-item.active');
+  assert.match(await page.locator('.feature-img img').getAttribute('src'), /feature-img-2/);
+  const gallery = page.locator('.gallary-scroll-item a').first();
+  await gallery.scrollIntoViewIfNeeded();
+  await page.waitForSelector('.gallery-scroll-wrap [aria-hidden="true"]');
+  await gallery.click();
+  await page.locator('.vbox-container').waitFor();
+  await page.keyboard.press('Escape');
+  await page.locator('.vbox-container').waitFor({ state: 'hidden' });
   const reduced = await browser.newContext({ reducedMotion: 'reduce' });
   await reduced.route('**/*', (route) =>
     new URL(route.request().url()).origin === base ? route.continue() : route.abort(),
@@ -332,13 +375,9 @@ try {
       if (selector.test(fullCss)) assert(selector.test(homeCss), 'Missing Bootstrap class ' + token);
     }
   }
-  const legacy = [...home.matchAll(/<script[^>]*src="(\/assets\/js\/[^\"]+)"/g)].map((m) => m[1]);
-  assert(legacy.length <= 15, `Home loads ${legacy.length} legacy scripts`);
-  const bytes = legacy.reduce((total, src) => total + statSync(join(root, src)).size, 0);
-  assert(bytes < 550000, `Home legacy JS exceeds 550 KB: ${bytes}`);
   assert.deepEqual(errors, [], 'Browser JavaScript errors');
   console.log(
-    `Interaction audit passed: desktop/mobile search, menus, contact feedback, headings, responsive images, categories, canonical URLs, reduced motion and no-JS rendering. Home legacy JS: ${legacy.length} files / ${bytes} bytes.`,
+    `Interaction audit passed: desktop/mobile search, menus, contact feedback, headings, responsive images, categories, canonical URLs, reduced motion and no-JS rendering. Mobile home scripts: ${mobileScripts.length} files / ${mobileBytes} bytes.`,
   );
 } finally {
   await browser.close();
