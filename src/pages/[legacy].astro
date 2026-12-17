@@ -1,0 +1,17 @@
+---
+import redirects from '../../public/_redirects?raw';
+
+// Static previews need HTML fallbacks for the historical sector and blog templates.
+// Cloudflare serves the same destinations as HTTP 301s from the original file.
+export function getStaticPaths() {
+  return redirects.split(/\r?\n/).flatMap((line) => {
+    const match = line.trim().match(/^\/(index-[2-9]|blog-single|blog-details)\s+(\/\S+)\s+301$/);
+    return match ? [{ params: { legacy: match[1] }, props: { destination: match[2] } }] : [];
+  });
+}
+
+interface Props {
+  destination: string;
+}
+return Astro.redirect(Astro.props.destination, 301);
+---

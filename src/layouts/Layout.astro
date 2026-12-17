@@ -1,7 +1,6 @@
 ---
 /* eslint-disable astro/no-set-html-directive */
-import homepageStylesheet from '../assets/scss/homepage.scss?url';
-import fullStylesheet from '../assets/scss/main.scss?url';
+import ThemeStyles from '../components/seo/ThemeStyles.astro';
 import brandFontStyles from '../../public/assets/css/brand-fonts.css?raw';
 import Header from '../components/layout/Header.astro';
 import Footer from '../components/layout/Footer.astro';
@@ -101,7 +100,7 @@ const jsonLd = [...siteJsonLd, ...routeJsonLd, ...customJsonLd.filter(Boolean)];
     }
 
     <StylesheetLinks />
-    <link rel="stylesheet" href={currentPath === '/' ? homepageStylesheet : fullStylesheet} />
+    <ThemeStyles />
 
     <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
   </head>

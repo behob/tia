@@ -31,8 +31,6 @@ export function getBlogHref(slug: string) {
   return `/blog/${slug}/`;
 }
 
-export const defaultBlogSlug = 'transform-your-home-with-the-modern-interior-design-tips';
-
 export function taxonomySlug(value: string) {
   return value
     .toLowerCase()

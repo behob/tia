@@ -44,8 +44,7 @@ The existing generated article text for the other seven blog-data titles is reta
 
 The three sidebar-only titles had no article bodies; their titles are preserved as
 the initial excerpt and intro. The four homepage-only titles retain their existing
-teasers as their intro. These seven entries need editorial expansion before they
-can be considered complete articles. No additional article copy was invented.
+teasers as their intro. Those seven entries now have article sections. Editorial approval remains pending.
 
 `/blog-single` and `/blog-details` redirect to the modern interior design article.
 Its previous duplicate slugs ending in `-2`, `-3`, and `-4` also redirect there.

@@ -550,6 +550,19 @@ ul {
 
 // Running Text
 
+@keyframes running-ticker {
+  from { transform: translateX(-50%); }
+  to { transform: translateX(0); }
+}
+.running-text .carouselTicker-start ul {
+  width: max-content;
+  padding-right: 95px;
+  @include breakpoint(sm) { padding-right: 24px; }
+  @media (prefers-reduced-motion: no-preference) {
+    animation: running-ticker 65s linear infinite;
+    &:hover { animation-play-state: paused; }
+  }
+}
 .running-text {
   background-color: transparent;
   background-repeat: repeat;

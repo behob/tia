@@ -14,7 +14,7 @@ Release `9061870` was pushed by the owner. Live checks confirmed 94 canonical si
 
 - TIA Interior / Tiadecors is a Dubai studio website on Astro 7 and Cloudflare Workers, evolved from the purchased Antra template. Preserve its design; use pure Astro and native component behavior. See [architecture](architecture.md) and [design](design.md).
 - Blog content is consolidated: 15 posts, one Blog navigation entry, Grid/List/Standard views, matching article routes, uniform List cards, and automatic build-time pagination at nine. Original weekly dates run 1 January–9 April 2026. New publication needs a build/deploy; no scheduler exists.
-- Five validated collections contain 71 records. Eight sector routes compose extracted sections. Some template data/pages and legacy scripts remain; do not treat the migration as complete.
+- Six validated collections contain 80 records. Eight sector routes compose extracted sections. Some template data/pages and legacy scripts remain; do not treat the migration as complete.
 - Font Awesome delivery now uses four local subset fonts containing the 26 glyphs referenced by source. The asset audit rejects newly referenced glyphs until the subset stylesheet/fonts are updated. Full vendor font files remain as unused source assets; built pages request only the subsets. The 23 September production audit confirmed 796–830 KiB lower transfer across the three measured pages with zero CLS and blocking time.
 - **Owner decision:** keep staff, testimonials, awards/statistics and project content visible pending review. All portfolio/service/team records remain pending; do not approve or hide them automatically.
 - **Owner decision updated 22 September 2026:** activate email/newsletter configuration. The verified Resend domain, Contacts access, Turnstile widget/secret, local ignored environment and five Worker secrets are configured; `NEWSLETTER_ENABLED` is active. No message or subscriber was created, so received delivery and subscription/unsubscribe behavior remain unverified. Do not use real recipients or subscribers without explicit authorization.
@@ -24,7 +24,7 @@ Release `9061870` was pushed by the owner. Live checks confirmed 94 canonical si
 
 Production legacy compatibility redirects are live: all 26 configured variants returned direct 301 responses to exact destinations, and each destination returned 200 on 23 September. The focused [accessibility review](accessibility-review.md) found and resolved contrast, inactive-carousel exposure and generic image-alt issues; A11Y-002 through A11Y-004 are production-verified. Remaining business/editorial approval, live form tests, unavailable field data and product success targets are tracked in [tasks](tasks.md) and [PRD questions](prd.md#success-measures-and-product-decisions).
 
-Older `AGENTS.md` factual descriptions and the blog migration README lag parts of the implementation; follow the current code and [architecture drift notes](architecture.md#proposed-changes-and-documentation-drift) while retaining the agent guardrails. An env-example analytics variable alone does not prove working analytics.
+The December refactor preserves existing section IDs through thin wrappers. Keep the CSS route map, service detail slugs and native redirect rules covered by verification. See [architecture](architecture.md).
 
 ## Session handoff
 

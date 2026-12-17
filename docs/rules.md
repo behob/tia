@@ -17,7 +17,7 @@ Read this file, [memory](memory.md), [AGENTS.md](../AGENTS.md), and the relevant
 - Follow [.prettierrc](../.prettierrc): two spaces, semicolons, single quotes, trailing commas and 120-column preference; use the Astro parser. Avoid reformatting untouched files.
 - Keep reusable sections in `src/components/sections/`, cards in `cards/`, and page composition in layouts/routes. Do not create more `index-*.astro` pages or duplicate whole pages for a new content item.
 - Add structured content to schema-validated collections. Preserve filename IDs, aliases and existing URLs. Treat `reviewStatus: pending` as visible content until the owner directs otherwise; never mark claims approved without evidence.
-- Services still have grouped legacy detail presentation. Prefer a collection-driven dynamic route for new detail work; do not imply that migration is already complete.
+- Keep service URLs stable using detailSlug. Only the canonical listing declares detailOrder. Preserve existing content IDs when extracting shared sector variants.
 
 ## Components, interaction and assets
 

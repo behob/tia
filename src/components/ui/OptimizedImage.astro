@@ -6,8 +6,8 @@ const images = import.meta.glob<{ default: ImageMetadata }>('/src/assets/images/
   eager: true,
 });
 
-interface Props extends HTMLAttributes<'img'> {
-  src: string;
+interface Props extends Omit<HTMLAttributes<'img'>, 'src'> {
+  src: ImageMetadata | string;
   alt: string;
   loading?: 'eager' | 'lazy';
   decoding?: 'async' | 'auto' | 'sync';
@@ -15,37 +15,26 @@ interface Props extends HTMLAttributes<'img'> {
 }
 
 const { src, alt, loading = 'lazy', decoding = 'async', quality, ...attrs } = Astro.props;
-const image = images[src.replace('/assets/img/', '/src/assets/images/')]?.default;
-const width = Number(attrs.width ?? image?.width);
-const height = Number(attrs.height ?? (image ? Math.round((width * image.height) / image.width) : undefined));
-const widths = image
-  ? [
-      ...new Set(
-        [320, 640, 960, 1280, 1920, width, ...(src.endsWith('/about-img-1.webp') ? [480, 720] : [])].filter(
-          (value) => value > 0 && value <= image.width,
-        ),
-      ),
-    ].sort((a, b) => a - b)
-  : [];
+const image = typeof src === 'string' ? images[src.replace('/assets/img/', '/src/assets/images/')]?.default : src;
+if (!image) throw new Error('Missing optimized image: ' + src);
+const width = Number(attrs.width ?? image.width);
+const height = Number(attrs.height ?? Math.round((width * image.height) / image.width));
+const candidates = [320, 640, 960, 1280, 1920, width];
+if (typeof src === 'string' && src.endsWith('/about-img-1.webp')) candidates.push(480, 720);
+const widths = [...new Set(candidates.filter((value) => value > 0 && value <= image.width))].sort((a, b) => a - b);
 const decorative = attrs['aria-hidden'] === 'true' || ['shape', 'shapes', 'decoration'].includes(alt.toLowerCase());
 ---
 
-{
-  image ? (
-    <Image
-      {...attrs}
-      src={image}
-      alt={decorative ? '' : alt}
-      width={width}
-      height={height}
-      widths={widths}
-      sizes={attrs.sizes ?? `(max-width: 767px) 100vw, ${width}px`}
-      loading={loading}
-      decoding={decoding}
-      format="webp"
-      quality={quality}
-    />
-  ) : (
-    <img src={src} alt={decorative ? '' : alt} loading={loading} decoding={decoding} {...attrs} />
-  )
-}
+<Image
+  {...attrs}
+  src={image}
+  alt={decorative ? '' : alt}
+  width={width}
+  height={height}
+  widths={widths}
+  sizes={attrs.sizes ?? `(max-width: 767px) 100vw, ${width}px`}
+  loading={loading}
+  decoding={decoding}
+  format="webp"
+  quality={quality}
+/>

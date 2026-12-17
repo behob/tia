@@ -1,9 +1,9 @@
 ---
 import ServiceDetails from '../../layouts/ServiceDetails.astro';
-import { serviceDetails, serviceHref } from '../../data/services';
+import { serviceDetails } from '../../data/services';
 export function getStaticPaths() {
   return serviceDetails.map((service) => ({
-    params: { slug: serviceHref(service.title).split('/')[2] },
+    params: { slug: service.detailSlug },
     props: { service },
   }));
 }

@@ -69,25 +69,27 @@ const portfolio = defineCollection({
   }),
 });
 
+const serviceCopy = z.object({
+  title: z.string().min(1),
+  desc: z.string().min(1),
+  order: z.number().int(),
+  reviewStatus: z.enum(['pending', 'approved']),
+});
+const serviceLink = serviceCopy.extend({
+  detailSlug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+  // Only the listing that supplies the detail page declares its navigation order.
+  detailOrder: z.number().int().nonnegative().optional(),
+});
+const serviceList = serviceLink.extend({ num: z.string().min(1), image: imagePath, big: z.boolean().optional() });
 const services = defineCollection({
   loader: glob({ pattern: '**/*.json', base: './src/content/services' }),
-  schema: z.object({
-    title: z.string().min(1),
-    desc: z.string().min(1),
-    group: z.enum([
-      'featureServices',
-      'iconServices',
-      'fitOutServices',
-      'customFurnitureServices',
-      'serviceDetailsFeatures',
-    ]),
-    order: z.number().int(),
-    num: z.string().optional(),
-    big: z.boolean().optional(),
-    reviewStatus: z.enum(['pending', 'approved']),
-    image: imagePath.optional(),
-    icon: imagePath.optional(),
-  }),
+  schema: z.discriminatedUnion('group', [
+    serviceLink.extend({ group: z.literal('featureServices'), icon: imagePath }),
+    serviceLink.extend({ group: z.literal('iconServices'), icon: imagePath }),
+    serviceList.extend({ group: z.literal('fitOutServices') }),
+    serviceList.extend({ group: z.literal('customFurnitureServices') }),
+    serviceCopy.extend({ group: z.literal('serviceDetailsFeatures'), icon: imagePath }),
+  ]),
 });
 
 const team = defineCollection({

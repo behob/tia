@@ -17,7 +17,11 @@ const resolvedHref = href ?? getPortfolioHref(title, category);
 <div class="project-item antra-hover-view">
   <div class="project-img">
     <a class="d-block p-relative z-1" href={resolvedHref}>
-      <OptimizedImage src={image} alt={title} />
+      <OptimizedImage
+        sizes="(max-width: 767px) calc(100vw - 32px), (max-width: 991px) 50vw, (max-width: 1440px) 33vw, 460px"
+        src={image}
+        alt={title}
+      />
     </a>
     <ul>
       <li><a href={resolvedHref}>{category}</a></li>

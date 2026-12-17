@@ -38,6 +38,8 @@ for (const { route, file } of pages) {
   try {
     assert(existsSync(file), `${route}: missing built HTML`);
     const html = readFileSync(file, 'utf8');
+    if (!html.trim()) throw new Error('Empty prerendered page: ' + file);
+    assert(!/<\/html>\s*\S/i.test(html), route + ': content after the closing HTML tag');
     const redirect = html.match(/<meta http-equiv="refresh" content="0;url=(\/[^"]+)">/);
     if (redirect) {
       const destination = redirect[1].replace(/\/$/, '');

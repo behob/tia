@@ -311,6 +311,32 @@ try {
   await reducedPage.goto(base, { waitUntil: 'networkidle' });
   assert.equal(await reducedPage.evaluate(() => Boolean(window.ScrollSmoother?.get?.())), false);
   assert.equal(await reducedPage.evaluate(() => Boolean(window.mainSlider?.autoplay?.running)), false);
+  for (const width of [767, 768, 1440]) {
+    await reducedPage.setViewportSize({ width, height: 900 });
+    await reducedPage.goto(base + '/privacy/');
+    const image = await reducedPage.locator('.page-header .bg-img').evaluate(async (el) => {
+      const expected = innerWidth <= 767 ? el.dataset.backgroundMobile : el.dataset.background;
+      const img = new Image();
+      img.src = expected;
+      await img.decode();
+      return getComputedStyle(el).backgroundImage.includes(expected) && img.naturalWidth;
+    });
+    assert.equal(image, width <= 767 ? 960 : 1920);
+  }
+  await reducedPage.goto(base + '/faq/');
+  const question = reducedPage.locator('.accordion-button').nth(1);
+  await question.click();
+  assert.equal(await question.getAttribute('aria-expanded'), 'true');
+  assert.equal(await reducedPage.locator('.accordion-collapse.show').count(), 1);
+  await reducedPage.goto(base + '/shop/1/');
+  const tabs = reducedPage.locator('[role="tab"]');
+  await tabs.first().press('ArrowRight');
+  assert.equal(await tabs.nth(1).getAttribute('aria-selected'), 'true');
+  assert.equal(await reducedPage.locator('[role="tabpanel"]:visible').count(), 1);
+  await reducedPage.goto(base + '/spaces/retail-spaces/');
+  const comparison = reducedPage.getByRole('slider', { name: 'Compare before and after' });
+  await comparison.press('ArrowRight');
+  assert.equal(await comparison.inputValue(), '51');
   await reducedPage.setViewportSize({ width: 390, height: 844 });
   for (const [index, plan] of ['Basic', 'Premium'].entries()) {
     await reducedPage.goto(base + '/spaces/retail-spaces/');

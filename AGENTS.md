@@ -6,14 +6,13 @@ Before changing code, read [coding rules](docs/rules.md), [project memory](docs/
 and the relevant [product requirements](docs/prd.md). Consult [architecture](docs/architecture.md),
 [design](docs/design.md), and [tasks](docs/tasks.md) as needed. Keep affected documents current
 when behavior, architecture, design, decisions or task status changes; keep memory concise.
-The historical project snapshot below contains some outdated implementation descriptions;
-the architecture document identifies them. Its architectural guardrails remain in force.
+The overview records the current implementation and the original migration history.
 
 ## Project Overview
 
 **Tiadecors** is an architecture and luxury interior design studio website based in Dubai, UAE. The project is built with **Astro 7** and configured for deployment on **Cloudflare Workers** via `@astrojs/cloudflare`.
 
-This codebase was originally migrated from an HTML5/CSS3/jQuery creative agency template ("Antra"). While the file extensions are `.astro`, much of the project currently operates as a "hybrid shell" with legacy template architecture that is being incrementally modernized into idiomatic Astro.
+This codebase was originally migrated from an HTML5/CSS3/jQuery creative agency template ("Antra"). The December 2026 implementation uses Astro components, content collections and route-selected scripts.
 
 ---
 
@@ -25,7 +24,7 @@ This codebase was originally migrated from an HTML5/CSS3/jQuery creative agency 
 - **Language**: TypeScript 5.9 (`strict: true`)
 - **Linting & Formatting**: ESLint (`eslint-plugin-astro`), Prettier (`prettier-plugin-astro`)
 - **Integrations**: `@astrojs/sitemap`
-- **Email Delivery**: MailChannels Send API + Cloudflare Turnstile bot verification (`src/pages/api/mail.ts`)
+- **Email Delivery**: Resend + Cloudflare Turnstile bot verification (`src/pages/api/mail.ts`)
 
 ---
 
@@ -52,8 +51,8 @@ This codebase was originally migrated from an HTML5/CSS3/jQuery creative agency 
 │   ├── assets/
 │   │   ├── css/       # Vendor CSS (bootstrap, fontawesome, venobox, etc.)
 │   │   ├── fonts/     # Custom typography (Clash Display, Font Awesome)
-│   │   ├── img/       # Unoptimized images in raw folders (project, blog, etc.)
-│   │   └── js/        # Legacy vendor & theme scripts (jQuery, GSAP, Swiper, etc.)
+│   │   ├── img/       # Public images and vector logos (project, blog, etc.)
+│   │   └── js/        # Route-selected vendor and theme scripts
 ├── src/
 │   ├── assets/
 │   │   └── scss/      # SCSS modular stylesheets (@forward architecture)
@@ -68,7 +67,7 @@ This codebase was originally migrated from an HTML5/CSS3/jQuery creative agency 
 │   ├── pages/
 │   │   ├── api/       # API endpoints (mail.ts)
 │   │   ├── index.astro # Primary homepage
-│   │   ├── index-[2-9].astro # Sector-specific variations (Apartments, Villas, Retail, etc.)
+│   │   ├── spaces/[slug].astro # Sector-specific variations (Apartments, Villas, Retail, etc.)
 │   │   └── [pages].astro # About, services, portfolio, blog, contact, pricing, etc.
 ├── astro.config.mjs   # Astro configuration (Cloudflare adapter, sitemap)
 ├── wrangler.json      # Cloudflare Workers configuration
@@ -89,7 +88,7 @@ When modifying or expanding this codebase, agents MUST adhere to the following p
 
 ### 2. Eliminating Script Bloat
 - **Do NOT add new scripts to `Layout.astro`**.
-- The 23 vendor scripts currently loaded via `<script is:inline>` in `Layout.astro` are legacy technical debt slated for removal.
+- The original 23-script stack was replaced with route-selected assets. Maintain the script audits and keep jQuery out of page delivery.
 - Never add jQuery dependencies or jQuery-based plugins for new features. Use modern browser APIs (IntersectionObserver, Web Animations API, standard `addEventListener`).
 
 ### 3. Image Optimization (`astro:assets`)
@@ -108,7 +107,4 @@ When modifying or expanding this codebase, agents MUST adhere to the following p
 ---
 
 
-- **Phase 0: WebP Image Conversion & Asset Optimization (Prerequisite)**
-  - Convert all 268 legacy PNG, JPG, and JPEG images to WebP format using `sharp`
-  - Update all image references across `src/pages/`, `src/components/`, `src/data/`, and `src/assets/scss/`
-  - Reduce static asset weight by ~65-75% before structural code refactoring
+- **Phase 0 completed.** Legacy raster imagery was converted to WebP. Preserve vector logos and favicon assets. Use responsive Astro image variants for new work.

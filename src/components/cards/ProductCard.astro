@@ -11,16 +11,23 @@ const { item } = Astro.props;
 <div class="shop-item">
   <div class="shop-thumb">
     <div class="overlay"></div>
-    <OptimizedImage src={item.data.image} alt={item.data.name} loading="lazy" />
+    <OptimizedImage
+      sizes="(max-width: 767px) 100vw, (max-width: 1199px) 50vw, (max-width: 1440px) 25vw, 350px"
+      src={item.data.image}
+      alt={item.data.name}
+      loading="lazy"
+    />
     <ul class="shop-list">
       <li>
         <a
           href={'/contact/?topic=' + encodeURIComponent(item.data.name) + '#enquiry'}
-          aria-label={'Enquire about ' + item.data.name}><i class="fa-regular fa-cart-shopping"></i></a>
+          aria-label={'Enquire about ' + item.data.name}><i class="fa-regular fa-cart-shopping"></i></a
+        >
       </li>
       <li>
         <a href={item.data.image} class="venobox" aria-label={'Enlarge ' + item.data.name}
-          ><i class="fa-light fa-eye"></i></a>
+          ><i class="fa-light fa-eye"></i></a
+        >
       </li>
     </ul>
   </div>

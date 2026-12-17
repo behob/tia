@@ -12,26 +12,6 @@ export interface SocialLink {
   label: string;
 }
 
-export interface ServiceCardData {
-  icon: ImagePath;
-  title: string;
-  desc: string;
-}
-
-export interface ServiceListItem {
-  num: string;
-  title: string;
-  image: ImagePath;
-  desc: string;
-  big?: boolean;
-}
-
-export interface ServiceFeature {
-  icon: ImagePath;
-  title: string;
-  desc: string;
-}
-
 export interface FaqItem {
   id: string;
   question: string;

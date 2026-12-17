@@ -1,6 +1,6 @@
 # Project architecture
 
-Inspected 20 September 2026. Current implementation is described below; proposed changes are separated at the end. See [requirements](prd.md) and [working rules](rules.md).
+Updated 16 December 2026. Current implementation is described below; proposed changes are separated at the end. See [requirements](prd.md) and [working rules](rules.md).
 
 ## Homepage hero images
 
@@ -8,7 +8,7 @@ At widths up to 480 CSS pixels, AVIF-capable browsers use centered 600 by 720 cr
 
 ## Homepage script delivery
 
-`LegacyScripts` selects `HomeScripts` only on the homepage. At initial widths up to 767px the browser loads Swiper, the hero initializer, VenoBox and `home-mobile.js` in order. The mobile initializer spreads carousel setup across frames and uses native events for previews and gallery movement. Desktop keeps the legacy motion scripts. The chosen path lasts until the next navigation. Both paths render final counter digits with `CounterValue` and the original counter stylesheet. Other routes retain their existing script selection.
+`LegacyScripts` selects `HomeScripts` only on the homepage. At initial widths up to 767px the browser loads Swiper, the hero initializer, VenoBox and `home-mobile.js` in order. The mobile initializer spreads carousel setup across frames and uses native events for previews and gallery movement. Desktop keeps the legacy motion scripts. The chosen path lasts until the next navigation. Both paths render final counter digits with `CounterValue` and the original counter stylesheet. Other routes select plugins by feature in `src/data/assets.ts`. The site no longer loads jQuery, Bootstrap JS, Waypoints or the Odometer plugin. Native controls handle tabs, accordions, counters and the comparison slider. Swiper initializes on routes with carousels, and desktop motion still uses GSAP.
 
 `SiteControls` waits for page display or scroll before reading page height. CSS selects backgrounds from the existing custom properties. `npm run audit:performance` records browser deprecation sources by path and groups challenge platform warnings without retaining query strings.
 
@@ -26,7 +26,7 @@ Site controls and form feedback fire a local `tia:conversion` window event with 
 | ----------- | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Framework   | Astro 7.1.4, TypeScript 5.9.3 with Astro strict configuration                                                | Existing project; owner requires design preservation. `AGENTS.md` requires pure Astro for new work. Original framework-selection rationale is TBD. |
 | Hosting     | `@astrojs/cloudflare` 14.0.0, Wrangler 4.114.0, Workers                                                      | Existing deployment target, explicitly requested by owner. Static pages with server API exceptions.                                                |
-| Assets/UI   | SCSS via sass-embedded 1.100.0, Bootstrap grid, subset local icon fonts, selective legacy jQuery/GSAP/Swiper | Inherited Antra template; incrementally modernized to preserve layouts. No client framework integration is installed.                              |
+| Assets/UI   | SCSS via sass-embedded 1.100.0, Bootstrap grid, subset local icon fonts, selective GSAP/Swiper | Inherited Antra template; incrementally modernized to preserve layouts. No client framework integration is installed.                              |
 | Content/SEO | Astro glob collections and Zod schemas; `@astrojs/sitemap` 3.7.3                                             | Shared validated content replaces duplicated template records; Grid canonicals consolidate archive presentations.                                  |
 | Quality     | ESLint 10.8.0, Prettier 3.9.6, Playwright 1.63.0, Node assertion scripts                                     | Repository scripts and CI implement content, rendering and interaction regression checks.                                                          |
 
@@ -47,7 +47,7 @@ Versions above are resolved from [package-lock.json](../package-lock.json), not 
 | `scripts/`, `.github/workflows/verify.yml`          | Audits/build helpers and verification-only CI.                                                                                                                                   |
 | `dist/client`, `dist/server`, `.astro`, `.wrangler` | Generated output/state; ignored. The adapter generates the deployable Worker config in `dist/server`.                                                                            |
 
-`Layout.astro` links `homepage.scss` only on `/` and the full `main.scss` stylesheet on other routes. Both are compiled and fingerprinted by Vite. The homepage bundle excludes sector-specific `home-2` through `home-9` rules; component-scoped Astro styles still load with their components. The homepage also inlines the existing local brand-font CSS to avoid a separate blocking request; other routes link that CSS file. Keep shared homepage styles in both SCSS entry points when changing them.
+`ThemeStyles` links the homepage entry on the root route. Other pages share a base and final overrides, with ordered SCSS partials selected by route. Sector pages share a single bundle of overlapping section styles between those two sheets. Keep the template map and CSS budgets in sync when adding sections. Page header styles are scoped to the component.
 
 ## Content models and flow
 
@@ -57,7 +57,7 @@ The [schema](../src/content.config.ts) is authoritative; counts are the inspecte
 | ---------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Blog       | 15      | Title, excerpt, publication/modification dates, status, category, author, image variants, order, intro/sections/gallery, tags, aliases and optional quote/conclusion/comments. Status defaults to published, so set draft explicitly while writing. |
 | Portfolio  | 17      | Listing group/order, imagery, project metadata, description/features and `reviewStatus`. Non-legacy detail URLs use file IDs.                                                                                                                       |
-| Services   | 24      | Group/order, title/description, optional image/icon and `reviewStatus`. Group adapters feed listings and service detail routes.                                                                                         |
+| Services   | 24      | Group/order, title/description, group-specific image or icon, stable detailSlug and optional detailOrder and `reviewStatus`. One listing per slug has a detailOrder and supplies the canonical detail content.                                                                                         |
 | Team       | 7       | Name/role, biography/expertise/skills, imagery, listed flag and `reviewStatus`; detail routes use file IDs.                                                                                                                                         |
 | Sectors    | 8       | Title/description, legacy path and ordered component names; `SectorLayout` resolves imported sections and fails on a missing section.                                                                                                               |
 
@@ -65,7 +65,7 @@ All 48 portfolio/service/team records currently have `reviewStatus: pending`. It
 
 Build flow: JSON → schema validation → collection adapters → route generation/layouts → static HTML and transformed assets. `getBlogPosts()` filters published records through the build's UTC date and sorts descending date, then ascending order/ID. Shared pagination creates nine-post pages; aliases and old template routes are compatibility entry points. Search embeds its index in HTML and filters it in the browser; it has no search API or search database.
 
-`OptimizedImage` maps legacy `/assets/img/` paths to imported metadata, generates responsive WebP variants and falls back to a public `<img>` if no import matches. Cloudflare `imageService: 'compile'` uses the default workerd prerenderer. A previous Node-prerender experiment produced misleading image variants; do not restore it without decoded-image validation.
+`OptimizedImage` maps legacy `/assets/img/` paths to imported metadata, generates responsive WebP variants and rejects missing sources. It also accepts imported image metadata. Public vector logos render in `BrandLogo`. Cloudflare `imageService: 'compile'` uses the default workerd prerenderer. A previous Node-prerender experiment produced misleading image variants; do not restore it without decoded-image validation.
 
 ## APIs and integrations
 
@@ -94,7 +94,7 @@ Source configuration: [Astro](../astro.config.mjs), [Wrangler](../wrangler.json)
 
 Build-time: `PUBLIC_TURNSTILE_SITE_KEY`. Runtime: `CONTACT_EMAIL`, `SENDER_EMAIL`, `RESEND_API_KEY`, `TURNSTILE_SECRET_KEY`, optional `NEWSLETTER_ENABLED`. `CLOUDFLARE_WEB_ANALYTICS_SITE_TOKEN` exists in the env example, but no source consumer was found; dashboard injection/analytics operation is **TBD**. Local env values are not automatically production bindings.
 
-`build:release` validates the public key, rebuilds and checks embedded keys/configured private-key leakage. `deploy` invokes that build and publishes; `check` only performs a deployment dry-run. Framework-generated Wrangler configuration redirects deployment to the built output: edit source configuration, not generated files. Native static-asset redirects are authored in `public/_redirects`; route audits verify their build output and 301 destinations. Reconcile live routes/bindings before publishing. Cloudflare Workers Builds is connected to the `main` branch: it runs `npm run build:release` with a masked build-time `PUBLIC_TURNSTILE_SITE_KEY`, then `npx wrangler deploy`. GitHub Actions remains verification-only. See [commands](rules.md#commands) and [launch readiness](launch-readiness.md) for runtime evidence and rollback version references.
+`build:release` validates the public key, rebuilds and checks embedded keys/configured private-key leakage. `deploy` invokes that build and publishes; `check` only performs a deployment dry-run. Framework-generated Wrangler configuration redirects deployment to the built output: edit source configuration, not generated files. Native static-asset redirects are authored in `public/_redirects`. The static `[legacy].astro` route reads the same rules for the eight sector and two blog template fallbacks. Article aliases come from the blog collection and must match the Cloudflare rules. The route audits verify their build output and 301 destinations. Reconcile live routes/bindings before publishing. Cloudflare Workers Builds is connected to the `main` branch: it runs `npm run build:release` with a masked build-time `PUBLIC_TURNSTILE_SITE_KEY`, then `npx wrangler deploy`. GitHub Actions remains verification-only. See [commands](rules.md#commands) and [launch readiness](launch-readiness.md) for runtime evidence and rollback version references.
 
 Verification combines type/lint checks, Node assertion tests, generated HTML/content/SEO/link/image audits and desktop/mobile Playwright checks. Form requests are mocked, third-party calls are blocked in browser audits, and accessibility checks are partial. No CI or local pass proves delivery, production Turnstile hostnames, full accessibility conformance or field Core Web Vitals.
 
@@ -102,4 +102,4 @@ Verification combines type/lint checks, Node assertion tests, generated HTML/con
 
 [Tasks](tasks.md) tracks deployed redirect verification and deferred accessibility, integration and content approval. Further script removal and service-detail consolidation remain proposals; no replacement framework, database or CMS has been selected.
 
-Historical descriptions in [AGENTS.md](../AGENTS.md) mention MailChannels, 23 global scripts and pre-migration structure. Current code uses Resend, route-selected legacy assets and five collections. Its architectural guardrails still apply. The migration paragraph in the [blog README](../src/content/blog/README.md) says seven articles need expansion; they now have sections, as recorded in the later [audit report](website-audit-implementation.md). Editorial approval is still outstanding.
+The original Antra migration used global jQuery scripts and MailChannels. The site now uses Resend and six content collections. Editorial approval is still outstanding.

@@ -1,5 +1,5 @@
 ---
-import OptimizedImage from '../ui/OptimizedImage.astro';
+import BrandLogo from '../ui/BrandLogo.astro';
 import { site } from '../../data/site';
 
 const { footer, copyright } = site;
@@ -21,13 +21,7 @@ const { footer, copyright } = site;
           <div class="widget-header">
             <div class="footer-logo">
               <a href="/"
-                ><OptimizedImage
-                  src="/assets/img/logo/tia.svg"
-                  alt={`${site.name} logo`}
-                  width="124"
-                  height="29"
-                  loading="lazy"
-                /></a
+                ><BrandLogo /></a
               >
             </div>
           </div>

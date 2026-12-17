@@ -1,4 +1,5 @@
 ---
+import CounterValue from '../components/ui/CounterValue.astro';
 import OptimizedImage from '../components/ui/OptimizedImage.astro';
 import Layout from '../layouts/Layout.astro';
 import PageHeader from '../components/ui/PageHeader.astro';
@@ -33,7 +34,7 @@ import NewsletterSection from '../components/sections/NewsletterSection.astro';
             </div>
             <div class="about-counter-wrap">
               <div class="counter-content">
-                <h3 class="title"><span class="odometer" data-count="26">26</span></h3>
+                <h3 class="title"><CounterValue value="26" animate /></h3>
                 <p>Years of <br /> experience</p>
               </div>
               <div class="counter-img">

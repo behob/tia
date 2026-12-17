@@ -1,0 +1,35 @@
+---
+import AccordionControls from '../../../ui/AccordionControls.astro';
+interface Props {
+  items: readonly { id: string; number?: string; question: string; answer: string }[];
+}
+const { items } = Astro.props;
+---
+
+<div class="accordion" id="accordionExample">
+  {
+    items.map(({ id, number, question, answer }, index) => (
+      <div class="accordion-item fade-top">
+        <h2 class="accordion-header" id={'heading' + id}>
+          <button
+            class:list={['accordion-button', { collapsed: index !== 0 }]}
+            type="button"
+            aria-expanded={index === 0 ? 'true' : 'false'}
+            aria-controls={'collapse' + id}
+          >
+            {number && <span>{number}</span>} {question}
+          </button>
+        </h2>
+        <div
+          id={'collapse' + id}
+          class:list={['accordion-collapse collapse', { show: index === 0 }]}
+          role="region"
+          aria-labelledby={'heading' + id}
+        >
+          <div class="accordion-body">{answer}</div>
+        </div>
+      </div>
+    ))
+  }
+</div>
+<AccordionControls />

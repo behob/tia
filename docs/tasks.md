@@ -2,7 +2,14 @@
 
 Updated 16 December 2026. Status vocabulary: `todo`, `in_progress`, `blocked`, `done`. IDs remain stable; mark work done only after its acceptance criteria are checked.
 
-**Next actionable task: DOC-002**, reconcile outdated historical descriptions while preserving migration history and current guardrails.
+December Astro modernization is complete locally. Production checks remain pending publication. See [local verification](astro-modernization.md).
+
+## Astro modernization
+
+- Phases 1–3 cover lightweight asset selection, stable service records and homepage extraction.
+- Phases 4–6 cover native controls, route CSS budgets and shared sector sections.
+- Phases 7–8 cover responsive header imagery, card sizes, redirect fallback generation and documentation.
+- Run `npm run verify` after each phase. The repository suite uses mocked forms and a Wrangler dry run. Check real-world performance separately after publication.
 
 ## December audit
 
@@ -28,7 +35,7 @@ Updated 16 December 2026. Status vocabulary: `todo`, `in_progress`, `blocked`, `
 | A11Y-002    | P1       | done        | Correct verified text, badge and focus-indicator contrast failures.                                | A11Y-001                                                      | Focus measures 4.25:1 on white and 4.48:1 on the dark surface; affected blog text/badges measure 7.28:1–17.58:1. Production computed styles match at 390px and 1440px; build, lint, route and 95-route accessibility audits pass.                                |
 | A11Y-003    | P1       | done        | Hide inactive carousel slides from assistive technology and keyboard focus.                        | A11Y-001                                                      | Production's four named homepage carousel regions expose 3/1/6/3 slides at 1440px and 1/1/2/1 at 390px; hidden slides are inert and unfocusable, and state follows navigation. The extended browser interaction audit passes.                                    |
 | A11Y-004    | P2       | done        | Replace generic image alternatives with decorative or content-specific alternatives.               | A11Y-001                                                      | Production decorative homepage assets have empty alternatives; informative imagery has content-specific text and none of the original generic values remain. The strengthened audit passes all 95 routes.                                                        |
-| DOC-002     | P2       | todo        | Reconcile historical project descriptions without discarding migration history.                    | DOC-001                                                       | Date/correct obsolete MailChannels, global-script and teaser-only descriptions in older docs; retain migration facts and active guardrails; links remain valid.                                                                                                  |
+| DOC-002     | P2       | done        | Reconcile historical project descriptions without discarding migration history.                    | DOC-001                                                       | Date/correct obsolete MailChannels, global-script and teaser-only descriptions in older docs; retain migration facts and active guardrails; links remain valid.                                                                                                  |
 | MAIL-001    | P1       | done        | Configure contact delivery.                                                                        | —                                                             | Resend domain and access validated; production private bindings installed; public/private Turnstile pairing and hostname checked without logging values. No message sent.                                                                                        |
 | MAIL-002    | P1       | blocked     | Verify received contact delivery and failure UX.                                                   | MAIL-001; owner-selected test inbox and authorization to send | Approved test arrives in the chosen inbox with correct reply-to; failure/timeout preserves input; record sanitized evidence. API acceptance alone is insufficient.                                                                                               |
 | NEWS-001    | P1       | blocked     | Decide newsletter consent and unsubscribe operation.                                               | Owner deferred activation; policy/provider decisions TBD      | Record approved list ownership, consent/double-opt-in decision, retention and an actual unsubscribe process before enabling public subscriptions.                                                                                                                |

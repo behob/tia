@@ -1,0 +1,30 @@
+---
+interface Props {}
+---
+
+<script>
+  for (const accordion of document.querySelectorAll('.accordion')) {
+    const buttons = accordion.querySelectorAll<HTMLButtonElement>('.accordion-button[aria-controls]');
+    for (const button of buttons)
+      button.addEventListener('click', () => {
+        const opening = button.getAttribute('aria-expanded') !== 'true';
+        for (const item of buttons) {
+          const panel = document.getElementById(item.getAttribute('aria-controls')!);
+          if (!panel) continue;
+          const expanded = item === button && opening;
+          if (item.getAttribute('aria-expanded') === String(expanded)) continue;
+          item.setAttribute('aria-expanded', String(expanded));
+          item.classList.toggle('collapsed', !expanded);
+          panel.classList.toggle('show', expanded);
+          if (expanded && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+            panel.animate(
+              [
+                { height: '0px', overflow: 'hidden' },
+                { height: panel.scrollHeight + 'px', overflow: 'hidden' },
+              ],
+              { duration: 350, easing: 'ease' },
+            );
+        }
+      });
+  }
+</script>

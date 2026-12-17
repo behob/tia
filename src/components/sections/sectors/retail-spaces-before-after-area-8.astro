@@ -6,9 +6,81 @@ interface Props {}
 <div class="before-after-area fade-wrapper">
   <div class="bg-color"></div>
   <div class="container container-2 fade-top">
-    <div class="twentytwenty-container antra-image-comparison">
+    <div class="antra-image-comparison">
       <OptimizedImage src="/assets/img/bg-img/before.webp" alt="before" loading="lazy" />
       <OptimizedImage src="/assets/img/bg-img/after.webp" alt="after" loading="lazy" />
+      <span aria-hidden="true">‹ ›</span>
+      <input type="range" value="50" aria-label="Compare before and after" />
     </div>
   </div>
 </div>
+
+<script>
+  for (const slider of document.querySelectorAll<HTMLInputElement>('.antra-image-comparison input')) {
+    const move = (value: number) => slider.parentElement!.style.setProperty('--position', value + '%');
+    slider.addEventListener('input', () => move(slider.valueAsNumber));
+    slider.addEventListener('pointermove', (event) => {
+      if (event.pointerType !== 'mouse' || event.buttons) return;
+      slider.valueAsNumber = Math.round((event.offsetX / slider.clientWidth) * 100);
+      move(slider.valueAsNumber);
+    });
+  }
+</script>
+<style>
+  .antra-image-comparison {
+    position: relative;
+    --position: 50%;
+    overflow: hidden;
+  }
+  .antra-image-comparison :global(img) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .antra-image-comparison :global(img:nth-child(2)) {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    object-fit: cover;
+    clip-path: inset(0 0 0 var(--position));
+  }
+  input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: ew-resize;
+  }
+  span {
+    position: absolute;
+    top: 50%;
+    left: var(--position);
+    transform: translate(-50%, -50%);
+    border: 3px solid white;
+    color: white;
+    background: var(--tl-color-theme-primary);
+    border-radius: 50%;
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    font-size: 24px;
+  }
+  span::before,
+  span::after {
+    content: '';
+    position: absolute;
+    width: 3px;
+    height: 100vh;
+    background: white;
+    bottom: 100%;
+  }
+  span::after {
+    top: 100%;
+  }
+  .antra-image-comparison:focus-within span {
+    outline: 3px solid black;
+    outline-offset: 2px;
+  }
+</style>

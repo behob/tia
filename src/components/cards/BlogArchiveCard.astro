@@ -9,7 +9,13 @@ const { post } = Astro.props;
 
 <div class="post-thumb">
   <a href={post.href} aria-label={post.title}>
-    <OptimizedImage src={post.wideImage ?? post.image} alt={post.title} width={930} height={520} />
+    <OptimizedImage
+      sizes="(max-width: 991px) 100vw, (max-width: 1440px) 66vw, 930px"
+      src={post.wideImage ?? post.image}
+      alt={post.title}
+      width={930}
+      height={520}
+    />
   </a>
 </div>
 <div class="post-content">

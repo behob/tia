@@ -1,4 +1,5 @@
 ---
+import AccordionControls from '../ui/AccordionControls.astro';
 import type { FaqItem } from '../../data/types';
 
 interface Props {
@@ -21,8 +22,6 @@ const { faqs, id = 'accordionExample', title = 'Frequently asked questions' } = 
               <button
                 class={`accordion-button${faq.open ? '' : ' collapsed'}`}
                 type="button"
-                data-bs-toggle="collapse"
-                data-bs-target={`#collapse${faq.id}`}
                 aria-expanded={faq.open ? 'true' : 'false'}
                 aria-controls={`collapse${faq.id}`}
               >
@@ -33,7 +32,6 @@ const { faqs, id = 'accordionExample', title = 'Frequently asked questions' } = 
               id={`collapse${faq.id}`}
               class={`accordion-collapse collapse${faq.open ? ' show' : ''}`}
               aria-labelledby={`heading${faq.id}`}
-              data-bs-parent={`#${id}`}
             >
               <div class="accordion-body">{faq.answer}</div>
             </div>
@@ -43,3 +41,5 @@ const { faqs, id = 'accordionExample', title = 'Frequently asked questions' } = 
     </div>
   </div>
 </div>
+
+<AccordionControls />

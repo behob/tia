@@ -9,12 +9,18 @@ for (const group of ['blog', 'portfolio', 'services', 'team', 'sectors', 'produc
     if (entry.slug) assert.equal(entry.slug, file.slice(0, -5), 'Stable id differs from filename');
     if (group === 'blog' && entry.status !== 'draft')
       assert(entry.sections.length > 0, 'Published article has no body: ' + file);
-    if (group === 'sectors')
+    if (group === 'sectors') {
+      const rule = entry.legacyPath + ' /spaces/' + file.slice(0, -5) + '/ 301';
+      assert(
+        readFileSync('public/_redirects', 'utf8').split(/\r?\n/).includes(rule),
+        'Missing sector redirect: ' + file,
+      );
       for (const section of entry.sections)
         assert(
           existsSync('src/components/sections/sectors/' + section + '.astro'),
           'Missing sector section ' + section,
         );
+    }
   }
 }
 for (const name of ['portfolio', 'team', 'services'])

@@ -112,6 +112,12 @@ for (const [source, destination] of redirectDestinations) {
     }
   }
 
+  if (!source.startsWith('/gallary-')) {
+    const fallback = readFileSync(join(distDir, source, 'index.html'), 'utf8');
+    if (!fallback.includes('content="0;url=' + destination + '"')) {
+      throw new Error('Static redirect does not match Cloudflare: ' + source);
+    }
+  }
   if (!existsSync(join(distDir, destination, 'index.html'))) {
     console.error(`Missing Cloudflare redirect destination: ${destination}`);
     process.exit(1);

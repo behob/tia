@@ -5,7 +5,12 @@ const distDir = join(process.cwd(), 'dist', 'client');
 const expectedScriptRoutes = {
   '/assets/js/slider.js': ['/', '/spaces/apartments', '/spaces/villas', '/spaces/fit-out-custom-joinery'],
   '/assets/js/banner-process.js': ['/spaces/apartments', '/spaces/villas'],
-  '/assets/js/vendor/countdown.js': ['/coming-soon'],
+  '/assets/js/carousels.js': [
+    '/',
+    '/pricing',
+    '/about',
+    ...readdirSync(join(distDir, 'spaces')).map((id) => '/spaces/' + id),
+  ],
 };
 
 function walkHtml(dir) {
@@ -41,6 +46,11 @@ for (const { route, file } of routes) {
 
   const html = readFileSync(file, 'utf8');
 
+  if (/\/assets\/js\/vendor\/(jquery|bootstrap-bundle|waypoints|odometer)/.test(html))
+    failures.push(route + ': retired vendor script');
+  if (['/privacy', '/shop', '/contact', '/search'].includes(route) && html.includes('/assets/js/')) {
+    failures.push(route + ': unexpected legacy JavaScript');
+  }
   for (const [script, allowedRoutes] of Object.entries(expectedScriptRoutes)) {
     const shouldLoad = allowedRoutes.includes(route);
     const doesLoad = html.includes(script);

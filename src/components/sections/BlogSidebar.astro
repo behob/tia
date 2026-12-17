@@ -41,6 +41,7 @@ const blogTags = [...new Set(posts.flatMap((post) => post.tags))].sort();
           src={post.sidebarImage ?? post.image}
           alt={post.title}
           width={110}
+          sizes="110px"
           height={100}
           loading="lazy"
         />

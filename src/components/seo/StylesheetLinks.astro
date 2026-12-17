@@ -1,27 +1,24 @@
 ---
-import { stylesheetAssets, shouldLoadScript, legacyScriptAssets } from '../../data/assets';
-const simple = /^\/(?:blog(?:-|\/)|contact(?:\/|$)|search(?:\/|$)|404(?:\/|$))/.test(Astro.url.pathname);
-const styles = (
-  simple
-    ? stylesheetAssets.filter((asset) => /bootstrap|fontawesome/.test(asset.href))
-    : stylesheetAssets.filter(({ href }) => {
-        const plugin = href.includes('carouselTicker')
-          ? 'carouselTicker'
-          : href.includes('twentytwenty')
-            ? 'twentytwenty'
-            : null;
-        return (
-          !plugin ||
-          legacyScriptAssets.some((asset) => asset.src.includes(plugin) && shouldLoadScript(asset, Astro.url.pathname))
-        );
-      })
-).map((asset) => {
-  if (Astro.url.pathname !== '/') return asset;
-  if (asset.href.endsWith('/swiper.min.css')) return { ...asset, preload: false, deferred: true };
-  if (asset.href.endsWith('/bootstrap.min.css') && import.meta.env.PROD)
-    return { ...asset, href: '/assets/css/bootstrap-home.min.css' };
-  return asset;
-});
+import { usesSimpleAssets, stylesheetAssets, shouldLoadScript, legacyScriptAssets } from '../../data/assets';
+const simple = usesSimpleAssets(Astro.url.pathname);
+const styles = stylesheetAssets
+  .filter(({ href }) => {
+    if (simple) return /bootstrap|fontawesome/.test(href);
+    const plugin = href.match(/(swiper|venobox)\.min\.css$/)?.[1];
+    if (plugin)
+      return legacyScriptAssets.some(
+        (asset) => asset.src.includes(plugin) && shouldLoadScript(asset, Astro.url.pathname),
+      );
+    if (href.includes('odometer')) return /^\/(?:$|about|spaces\/)/.test(Astro.url.pathname);
+    return true;
+  })
+  .map((asset) => {
+    if (Astro.url.pathname !== '/') return asset;
+    if (asset.href.endsWith('/swiper.min.css')) return { ...asset, preload: false, deferred: true };
+    if (asset.href.endsWith('/bootstrap.min.css') && import.meta.env.PROD)
+      return { ...asset, href: '/assets/css/bootstrap-home.min.css' };
+    return asset;
+  });
 ---
 
 {

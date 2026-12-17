@@ -1,27 +1,28 @@
 import { getCollection } from 'astro:content';
-import type { FaqItem, ServiceCardData, ServiceFeature, ServiceListItem } from './types';
-const entries = (await getCollection('services')).sort((a, b) => a.data.order - b.data.order);
-const list = (group: string) => entries.filter((p) => p.data.group === group).map((p) => p.data);
-export const featureServices = list('featureServices') as ServiceCardData[];
-export const iconServices = list('iconServices') as ServiceCardData[];
-export const fitOutServices = list('fitOutServices') as ServiceListItem[];
-export const customFurnitureServices = list('customFurnitureServices') as ServiceListItem[];
-export const serviceDetailsFeatures = list('serviceDetailsFeatures') as ServiceFeature[];
-export const serviceDetails = [
-  ...new Map(
-    [...iconServices, ...featureServices, ...customFurnitureServices].map(({ title, desc }) => [
-      title,
-      { title, desc },
-    ]),
-  ).values(),
-];
-export const serviceHref = (title: string) =>
-  '/services/' +
-  title
-    .toLowerCase()
-    .replaceAll('&', 'and')
-    .replace(/[^a-z0-9]+/g, '-') +
-  '/';
+import type { FaqItem } from './types';
+
+const listings = (await getCollection('services')).map(({ data }) => data).sort((a, b) => a.order - b.order);
+export const featureServices = listings.filter((item) => item.group === 'featureServices');
+export const iconServices = listings.filter((item) => item.group === 'iconServices');
+export const fitOutServices = listings.filter((item) => item.group === 'fitOutServices');
+export const customFurnitureServices = listings.filter((item) => item.group === 'customFurnitureServices');
+export const serviceDetailsFeatures = listings.filter((item) => item.group === 'serviceDetailsFeatures');
+
+const linked = listings.filter((item) => item.group !== 'serviceDetailsFeatures');
+export const serviceDetails = linked
+  .flatMap(({ detailOrder, detailSlug, title, desc }) =>
+    detailOrder === undefined ? [] : [{ detailOrder, detailSlug, title, desc }],
+  )
+  .sort((a, b) => a.detailOrder - b.detailOrder);
+
+const slugs = new Set(serviceDetails.map(({ detailSlug }) => detailSlug));
+if (slugs.size !== serviceDetails.length) throw new Error('Duplicate canonical service slug');
+for (const { detailSlug } of linked) {
+  if (!slugs.has(detailSlug)) throw new Error('Missing canonical service: ' + detailSlug);
+}
+
+export const serviceHref = (slug: string) => '/services/' + slug + '/';
+
 export const serviceFaqs: readonly FaqItem[] = [
   {
     id: 'One',

@@ -1,5 +1,5 @@
 ---
-import OptimizedImage from '../components/ui/OptimizedImage.astro';
+import BrandLogo from '../components/ui/BrandLogo.astro';
 import Layout from '../layouts/Layout.astro';
 import { site } from '../data/site';
 ---
@@ -20,13 +20,7 @@ import { site } from '../data/site';
       <div class="coming-content text-center">
         <div class="coming-logo">
           <a href="/"
-            ><OptimizedImage
-              src="/assets/img/logo/tia.svg"
-              alt={`${site.name} logo`}
-              width="124"
-              height="29"
-              loading="lazy"
-            /></a
+            ><BrandLogo /></a
           >
         </div>
         <div class="section-heading white-content mb-40 align-items-center">
@@ -41,7 +35,7 @@ import { site } from '../data/site';
           </h4>
           <h2 class="section-title cursor-effect">TIA is in <span>the Works!</span></h2>
         </div>
-        <div class="rr-product-countdown" data-countdown data-date="Jun 30 2027 20:20:22">
+        <div class="rr-product-countdown" data-countdown data-date="2027-06-30T20:20:22">
           <div class="rr-product-countdown-inner">
             <ul>
               <li><span data-days>0</span>d</li>
@@ -68,4 +62,22 @@ import { site } from '../data/site';
       </div>
     </div>
   </section>
+
+  <script>
+    const clock = document.querySelector<HTMLElement>('[data-countdown]')!;
+    const deadline = Date.parse(clock.dataset.date!);
+    function tick() {
+      const remaining = Math.max(0, Math.floor((deadline - Date.now()) / 1000));
+      const units = {
+        days: Math.floor(remaining / 86400),
+        hours: Math.floor(remaining / 3600) % 24,
+        minutes: Math.floor(remaining / 60) % 60,
+        seconds: remaining % 60,
+      };
+      for (const [unit, value] of Object.entries(units))
+        clock.querySelector('[data-' + unit + ']')!.textContent = String(value);
+      if (remaining > 0) setTimeout(tick, 1000);
+    }
+    tick();
+  </script>
 </Layout>

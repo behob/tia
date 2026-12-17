@@ -1,0 +1,87 @@
+---
+import ProjectCaption from '../../ui/ProjectCaption.astro';
+import OptimizedImage from '../../ui/OptimizedImage.astro';
+import { residentialProjects } from '../../../data/portfolio';
+interface Props {}
+---
+
+<section class="project-section pt-130 tl-bg-color fade-wrapper">
+  <div
+    class="bg-shape"
+    data-background="/assets/img/shapes/project-shape-1.webp"
+    style="--bg-desktop:url('/assets/img/shapes/project-shape-1.webp');--bg-mobile:url('/assets/img/shapes/project-shape-1.webp')"
+  >
+  </div>
+  <div class="project-text"><span>Interior</span></div>
+  <div class="container container-2">
+    <div class="row section-heading-wrap fade-top">
+      <div class="shape">
+        <OptimizedImage src="/assets/img/shapes/section-heading.webp" alt="" loading="lazy" />
+      </div>
+      <div class="col-lg-4 col-md-12">
+        <div class="section-heading mb-0">
+          <p
+            class="sub-heading"
+            data-text-animation="fade-in-right"
+            data-split="char"
+            data-duration="0.9"
+            data-stagger="0.03"
+          >
+            Our Projects
+          </p>
+        </div>
+      </div>
+      <div class="col-lg-8 col-md-12">
+        <div class="section-heading section-heading-2 mb-0">
+          <h2 class="section-title cursor-effect title-2">
+            Creative <span>projects that <br /> define</span> our style
+          </h2>
+          <p class="mb-0">
+            Our portfolio showcases a diverse range of projects, from beautifully crafted <br /> residential spaces functional
+            and stylish commercial interiors
+          </p>
+        </div>
+      </div>
+    </div>
+    <div
+      class="project-carousel swiper fade-top"
+      role="region"
+      aria-roledescription="carousel"
+      aria-label="Featured projects"
+    >
+      <div class="swiper-wrapper">
+        {
+          residentialProjects.slice(0, 5).map((project) => (
+            <div class="swiper-slide">
+              <div class="project-item">
+                <div class="project-img">
+                  <OptimizedImage src={project.image} alt={project.title + ' interior'} loading="lazy" />
+                  <ul>
+                    <>
+                      <li>
+                        <a href={project.href}>{project.category}</a>
+                      </li>
+                      <li>
+                        <a href={project.href}>Single Home</a>
+                      </li>
+                    </>
+                  </ul>
+                </div>
+                <div class="project-content">
+                  <h3 class="title">
+                    <a href={project.href}>{project.title}</a>
+                  </h3>
+                  <ProjectCaption slug={project.slug} />
+                </div>
+              </div>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </div>
+  <div class="project-house-img">
+    <OptimizedImage src="/assets/img/images/project-house.webp" alt="" loading="lazy" />
+  </div>
+</section>
+<!-- ./ project-section -->

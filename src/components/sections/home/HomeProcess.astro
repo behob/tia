@@ -1,0 +1,96 @@
+---
+import OptimizedImage from '../../ui/OptimizedImage.astro';
+interface Props {}
+---
+
+<section class="process-section overflow-hidden fade-wrapper">
+  <div
+    class="bg-shape"
+    data-background="/assets/img/shapes/process-shape-1.webp"
+    data-background-mobile="/assets/img/shapes/process-shape-1-mobile.webp"
+    style="--bg-desktop:url('/assets/img/shapes/process-shape-1.webp');--bg-mobile:url('/assets/img/shapes/process-shape-1-mobile.webp')"
+  >
+  </div>
+  <div class="container container-2">
+    <div class="heading-space align-items-end">
+      <div class="section-heading mb-0">
+        <p
+          class="sub-heading"
+          data-text-animation="fade-in-right"
+          data-split="char"
+          data-duration="0.9"
+          data-stagger="0.03"
+        >
+          How We Work
+        </p>
+        <h2 class="section-title cursor-effect title-2">
+          Description <span>Architecture <br /> process</span> for exceptional <br /> results.
+        </h2>
+      </div>
+      <div class="process-desc">
+        <p class="mb-0">
+          Our process is alive - adapting, refining, and growing <br /> with your vision. Always. <br /> Like artists with
+          a blank canvas, we transform rooms <br /> into living works of art.
+        </p>
+      </div>
+    </div>
+    <div class="row gy-xl-0 gy-4 process-wrap fade-wrapper">
+      <div class="col-xl-3 col-lg-6 col-md-6">
+        <div class="process-item fade-top">
+          <div class="process-thumb">
+            <OptimizedImage src="/assets/img/images/process-img-1.webp" alt="" loading="lazy" />
+          </div>
+          <div class="process-content">
+            <h3 class="title"><span>01</span>. Initial Consultation</h3>
+            <p>
+              We discuss your vision and goals, <br /> assess your space and needs, <br /> then define the right design direction.
+            </p>
+          </div>
+          <span class="number">01</span>
+        </div>
+      </div>
+      <div class="col-xl-3 col-lg-6 col-md-6">
+        <div class="process-item fade-top">
+          <div class="process-thumb">
+            <OptimizedImage src="/assets/img/images/process-img-2.webp" alt="" loading="lazy" />
+          </div>
+          <div class="process-content">
+            <h3 class="title"><span>02</span>. Design & Planning</h3>
+            <p>
+              Our architects shape the concept, <br /> refine layouts and materials, <br /> and prepare detailed project plans.
+            </p>
+          </div>
+          <span class="number">02</span>
+        </div>
+      </div>
+      <div class="col-xl-3 col-lg-6 col-md-6">
+        <div class="process-item fade-top">
+          <div class="process-thumb">
+            <OptimizedImage src="/assets/img/images/process-img-3.webp" alt="" loading="lazy" />
+          </div>
+          <div class="process-content">
+            <h3 class="title"><span>03</span>. Implementation</h3>
+            <p>Expert teams deliver quality craftsmanship with coordinated project supervision.</p>
+          </div>
+          <span class="number">03</span>
+        </div>
+      </div>
+      <div class="col-xl-3 col-lg-6 col-md-6">
+        <div class="process-item fade-top">
+          <div class="process-thumb">
+            <OptimizedImage src="/assets/img/images/process-img-4.webp" alt="" loading="lazy" />
+          </div>
+          <div class="process-content">
+            <h3 class="title"><span>04</span>. Project Handover</h3>
+            <p>We complete quality checks and deliver your finished space with a smooth handover.</p>
+          </div>
+          <span class="number">04</span>
+        </div>
+      </div>
+    </div>
+    <div class="process-text">
+      <p class="bottom-text">We’ve been working hard to impress you. <a href="/contact/">Start your’s today</a></p>
+    </div>
+  </div>
+</section>
+<!-- ./ process-section -->

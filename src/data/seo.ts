@@ -46,51 +46,6 @@ export const routeMeta = {
       'TIA Interior - Luxury interior design and architecture studio in Dubai. Transform your vision into beautifully crafted spaces.',
     schemaType: 'home',
   },
-  '/index-2': {
-    title: 'Apartment Interior Design Dubai - TIA Interior',
-    description:
-      'TIA Interior - Luxury apartment interior design in Dubai. Creating elegant, functional living spaces.',
-    schemaType: 'service',
-  },
-  '/index-3': {
-    title: 'Villa Interior Design Dubai - TIA Interior',
-    description:
-      'TIA Interior - Premium villa interior design in Dubai. Crafting timeless and inspiring residential spaces.',
-    schemaType: 'service',
-  },
-  '/index-4': {
-    title: 'Retail Interior Design Dubai - TIA Interior',
-    description:
-      'TIA Interior - Innovative retail space design in Dubai. Elevating customer experiences through design.',
-    schemaType: 'service',
-  },
-  '/index-5': {
-    title: 'Office Interior Design Dubai - TIA Interior',
-    description: 'TIA Interior - Modern office and workspace design in Dubai. Productive, inspiring work environments.',
-    schemaType: 'service',
-  },
-  '/index-6': {
-    title: 'Restaurant Interior Design Dubai - TIA Interior',
-    description: 'TIA Interior - Restaurant and cafe interior design in Dubai. Creating memorable dining experiences.',
-    schemaType: 'service',
-  },
-  '/index-7': {
-    title: 'Hotel Interior Design Dubai - TIA Interior',
-    description: 'TIA Interior - Luxury hotel and resort interior design in Dubai. Unforgettable hospitality spaces.',
-    schemaType: 'service',
-  },
-  '/index-8': {
-    title: 'Renovation and Makeovers Dubai - TIA Interior',
-    description:
-      'TIA Interior - Renovation and makeover services in Dubai. Transform your existing space into something extraordinary.',
-    schemaType: 'service',
-  },
-  '/index-9': {
-    title: 'Fit-Out and Custom Joinery Dubai - TIA Interior',
-    description:
-      'TIA Interior - Custom fit-out and joinery solutions in Dubai. Precision craftsmanship for luxury interiors.',
-    schemaType: 'service',
-  },
   '/about': {
     title: 'About Us - TIA Interior',
     description:
@@ -154,18 +109,6 @@ export const routeMeta = {
     title: 'Blog Standard - TIA Interior',
     description: 'Read our latest interior design articles and insights.',
     schemaType: 'blog',
-  },
-  '/blog-single': {
-    title: 'Blog Single - TIA Interior',
-    description: "Interior design insights and expert tips from TIA Interior's blog.",
-    ogType: 'article',
-    schemaType: 'article',
-  },
-  '/blog-details': {
-    title: 'Blog Details - TIA Interior',
-    description: 'Read the full article on modern interior design tips and trends.',
-    ogType: 'article',
-    schemaType: 'article',
   },
   '/privacy': { title: 'Privacy - TIA Interior', description: 'How TIA Interior handles enquiries and newsletter subscriptions.', schemaType: 'utility' },
   '/contact': {

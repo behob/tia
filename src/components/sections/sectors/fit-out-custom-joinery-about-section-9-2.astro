@@ -1,4 +1,5 @@
 ---
+import CounterValue from '../../ui/CounterValue.astro';
 import OptimizedImage from '../../ui/OptimizedImage.astro';
 interface Props {}
 ---
@@ -36,7 +37,7 @@ interface Props {}
     </div>
     <div class="about-content-9 fade-top">
       <div class="about-counter">
-        <h3 class="title"><span class="odometer" data-count="26">26</span></h3>
+        <h3 class="title"><CounterValue value="26" animate /></h3>
         <p>years of work <br />experience</p>
       </div>
       <div class="about-desc">

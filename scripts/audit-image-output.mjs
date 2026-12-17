@@ -11,6 +11,22 @@ for (const file of [logo, '/assets/img/logo/tia-dark.svg']) {
 }
 const header = readFileSync(join(root, 'index.html'), 'utf8').match(/<header\b[^>]*>[\s\S]*?<\/header>/)?.[0];
 assert(header?.includes('src="' + logo + '"'), 'Homepage header must use the scalable logo');
+const pageHeader = readFileSync(join(root, 'privacy/index.html'), 'utf8');
+const desktopBg = '/assets/img/bg-img/page-header-bg.webp';
+assert(pageHeader.includes('data-background="' + desktopBg + '"'));
+assert(
+  readFileSync(join(root, desktopBg)).equals(readFileSync('src/assets/images/bg-img/page-header-bg.webp')),
+  'Keep desktop and mobile source images identical',
+);
+const mobileBg = pageHeader.match(/data-background-mobile="(\/_astro\/page-header-bg[^"]+)"/)?.[1];
+assert(desktopBg && mobileBg && desktopBg !== mobileBg);
+const phone = await sharp(join(root, mobileBg)).metadata();
+assert.equal(phone.width, 960);
+assert.equal(phone.height, 360);
+assert(
+  statSync(join(root, mobileBg)).size < statSync(join(root, desktopBg)).size,
+  'Page header crop must reduce bytes',
+);
 const variants = new Map();
 for (const file of readdirSync(root, { recursive: true }).filter((file) => file.endsWith('.html'))) {
   const html = readFileSync(join(root, file), 'utf8');

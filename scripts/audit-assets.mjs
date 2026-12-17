@@ -76,3 +76,16 @@ if (failures.length > 0) {
 }
 
 console.log(`Asset audit passed for ${checkedAssets.size} unique public assets and ${usedIcons.size} icon glyphs.`);
+
+// Count compiled theme CSS once per page, excluding the separately budgeted vendor sheets.
+for (const [route, limit] of [
+  ['privacy', 100_000],
+  ['shop', 125_000],
+  ['blog-grid', 160_000],
+  ['contact', 150_000],
+]) {
+  const html = readFileSync('dist/client/' + route + '/index.html', 'utf8');
+  const files = new Set([...html.matchAll(/href="(\/_astro\/[^"]+\.css)"/g)].map((match) => match[1]));
+  const bytes = [...files].reduce((sum, file) => sum + readFileSync('dist/client' + file).length, 0);
+  if (!bytes || bytes > limit) throw new Error(route + ': theme CSS size ' + bytes + ' outside budget ' + limit);
+}

@@ -24,7 +24,11 @@ const resolvedHref = href ?? getTeamHref(name);
   variant === 'grid' ? (
     <div class="team-item-2">
       <div class="team-thumb">
-        <OptimizedImage src={image} alt={name} />
+        <OptimizedImage
+          sizes="(max-width: 767px) calc(100vw - 32px), (max-width: 991px) 50vw, (max-width: 1440px) 33vw, 460px"
+          src={image}
+          alt={name}
+        />
       </div>
       <div class="team-content">
         <h3 class="title">

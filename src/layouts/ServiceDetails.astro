@@ -11,7 +11,11 @@ interface Props {
 }
 const { service } = Astro.props;
 const title = service?.title ?? 'Service Details';
-const otherServices = serviceDetails.map(({ title: label }) => ({ label, active: label === title }));
+const otherServices = serviceDetails.map(({ title: label, detailSlug }) => ({
+  label,
+  detailSlug,
+  active: detailSlug === service?.detailSlug,
+}));
 ---
 
 <Layout
@@ -31,7 +35,7 @@ const otherServices = serviceDetails.map(({ title: label }) => ({ label, active:
                 {
                   otherServices.map((s) => (
                     <li class={s.active ? 'active' : ''}>
-                      <a href={serviceHref(s.label)}>{s.label}</a>
+                      <a href={serviceHref(s.detailSlug)}>{s.label}</a>
                     </li>
                   ))
                 }

@@ -1,4 +1,19 @@
 ---
+import { getImage } from 'astro:assets';
+import background from '../../assets/images/bg-img/page-header-bg.webp';
+
+// Keep the original full-width artwork without a second lossy encode.
+const desktop = '/assets/img/bg-img/page-header-bg.webp';
+// Only the middle of the wide artwork is visible on narrow screens.
+const mobile = await getImage({
+  src: background,
+  width: 960,
+  height: background.height,
+  fit: 'cover',
+  position: 'center',
+  format: 'webp',
+  quality: 85,
+});
 interface Props {
   title: string;
   headingTag?: 'h1' | 'p';
@@ -13,8 +28,9 @@ const { headingTag: Heading = 'h1', title, currentPage, parentLabel = 'Home', pa
 <section class="page-header">
   <div
     class="bg-img"
-    data-background="/assets/img/bg-img/page-header-bg.webp"
-    style="--bg-desktop:url('/assets/img/bg-img/page-header-bg.webp');--bg-mobile:url('/assets/img/bg-img/page-header-bg.webp')"
+    data-background={desktop}
+    data-background-mobile={mobile.src}
+    style={{ '--bg-desktop': 'url(' + desktop + ')', '--bg-mobile': 'url(' + mobile.src + ')' }}
   >
   </div>
   <div class="overlay"></div>
@@ -29,3 +45,7 @@ const { headingTag: Heading = 'h1', title, currentPage, parentLabel = 'Home', pa
     </div>
   </div>
 </section>
+
+<style lang="scss">
+  @use '../../assets/scss/layout/page-header';
+</style>

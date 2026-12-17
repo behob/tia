@@ -84,33 +84,34 @@ import PageHeader from '../components/ui/PageHeader.astro';
       </div>
     </div>
   </section>
-</Layout>
-<script>
-  const form = document.querySelector<HTMLFormElement>('.shop-grid .search-form')!;
-  const field = form.querySelector('input')!;
-  const boxes = document.querySelectorAll<HTMLInputElement>('.shop-grid input[type=checkbox]');
-  function filter() {
-    const query = field.value.trim().toLowerCase();
-    const selected = Array.from(boxes)
-      .filter((box) => box.checked)
-      .map((box) => box.value);
-    let count = 0;
-    document.querySelectorAll<HTMLElement>('.shop-grid [data-category]').forEach((card) => {
-      const category = card.dataset.category!;
-      card.hidden =
-        (selected.length > 0 && !selected.includes(category)) ||
-        !(card.dataset.name + ' ' + category).toLowerCase().includes(query);
-      if (!card.hidden) count++;
+
+  <script>
+    const form = document.querySelector<HTMLFormElement>('.shop-grid .search-form')!;
+    const field = form.querySelector('input')!;
+    const boxes = document.querySelectorAll<HTMLInputElement>('.shop-grid input[type=checkbox]');
+    function filter() {
+      const query = field.value.trim().toLowerCase();
+      const selected = Array.from(boxes)
+        .filter((box) => box.checked)
+        .map((box) => box.value);
+      let count = 0;
+      document.querySelectorAll<HTMLElement>('.shop-grid [data-category]').forEach((card) => {
+        const category = card.dataset.category!;
+        card.hidden =
+          (selected.length > 0 && !selected.includes(category)) ||
+          !(card.dataset.name + ' ' + category).toLowerCase().includes(query);
+        if (!card.hidden) count++;
+      });
+      document.querySelector('.top-grid-content [role=status]')!.textContent = count
+        ? count + (count === 1 ? ' item' : ' items')
+        : 'No matching items. Try another search or category.';
+    }
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      filter();
     });
-    document.querySelector('.top-grid-content [role=status]')!.textContent = count
-      ? count + (count === 1 ? ' item' : ' items')
-      : 'No matching items. Try another search or category.';
-  }
-  form.addEventListener('submit', (event) => {
-    event.preventDefault();
+    field.addEventListener('input', filter);
+    boxes.forEach((box) => box.addEventListener('change', filter));
     filter();
-  });
-  field.addEventListener('input', filter);
-  boxes.forEach((box) => box.addEventListener('change', filter));
-  filter();
-</script>
+  </script>
+</Layout>

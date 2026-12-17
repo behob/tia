@@ -1,4 +1,4 @@
-(function ($) {
+(function () {
     "use strict";
     function initAntraBannerProcess() {
         // 1. Initialize Swiper
@@ -185,4 +185,4 @@
 
     // Initialize when DOM is loaded
     document.addEventListener('DOMContentLoaded', initAntraBannerProcess);
-})(jQuery);
+})();

@@ -1,0 +1,136 @@
+---
+import HeroBackground from '../../ui/HeroBackground.astro';
+import OptimizedImage from '../../ui/OptimizedImage.astro';
+import firstSlide from '../../../assets/images/bg-img/slider-img-1.webp';
+import secondSlide from '../../../assets/images/bg-img/slider-img-2.webp';
+interface Props {
+  firstPhone: { src: string };
+  secondPhone: { src: string };
+  phoneMedia: string;
+}
+const { firstPhone, secondPhone, phoneMedia } = Astro.props;
+---
+
+<section class="slider-section overflow-hidden">
+  <div class="antra-slider swiper-container">
+    <div class="swiper-wrapper">
+      <div class="swiper-slide">
+        <div class="slider-item">
+          <HeroBackground src={firstSlide} phone={{ src: firstPhone.src, media: phoneMedia }} priority={true} />
+          <div class="container slider-container">
+            <div class="slider-content-wrap">
+              <div class="slider-content">
+                <div class="section-heading white-content">
+                  <p class="sub-heading" data-animation="antra-fadeInDown" data-delay="1000ms" data-duration="1400ms">
+                    FAST AND RELIABLE
+                  </p>
+                  <h1
+                    class="section-title cursor-effect"
+                    data-animation="antra-fadeInDown"
+                    data-delay="1200ms"
+                    data-duration="1400ms"
+                  >
+                    The Art of Stunning <br /> Interior Design
+                  </h1>
+                </div>
+                <div class="bottom-content">
+                  <div class="antra-desc" data-animation="antra-fadeInUp" data-delay="1000ms" data-duration="1400ms">
+                    <p>
+                      Whether it’s your home, office, or a commercial <br /> project, we are always dedicated to bringing
+                      <br /> your vision to life.
+                    </p>
+                  </div>
+                  <div class="antra-btn" data-animation="antra-fadeInUp" data-delay="1200ms" data-duration="1400ms">
+                    <a href="/contact/" class="tl-primary-btn white-btn"
+                      >Take counsel <span class="icon"><i class="fa-regular fa-arrow-right"></i></span></a
+                    >
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div
+            class="slider-element-wrap"
+            data-animation="antra-fadeInRight"
+            data-delay="1300ms"
+            data-duration="1300ms"
+          >
+            <div class="slider-element">
+              <p class="element-title">260+</p>
+              <span>Successful projects <br /> and counting</span>
+              <p>Tech Specifications <br />Design Project <br />3D visualisation</p>
+            </div>
+            <div class="slider-thumb">
+              <OptimizedImage
+                src="/assets/img/images/slider-thumb-1.webp"
+                alt=""
+                width="280"
+                height="300"
+                loading="lazy"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="swiper-slide">
+        <div class="slider-item">
+          <HeroBackground src={secondSlide} phone={{ src: secondPhone.src, media: phoneMedia }} priority={false} />
+          <div class="container slider-container">
+            <div class="slider-content-wrap">
+              <div class="slider-content">
+                <div class="section-heading white-content">
+                  <p class="sub-heading" data-animation="antra-fadeInDown" data-delay="1000ms" data-duration="1400ms">
+                    FAST AND RELIABLE
+                  </p>
+                  <h2
+                    class="section-title cursor-effect"
+                    data-animation="antra-fadeInDown"
+                    data-delay="1200ms"
+                    data-duration="1400ms"
+                  >
+                    The Art of Stunning <br /> Interior Design
+                  </h2>
+                </div>
+                <div class="bottom-content">
+                  <div class="antra-desc" data-animation="antra-fadeInUp" data-delay="1000ms" data-duration="1400ms">
+                    <p>
+                      Whether it’s your home, office, or a commercial <br /> project, we are always dedicated to bringing
+                      <br /> your vision to life.
+                    </p>
+                  </div>
+                  <div class="antra-btn" data-animation="antra-fadeInUp" data-delay="1200ms" data-duration="1400ms">
+                    <a href="/contact/" class="tl-primary-btn white-btn"
+                      >Take counsel <span class="icon"><i class="fa-regular fa-arrow-right"></i></span></a
+                    >
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div
+            class="slider-element-wrap"
+            data-animation="antra-fadeInRight"
+            data-delay="1300ms"
+            data-duration="1300ms"
+          >
+            <div class="slider-element">
+              <p class="element-title">260+</p>
+              <span>Successful projects <br /> and counting</span>
+              <p>Tech Specifications <br />Design Project <br />3D visualisation</p>
+            </div>
+            <div class="slider-thumb">
+              <OptimizedImage
+                src="/assets/img/images/slider-thumb-1.webp"
+                alt=""
+                width="280"
+                height="300"
+                loading="lazy"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- ./ slider-section -->

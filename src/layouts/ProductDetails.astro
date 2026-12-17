@@ -80,8 +80,6 @@ const relatedProducts = products.filter((other) => other.id !== item.id).slice(0
                 type="button"
                 id={id + '-tab'}
                 class:list={{ active: i === 0 }}
-                data-bs-toggle="tab"
-                data-bs-target={'#' + id}
                 role="tab"
                 aria-controls={id}
                 aria-selected={i === 0}
@@ -127,5 +125,34 @@ const relatedProducts = products.filter((other) => other.id !== item.id).slice(0
         }
       </div>
     </div>
-  </section></Layout
->
+  </section>
+
+  <script>
+    const tabs = [...document.querySelectorAll<HTMLButtonElement>('#product-tab-navigation [role="tab"]')];
+    function selectTab(active: HTMLButtonElement) {
+      for (const tab of tabs) {
+        const selected = tab === active;
+        tab.tabIndex = selected ? 0 : -1;
+        tab.setAttribute('aria-selected', String(selected));
+        tab.classList.toggle('active', selected);
+        const panel = document.getElementById(tab.getAttribute('aria-controls')!)!;
+        panel.classList.toggle('active', selected);
+        panel.classList.toggle('show', selected);
+      }
+    }
+    tabs.forEach((tab, index) => {
+      tab.addEventListener('click', () => selectTab(tab));
+      tab.addEventListener('keydown', (event) => {
+        const next = (
+          { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: tabs.length - 1 } as Record<string, number>
+        )[event.key];
+        if (typeof next !== 'number') return;
+        event.preventDefault();
+        const target = tabs[(next + tabs.length) % tabs.length];
+        target.focus();
+        selectTab(target);
+      });
+    });
+    if (tabs.length) selectTab(tabs[0]);
+  </script>
+</Layout>

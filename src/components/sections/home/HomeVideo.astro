@@ -1,0 +1,26 @@
+---
+import HeroBackground from '../../ui/HeroBackground.astro';
+interface Props {}
+---
+
+<section class="video-section">
+  <HeroBackground src="/assets/img/bg-img/video-bg-1.webp" priority={false} />
+  <div class="container container-2">
+    <div class="video-content">
+      <div class="play-btn">
+        <a
+          class="video-popup venobox"
+          data-autoplay="true"
+          data-vbtype="video"
+          href="https://youtu.be/JwC-Qx1lJso"
+          aria-label="Play company overview video"
+        >
+          <i class="fa-solid fa-play"></i>
+        </a>
+      </div>
+      <h2 class="video-title">Unlock Your Dream <br /> Home Today!</h2>
+      <p>We encourage clients to actively participate in discussions, share their ideas, preferences, and feedback.</p>
+    </div>
+  </div>
+</section>
+<!-- ./ video-section -->

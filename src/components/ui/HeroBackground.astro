@@ -1,7 +1,8 @@
 ---
 import OptimizedImage from './OptimizedImage.astro';
+import type { ImageMetadata } from 'astro';
 interface Props {
-  src: string;
+  src: ImageMetadata | string;
   priority?: boolean;
   phone?: { src: string; media: string };
 }

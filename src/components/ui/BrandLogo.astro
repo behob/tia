@@ -1,0 +1,18 @@
+---
+import { site } from '../../data/site';
+
+interface Props {
+  dark?: boolean;
+  eager?: boolean;
+}
+const { dark, eager } = Astro.props;
+---
+
+<img
+  src={dark ? '/assets/img/logo/tia-dark.svg' : '/assets/img/logo/tia.svg'}
+  alt={site.name + ' logo'}
+  width="124"
+  height="29"
+  loading={eager ? 'eager' : 'lazy'}
+  decoding="async"
+/>

@@ -1,0 +1,104 @@
+---
+import OptimizedImage from '../../ui/OptimizedImage.astro';
+interface Props {}
+---
+
+<section class="service-section pt-150 pb-110 overflow-hidden tl-bg-color fade-wrapper">
+  <div
+    class="bg-shape"
+    data-background="/assets/img/shapes/service-bg-shape-1.webp"
+    data-background-mobile="/assets/img/shapes/service-bg-shape-1-mobile.webp"
+    style="--bg-desktop:url('/assets/img/shapes/service-bg-shape-1.webp');--bg-mobile:url('/assets/img/shapes/service-bg-shape-1-mobile.webp')"
+  >
+  </div>
+  <div class="container">
+    <div class="row section-heading-wrap fade-top">
+      <div class="shape">
+        <OptimizedImage src="/assets/img/shapes/section-heading.webp" alt="" loading="lazy" />
+      </div>
+      <div class="col-lg-4 col-md-12">
+        <div class="section-heading mb-0">
+          <p
+            class="sub-heading"
+            data-text-animation="fade-in-right"
+            data-split="char"
+            data-duration="0.9"
+            data-stagger="0.03"
+          >
+            WHO We Are
+          </p>
+        </div>
+      </div>
+      <div class="col-lg-8 col-md-12">
+        <div class="section-heading section-heading-2 mb-0">
+          <h2 class="section-title cursor-effect">Experience <span>the art of Interior</span> Design</h2>
+          <p class="mb-0">
+            We specialize in transforming visions into reality. <br /> Explore our portfolio of innovative architectural and
+            interior design projects <br /> crafted with precision.
+          </p>
+        </div>
+      </div>
+    </div>
+    <div class="row gy-xl-0 gy-4">
+      <div class="col-xl-3 col-lg-6 col-md-12">
+        <div class="service-item slide-anim" data-delay="0.3" data-offset="100" data-direction="left">
+          <div class="service-top">
+            <h3 class="title"><a href="/services/architectural-design/">Architectural <br /> Design</a></h3>
+            <div class="icon">
+              <OptimizedImage src="/assets/img/icon/service-icon-1.webp" alt="" width="52" height="52" loading="lazy" />
+            </div>
+          </div>
+          <p>
+            Create distinctive spaces with thoughtful architectural design, refined planning, and practical solutions
+            tailored to your vision in Dubai.
+          </p>
+        </div>
+      </div>
+      <div class="col-xl-3 col-lg-6 col-md-12">
+        <div class="service-item slide-anim" data-delay="0.3" data-offset="100" data-direction="bottom">
+          <div class="service-top">
+            <h3 class="title">
+              <a href="/services/interior-design-and-planning/">Interior Design <br /> & Planning</a>
+            </h3>
+            <div class="icon">
+              <OptimizedImage src="/assets/img/icon/service-icon-2.webp" alt="" width="52" height="52" loading="lazy" />
+            </div>
+          </div>
+          <p>
+            Transform your home or business with bespoke interior design and space planning that balance beauty,
+            comfort, and everyday function.
+          </p>
+        </div>
+      </div>
+      <div class="col-xl-3 col-lg-6 col-md-12">
+        <div class="service-item slide-anim" data-delay="0.3" data-offset="100" data-direction="bottom">
+          <div class="service-top">
+            <h3 class="title"><a href="/services/consulting-services/">Consulting <br /> Services</a></h3>
+            <div class="icon">
+              <OptimizedImage src="/assets/img/icon/service-icon-3.webp" alt="" width="52" height="52" loading="lazy" />
+            </div>
+          </div>
+          <p>
+            Make confident design decisions with expert consulting services, clear guidance, and creative strategies for
+            successful architectural and interior projects.
+          </p>
+        </div>
+      </div>
+      <div class="col-xl-3 col-lg-6 col-md-12">
+        <div class="service-item slide-anim" data-delay="0.3" data-offset="100" data-direction="right">
+          <div class="service-top">
+            <h3 class="title"><a href="/services/project-management/">Project <br /> Management</a></h3>
+            <div class="icon">
+              <OptimizedImage src="/assets/img/icon/service-icon-4.webp" alt="" width="52" height="52" loading="lazy" />
+            </div>
+          </div>
+          <p>
+            Keep every detail on track with reliable project management, coordinated teams, and quality-focused delivery
+            from concept through completion.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- ./ service-section -->

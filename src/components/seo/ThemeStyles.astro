@@ -1,0 +1,77 @@
+---
+import homepage from '../../assets/scss/homepage.scss?url';
+import sectorStyles from '../../assets/scss/sectors.scss?url';
+import base from '../../assets/scss/main.scss?url';
+import end from '../../assets/scss/shared-end.scss?url';
+
+interface Props {}
+// The numbered partials style shared sections across multiple templates.
+// Keep the original cascade order even where several templates overlap.
+const partials = import.meta.glob<string>('../../assets/scss/layout/_*.scss', {
+  query: '?url',
+  import: 'default',
+  eager: true,
+});
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const group = path.split('/')[1];
+const sector = group === 'spaces';
+const blog = group === 'blog' || group.startsWith('blog-');
+const shop = group === 'shop' || group === 'shop-details';
+const templates: Record<string, number[]> = {
+  about: [1, 2, 3, 6, 7],
+  'blog-grid': [1, 2],
+  contact: [2, 6],
+  faq: [1, 2, 4, 7],
+  'gallery-1': [1, 2],
+  'gallery-2': [1, 2],
+  team: [1, 2],
+  portfolio: [1, 2],
+  'portfolio-2': [1, 2, 3],
+  'portfolio-3': [2, 4],
+  pricing: [2, 3, 4, 6, 7],
+  service: [1, 5, 8],
+  'service-2': [1, 2],
+  'service-3': [1, 2, 3],
+};
+const variants = templates[group] ?? [];
+const detail = ['services', 'portfolio', 'team'].includes(group) && path.split('/').length > 2;
+const inner =
+  detail ||
+  [
+    'service-details',
+    'team-details',
+    'portfolio-details',
+    'gallery-1',
+    'gallery-2',
+    'service-2',
+    'coming-soon',
+  ].includes(group);
+const modules = [
+  group === 'contact' && 'contact',
+  group === 'service' && 'service',
+  ...variants.map((id) => 'home-' + id),
+  group === 'about' && 'about-page',
+  inner && 'inner-page',
+  shop && 'shop',
+  shop && path !== '/shop' && 'shop-details',
+  'sidebar-area',
+  blog && 'blog',
+  blog && 'blog-details',
+].filter((name): name is string => !!name);
+const sheets =
+  path === '/'
+    ? [homepage]
+    : sector
+      ? [base, sectorStyles, end]
+      : [
+          base,
+          ...modules.map((name) => {
+            const url = partials['../../assets/scss/layout/_' + name + '.scss'];
+            if (!url) throw new Error('Missing theme stylesheet: ' + name);
+            return url;
+          }),
+          end,
+        ];
+---
+
+{sheets.map((href) => <link rel="stylesheet" href={href} />)}

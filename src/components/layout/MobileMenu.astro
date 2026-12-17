@@ -1,5 +1,5 @@
 ---
-import OptimizedImage from '../ui/OptimizedImage.astro';
+import BrandLogo from '../ui/BrandLogo.astro';
 import { site } from '../../data/site';
 ---
 
@@ -7,13 +7,7 @@ import { site } from '../../data/site';
   <div class="side-menu-content">
     <div class="side-menu-head">
       <a href="/"
-        ><OptimizedImage
-          src="/assets/img/logo/tia.svg"
-          alt={`${site.name} logo`}
-          width="124"
-          height="29"
-          loading="lazy"
-        /></a
+        ><BrandLogo /></a
       >
       <button class="mobile-side-menu-close" aria-label="Close navigation menu"
         ><i class="fa-regular fa-xmark"></i></button
