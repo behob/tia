@@ -1,6 +1,6 @@
 # Project architecture
 
-Updated 16 December 2026. Current implementation is described below; proposed changes are separated at the end. See [requirements](prd.md) and [working rules](rules.md).
+Updated 17 December 2026. Current implementation is described below; proposed changes are separated at the end. See [requirements](prd.md) and [working rules](rules.md).
 
 ## Homepage hero images
 
@@ -16,7 +16,7 @@ At widths up to 480 CSS pixels, AVIF-capable browsers use centered 600 by 720 cr
 
 The services collection supplies ten destinations under `/services/[slug]/`. Nine validated product records use `ProductDetails`, including product 2 on the existing `/shop-details/` route. The remaining records use `/shop/[slug]/`. Links carry an editable topic and optionally quantity to `/contact/#enquiry`. The contact component writes only to a blank textarea. The API contracts are unchanged.
 
-The Astro build hook creates a shared Bootstrap subset for Home and Privacy with PostCSS. Keep the reset, grid columns, gutters and utilities used by both pages in `scripts/home-styles.mjs`. Development and other routes use full Bootstrap. The interaction audit checks both pages against the full selector list. The homepage imports the shared lightbox and base article card styles without the detail layouts or archive variants. Preloader styles are scoped to their unused component. Cloudflare static headers come from `public/_headers`.
+The Astro configuration hook creates a shared Bootstrap subset for Home and Privacy with PostCSS. Keep the reset, grid columns, gutters and utilities used by both pages in `scripts/home-styles.mjs`. Home and Privacy use this subset in development and production. Other routes use full Bootstrap. The interaction audit checks both pages against the full selector list. The homepage imports the shared lightbox and base article card styles without the detail layouts or archive variants. Preloader styles are scoped to their unused component. Cloudflare static headers come from `public/_headers`. Only the two brand WOFF2 files get a seven-day browser lifetime. Change the URL to ship a font replacement immediately. Keep the adapter’s immutable policy for hashed assets and leave document revalidation and private form responses alone.
 
 Site controls and form feedback fire a local `tia:conversion` window event with detail limited to `phone`, `email`, `enquiry` or `newsletter`. Form events follow successful API responses. No provider receives these events.
 
@@ -53,7 +53,7 @@ Keep the Cloudflare adapter on the [14.x line](https://github.com/withastro/astr
 | `scripts/`, `.github/workflows/verify.yml`          | Audits/build helpers and verification-only CI.                                                                                                                                   |
 | `dist/client`, `dist/server`, `.astro`, `.wrangler` | Generated output/state; ignored. The adapter generates the deployable Worker config in `dist/server`.                                                                            |
 
-`ThemeStyles` links the homepage entry on the root route. Other pages share a base and final overrides, with ordered SCSS partials selected by route. Sector pages share a single bundle of overlapping section styles between those two sheets. Keep the template map and CSS budgets in sync when adding sections. Page header styles are scoped to the component.
+`Layout` inlines the brand font definitions, compact Bootstrap and compiled theme on Home and Privacy to avoid blocking stylesheet requests. Keep deferred plugin links ahead of the theme for cascade order. The CSS budgets count inline and external theme bytes. Other pages use `ThemeStyles` and share a base and final overrides, with ordered SCSS partials selected by route. Sector pages share a single bundle of overlapping section styles between those two sheets. Keep the template map and CSS budgets in sync when adding sections. Page header styles are scoped to the component.
 
 ## Content models and flow
 

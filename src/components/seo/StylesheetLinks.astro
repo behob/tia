@@ -1,9 +1,14 @@
 ---
 import { usesSimpleAssets, stylesheetAssets, shouldLoadScript, legacyScriptAssets } from '../../data/assets';
+interface Props {
+  inlineBootstrap: boolean;
+}
+
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 const simple = usesSimpleAssets(path);
 const styles = stylesheetAssets
   .filter(({ href }) => {
+    if (Astro.props.inlineBootstrap && href.endsWith('/bootstrap.min.css')) return false;
     if (simple) return /bootstrap|fontawesome/.test(href);
     const plugin = href.match(/(swiper|venobox)\.min\.css$/)?.[1];
     if (plugin)
@@ -15,8 +20,6 @@ const styles = stylesheetAssets
   })
   .map((asset) => {
     if (path === '/' && asset.href.endsWith('/swiper.min.css')) return { ...asset, preload: false, deferred: true };
-    if ((path === '/' || path === '/privacy') && asset.href.endsWith('/bootstrap.min.css') && import.meta.env.PROD)
-      return { ...asset, href: '/assets/css/bootstrap-home.min.css' };
     return asset;
   });
 ---

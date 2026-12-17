@@ -1,5 +1,4 @@
 ---
-import homepage from '../../assets/scss/homepage.scss?url';
 import sectorStyles from '../../assets/scss/sectors.scss?url';
 import base from '../../assets/scss/main.scss?url';
 import end from '../../assets/scss/shared-end.scss?url';
@@ -58,20 +57,17 @@ const modules = [
   blog && 'blog',
   blog && 'blog-details',
 ].filter((name): name is string => !!name);
-const sheets =
-  path === '/'
-    ? [homepage]
-    : sector
-      ? [base, sectorStyles, end]
-      : [
-          base,
-          ...modules.map((name) => {
-            const url = partials['../../assets/scss/layout/_' + name + '.scss'];
-            if (!url) throw new Error('Missing theme stylesheet: ' + name);
-            return url;
-          }),
-          end,
-        ];
+const sheets = sector
+  ? [base, sectorStyles, end]
+  : [
+      base,
+      ...modules.map((name) => {
+        const url = partials['../../assets/scss/layout/_' + name + '.scss'];
+        if (!url) throw new Error('Missing theme stylesheet: ' + name);
+        return url;
+      }),
+      end,
+    ];
 ---
 
 {sheets.map((href) => <link rel="stylesheet" href={href} />)}

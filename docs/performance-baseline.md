@@ -1,5 +1,18 @@
 # Production performance baseline
 
+## Home and Privacy delivery, 17 December 2026
+
+Before these changes, four production GETs per page returned Cloudflare cache hits through London with Brotli compression and browser revalidation. Time to response headers was 809 ms on the first connection and 244–286 ms across the seven subsequent requests. This sample cannot separate connection setup, network transit and edge processing.
+
+The local comparison alternated the previous and updated static builds with the same 240 ms server delay per request and Brotli compression. Each cell shows a three-run mobile Lighthouse 13.8.0 median in milliseconds, with the previous version first. Production effect awaits deployment.
+
+| Route | Speed Index | First Contentful Paint | Largest Contentful Paint |
+| --- | ---: | ---: | ---: |
+| Home | 1739 → 1406 | 1396 → 1035 | 1696 → 1769 |
+| Privacy | 1850 → 1168 | 1398 → 1013 | 2122 → 1838 |
+
+Layout shift stayed at zero. Inlining styles added about 17 KiB to Home HTML and 13 KiB to Privacy HTML. Total cold transfer fell by about 1 KiB and 3 KiB respectively. Repeat visits can transfer more HTML because the theme no longer has a separate browser cache entry. Recheck homepage LCP alongside Speed Index on production. Local Wrangler checks confirmed seven-day caching for the two brand fonts and unchanged document revalidation, CSP and HSTS.
+
 ## Astro 7.5.2 Speed Index investigation, 17 December 2026
 
 Lighthouse 13.8.0 with Chromium 153, simulated mobile, three runs per page and build. Times are median Speed Index in milliseconds. Compare versions within each environment.

@@ -16,7 +16,7 @@ import cloudflare from '@astrojs/cloudflare';
 export default defineConfig({
   site: 'https://tiadecors.com',
   integrations: [
-    { name: 'homepage-styles', hooks: { 'astro:build:start': buildHomeStyles } },
+    { name: 'homepage-styles', hooks: { 'astro:config:setup': buildHomeStyles } },
     sitemap({
       filter: (url) =>
         !redirects.has(new URL(url).pathname) &&

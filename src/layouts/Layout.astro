@@ -2,6 +2,9 @@
 /* eslint-disable astro/no-set-html-directive */
 import ThemeStyles from '../components/seo/ThemeStyles.astro';
 import brandFontStyles from '../../public/assets/css/brand-fonts.css?raw';
+import compactBootstrap from '../../public/assets/css/bootstrap-home.min.css?raw';
+import homepageStyles from '../assets/scss/homepage.scss?inline';
+import privacyStyles from '../assets/scss/privacy.scss?inline';
 import Header from '../components/layout/Header.astro';
 import Footer from '../components/layout/Footer.astro';
 import Sidebar from '../components/layout/Sidebar.astro';
@@ -34,6 +37,8 @@ const {
 } = Astro.props;
 
 const currentPath = Astro.url.pathname;
+const path = currentPath.replace(/\/$/, '') || '/';
+const inlineTheme = path === '/' ? homepageStyles : path === '/privacy' ? privacyStyles : undefined;
 const resolvedMeta = resolvePageMeta(currentPath, {
   title: titleProp,
   description: descriptionProp,
@@ -92,15 +97,18 @@ const jsonLd = [...siteJsonLd, ...routeJsonLd, ...customJsonLd.filter(Boolean)];
     <link rel="preload" href="/assets/fonts/brand/cal-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/assets/fonts/brand/golos-text-latin.woff2" as="font" type="font/woff2" crossorigin />
     {
-      currentPath === '/' ? (
-        <style is:inline set:html={brandFontStyles} />
+      inlineTheme ? (
+        <>
+          <style is:inline set:html={brandFontStyles} />
+          <style is:inline data-bootstrap set:html={compactBootstrap} />
+        </>
       ) : (
         <link rel="stylesheet" href="/assets/css/brand-fonts.css" />
       )
     }
 
-    <StylesheetLinks />
-    <ThemeStyles />
+    <StylesheetLinks inlineBootstrap={Boolean(inlineTheme)} />
+    {inlineTheme ? <style is:inline data-theme-css set:html={inlineTheme} /> : <ThemeStyles />}
 
     <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
   </head>

@@ -87,6 +87,8 @@ for (const [route, limit] of [
 ]) {
   const html = readFileSync('dist/client/' + route + 'index.html', 'utf8');
   const files = new Set([...html.matchAll(/href="(\/_astro\/[^"]+\.css)"/g)].map((match) => match[1]));
-  const bytes = [...files].reduce((sum, file) => sum + readFileSync('dist/client' + file).length, 0);
+  const inline = [...html.matchAll(/<style data-theme-css>([\s\S]*?)<\/style>/g)];
+  const inlineBytes = inline.reduce((sum, [, css]) => sum + Buffer.byteLength(css), 0);
+  const bytes = [...files].reduce((sum, file) => sum + readFileSync('dist/client' + file).length, inlineBytes);
   if (!bytes || bytes > limit) throw new Error(route + ': theme CSS size ' + bytes + ' outside budget ' + limit);
 }

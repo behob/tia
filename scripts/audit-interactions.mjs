@@ -426,7 +426,13 @@ try {
   const homeCss = readFileSync(join(root, bootstrapPath), 'utf8');
   for (const file of ['index.html', 'privacy/index.html']) {
     const html = readFileSync(join(root, file), 'utf8');
-    assert(html.includes(bootstrapPath) && !html.includes('/assets/css/bootstrap.min.css'), file);
+    assert.equal(html.match(/<style data-bootstrap>([\s\S]*?)<\/style>/)?.[1], homeCss, file);
+    assert(!html.includes(bootstrapPath) && !html.includes('/assets/css/bootstrap.min.css'), file);
+    const head = html.split('</head>')[0].replace(/<noscript>[\s\S]*?<\/noscript>/g, '');
+    const blocking = [...head.matchAll(/<link [^>]*rel="stylesheet"[^>]*>/g)].filter(
+      ([link]) => !link.includes('media="print"'),
+    );
+    assert.equal(blocking.length, 0, file + ': unexpected render-blocking stylesheet');
     for (const cls of html.matchAll(/ class="([^"]+)"/g)) {
       for (const token of cls[1].split(/\s+/)) {
         if (!/^[a-z][a-z0-9-]+$/.test(token)) continue;
