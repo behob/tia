@@ -1,5 +1,6 @@
 ---
 import { getImage } from 'astro:assets';
+import { imageWidths } from '../lib/imageWidths';
 import firstSlide from '../assets/images/bg-img/slider-img-1.webp';
 import secondSlide from '../assets/images/bg-img/slider-img-2.webp';
 import Layout from '../layouts/Layout.astro';
@@ -21,6 +22,13 @@ import HomeNewsletter from '../components/sections/home/HomeNewsletter.astro';
 // At 480px and below the hero is at least 582px tall. Keep the same centered
 // cover crop while discarding the landscape edges outside the phone viewport.
 const phoneMedia = '(max-width: 480px)';
+const landscape = await getImage({
+  src: firstSlide,
+  width: 1920,
+  height: 1080,
+  widths: imageWidths(firstSlide.width, 1920),
+  format: 'webp',
+});
 const [firstPhone, secondPhone] = await Promise.all(
   [firstSlide, secondSlide].map((src) =>
     getImage({ src, width: 600, height: 720, fit: 'cover', position: 'center', format: 'avif', quality: 50 }),
@@ -39,6 +47,16 @@ const [firstPhone, secondPhone] = await Promise.all(
     href={firstPhone.src}
     media={phoneMedia}
     type="image/avif"
+    fetchpriority="high"
+  />
+  <link
+    slot="hero-preload"
+    rel="preload"
+    as="image"
+    imagesrcset={landscape.srcSet.attribute}
+    imagesizes="100vw"
+    media={`not all and ${phoneMedia}`}
+    type="image/webp"
     fetchpriority="high"
   />
   <HomeHero firstPhone={firstPhone} secondPhone={secondPhone} phoneMedia={phoneMedia} />

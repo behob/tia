@@ -1,5 +1,18 @@
 # Production performance baseline
 
+## Homepage hero priority, 17 December 2026
+
+The live comparison of 74c815c and 1681986 showed the same first-slide AVIF starting alongside both brand fonts. Its median observed request duration increased from 284 to 719 ms. That comparison could not isolate network conditions from resource competition.
+
+The updated homepage preloads the matching first slide and lets CSS request brand fonts. The icon stylesheet stays deferred. Six alternating local mobile Lighthouse 13.8.0 runs used Chromium 153, Brotli and 240 ms delay per response. Three-run medians in milliseconds follow.
+
+| Build | LCP | Speed Index | FCP | CLS |
+| --- | ---: | ---: | ---: | ---: |
+| 1681986 | 1771 | 1445 | 1031 | 0 |
+| Hero priority update | 1547 | 1360 | 1032 | 0 |
+
+The brand font requests started about 70 ms after the hero in the updated local recordings. They completed later, so fallback text can remain visible longer on a cold visit. The first slide downloaded once at 390, 480, 481, 768 and 1440 CSS pixels. The updated production timings still need measurement after deployment.
+
 ## Home and Privacy delivery, 17 December 2026
 
 Before these changes, four production GETs per page returned Cloudflare cache hits through London with Brotli compression and browser revalidation. Time to response headers was 809 ms on the first connection and 244–286 ms across the seven subsequent requests. This sample cannot separate connection setup, network transit and edge processing.

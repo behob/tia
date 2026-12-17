@@ -29,6 +29,24 @@ await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const base = `http://127.0.0.1:${server.address().port}`;
 mkdirSync('.astro/site-verification', { recursive: true });
 const browser = await chromium.launch();
+
+async function checkHeroDelivery(page, format) {
+  const image = await page
+    .locator('.antra-slider .hero-background img')
+    .first()
+    .evaluate((img) => img.currentSrc);
+  assert(image.endsWith(format), image);
+  const requests = await page.evaluate(() =>
+    performance
+      .getEntriesByType('resource')
+      .filter((entry) => entry.name.includes('/slider-img-1.'))
+      .map((entry) => [entry.name, entry.initiatorType]),
+  );
+  assert.deepEqual(requests, [[image, 'link']], 'Preload only the displayed first slide');
+  assert.equal(await page.locator('link[rel="preload"][as="font"]').count(), 0, 'Reserve early loading for the hero');
+  return image;
+}
+
 let errors = [];
 try {
   const context = await browser.newContext();
@@ -162,13 +180,7 @@ try {
   for (const route of routes) {
     await page.goto(base + route, { waitUntil: 'networkidle' });
     if (route === '/') {
-      assert.match(
-        await page
-          .locator('.antra-slider .hero-background img')
-          .first()
-          .evaluate((img) => img.currentSrc),
-        /\.webp$/,
-      );
+      await checkHeroDelivery(page, '.webp');
       assert(await page.evaluate(() => !!window.gsap && !!window.mainSlider));
       const desktopScripts = await page.evaluate(() =>
         performance
@@ -221,19 +233,7 @@ try {
   assert((await page.locator('.post-card').count()) > 0);
   await page.setViewportSize({ width: 390, height: 900 });
   await page.goto(base, { waitUntil: 'networkidle' });
-  const phoneHero = await page
-    .locator('.antra-slider .hero-background img')
-    .first()
-    .evaluate((img) => img.currentSrc);
-  assert.match(phoneHero, /\.avif$/);
-  assert.equal(await page.locator('link[rel="preload"][as="image"]').evaluate((link) => link.href), phoneHero);
-  const firstSlideRequests = await page.evaluate(() =>
-    performance
-      .getEntriesByType('resource')
-      .filter((entry) => entry.name.includes('/slider-img-1.'))
-      .map((entry) => entry.name),
-  );
-  assert.deepEqual(firstSlideRequests, [phoneHero], 'Only the matching mobile image should download');
+  const phoneHero = await checkHeroDelivery(page, '.avif');
   assert(statSync(join(root, new URL(phoneHero).pathname)).size < 20000, 'Keep the first phone slide below 20 KB');
   const mobileScripts = await page.evaluate(() =>
     performance

@@ -19,7 +19,8 @@ const styles = stylesheetAssets
     return true;
   })
   .map((asset) => {
-    if (path === '/' && asset.href.endsWith('/swiper.min.css')) return { ...asset, preload: false, deferred: true };
+    if (path === '/' && /\/(swiper\.min|fontawesome-subset)\.css$/.test(asset.href))
+      return { ...asset, preload: false, deferred: true };
     return asset;
   });
 ---
