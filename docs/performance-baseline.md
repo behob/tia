@@ -1,5 +1,18 @@
 # Production performance baseline
 
+## Mobile homepage blocking time, 18 December 2026
+
+Six alternating local Lighthouse 13.8.0 runs compared 4e8a3d2 with the updated homepage CSS. Chromium 153 used simulated mobile throttling and a loopback server with Brotli and 240 ms response delay. Three-run medians follow.
+
+| Build | Performance | TBT | LCP | Speed Index | FCP | CLS |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 4e8a3d2 | 99 | 134.5 ms | 1546 ms | 1462 ms | 1035 ms | 0 |
+| Mobile rendering update | 100 | 48 ms | 1547 ms | 1409 ms | 1035 ms | 0 |
+
+The first substantial layout processed 560 objects instead of 1249. Median style and layout time fell from 951 to 372 ms. All three updated runs scored 100. The homepage added 235 compressed HTML bytes. Section dimensions matched after scrolling at 390, 412 and 767 px. A prototype that changed counter spacing was discarded. See [homepage rendering](architecture.md#homepage-rendering) for the layout constraints.
+
+These tests exclude Cloudflare's injected scripts. Verify the live score and blocking time after deployment with bot protection enabled.
+
 ## Homepage font swap, 17 December 2026
 
 Release 3ddf5be recorded median live mobile CLS of 0.00556. With brand fonts deliberately delayed in local Chromium, the previous homepage reproduced the shift at 412 px and rewrapped text at 430 px. The adjusted local fallbacks and reserved header icon boxes eliminated recorded shifts at 360, 375, 390, 412, 430, 480, 768 and 1440 px. Ten settled screenshot pairs matched at five widths with JavaScript on and off.

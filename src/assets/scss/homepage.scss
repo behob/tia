@@ -13,3 +13,37 @@
 @forward 'layout/footer';
 @forward 'contrast';
 @forward 'components/home-fonts';
+
+// The deferred icon sheet changes font metrics. Only animate the hover effects.
+.tl-primary-btn i,
+.feature-item .arrow i,
+.video-content .play-btn a i,
+.newsletter-wrap .newsletter-form button i,
+.side-menu-list li i {
+  transition-property: color, background-color, transform, opacity;
+}
+
+// Reserve approximate mobile content heights until the browser measures each section.
+// Leave counters and projects in normal flow to preserve margins and overlapping artwork.
+@media screen and (max-width: 767px) {
+  $heights: (
+    about: 1050px,
+    feature: 1250px,
+    process: 2370px,
+    testimonial: 1070px,
+    sponsor: 150px,
+    team: 1250px,
+    video: 455px,
+    blog: 710px,
+    gallary: 170px,
+    newsletter: 580px,
+    footer: 1210px,
+  );
+
+  @each $section, $height in $heights {
+    .#{$section}-section {
+      content-visibility: auto;
+      contain-intrinsic-block-size: auto $height;
+    }
+  }
+}

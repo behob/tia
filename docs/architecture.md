@@ -1,6 +1,6 @@
 # Project architecture
 
-Updated 17 December 2026. Current implementation is described below; proposed changes are separated at the end. See [requirements](prd.md) and [working rules](rules.md).
+Updated 18 December 2026. Current implementation is described below. See [requirements](prd.md) and [working rules](rules.md).
 
 ## Homepage hero images
 
@@ -11,6 +11,10 @@ At widths up to 480 CSS pixels, AVIF-capable browsers use centered 600 by 720 cr
 The homepage includes `src/assets/scss/components/_home-fonts.scss` in its inline theme. Local Arial or Liberation Sans faces approximate the brand fonts during the swap. Size adjustment matches text widths, with a separate space width for Cal Sans. Ascent and descent overrides compensate for the scaling. Full brand fonts remain first in the stacks. Devices without either local face retain generic fallbacks. Keep the mobile hero preload ahead of brand font requests.
 
 When changing the fonts or hero copy, test the heading, description and button with delayed fonts. The interaction audit checks line positions at 412 and 430 CSS pixels.
+
+## Homepage rendering
+
+At widths up to 767px, the homepage stylesheet uses `content-visibility: auto` on selected below-the-fold sections. Each estimated content height excludes padding. The browser remembers the measured height after rendering. Review these estimates when changing section content and compare scrolled views at mobile widths. Keep the counters in normal flow to preserve their collapsing margins and the projects section in normal flow to avoid clipping its artwork. The deferred icon stylesheet changes font metrics, so the homepage limits icon transitions to visual hover effects.
 
 ## Homepage script delivery
 
