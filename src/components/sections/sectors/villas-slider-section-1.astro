@@ -1,7 +1,9 @@
 ---
 import HeroBackground from '../../ui/HeroBackground.astro';
 
+import { phoneMedia, sectorPhone } from '../../../lib/sectorHero';
 interface Props {}
+const phone = await sectorPhone('villas');
 ---
 
 <section class="slider-section overflow-hidden">
@@ -9,7 +11,11 @@ interface Props {}
     <div class="swiper-wrapper">
       <div class="swiper-slide">
         <div class="slider-item">
-          <HeroBackground src="/assets/img/bg-img/slider-img-3.webp" priority={true} />
+          <HeroBackground
+            src="/assets/img/bg-img/slider-img-3.webp"
+            priority={true}
+            phone={{ src: phone.src, media: phoneMedia }}
+          />
           <div class="container slider-container">
             <div class="slider-content-wrap">
               <div class="slider-content">

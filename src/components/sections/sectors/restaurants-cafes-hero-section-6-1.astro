@@ -1,13 +1,15 @@
 ---
+import { phoneMedia, sectorPhone } from '../../../lib/sectorHero';
 interface Props {}
+const phone = await sectorPhone('restaurants');
 ---
 
 <section class="hero-section-6 overflow-hidden">
-  <div
-    class="bg-img"
-    data-background="/assets/img/bg-img/hero-bg-1.webp"
-    style="--bg-desktop:url('/assets/img/bg-img/hero-bg-1.webp');--bg-mobile:url('/assets/img/bg-img/hero-bg-1.webp')"
-  >
+  <div class="bg-img">
+    <picture>
+      <source media={phoneMedia} type="image/avif" srcset={phone.src} />
+      <img src="/assets/img/bg-img/hero-bg-1.webp" width="1920" height="950" fetchpriority="high" alt="" />
+    </picture>
   </div>
   <div class="hero-text"><span>Interior</span></div>
   <div class="container">
@@ -30,3 +32,11 @@ interface Props {}
     </div>
   </div>
 </section>
+
+<style>
+  .bg-img img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+</style>

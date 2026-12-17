@@ -19,6 +19,9 @@ const styles = stylesheetAssets
     return true;
   })
   .map((asset) => {
+    if ((path === '/about' || path.startsWith('/spaces/')) && asset.href.endsWith('/bootstrap.min.css')) {
+      return { ...asset, href: '/assets/css/bootstrap-spaces.min.css' };
+    }
     if (path === '/' && /\/(swiper\.min|fontawesome-subset)\.css$/.test(asset.href))
       return { ...asset, preload: false, deferred: true };
     return asset;

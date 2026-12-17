@@ -2,9 +2,7 @@ import postcss from 'postcss';
 import { readFileSync, writeFileSync } from 'node:fs';
 
 export function buildHomeStyles() {
-  // Shared production subset for Home and Privacy. Keep Reboot, the grid and the utilities in their markup.
-  const bootstrap = postcss.parse(readFileSync('public/assets/css/bootstrap.min.css', 'utf8'));
-  const utilities = new Set([
+  const shared = [
     'container',
     'row',
     'col-md-6',
@@ -26,7 +24,33 @@ export function buildHomeStyles() {
     'mb-0',
     'overflow-hidden',
     'text-center',
-  ]);
+  ];
+  buildSubset('home', new Set(shared));
+  buildSubset(
+    'spaces',
+    new Set([
+      ...shared,
+      'bg-white',
+      'col-lg-5',
+      'col-lg-7',
+      'col-lg-9',
+      'gy-lg-0',
+      'mw-100',
+      'progress',
+      'progress-bar',
+      'accordion',
+      'accordion-item',
+      'accordion-button',
+      'accordion-header',
+      'accordion-collapse',
+      'accordion-body',
+      'collapse',
+    ]),
+  );
+}
+
+function buildSubset(name, utilities) {
+  const bootstrap = postcss.parse(readFileSync('public/assets/css/bootstrap.min.css', 'utf8'));
   bootstrap.walkRules((rule) => {
     // Keep grouped element selectors such as .h3,h3 in Reboot.
     if (rule.selectors.some((selector) => !selector.includes('.'))) return;
@@ -39,5 +63,5 @@ export function buildHomeStyles() {
   bootstrap.walkComments((comment) => {
     if (comment.text.includes('sourceMappingURL')) comment.remove();
   });
-  writeFileSync('public/assets/css/bootstrap-home.min.css', bootstrap.toString());
+  writeFileSync(`public/assets/css/bootstrap-${name}.min.css`, bootstrap.toString());
 }

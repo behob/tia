@@ -522,17 +522,26 @@
     io.observe(image);
   });
 
-  // Scroll Animation
-
-  if (!simplifyMobileHomeMotion) {
-    if (document.querySelector('[data-text-animation]'))
-      new SplitType('[data-text-animation]', {
-        types: 'lines,words, chars',
-        className: 'line',
-      });
+  // Prepare lower sections early enough for their existing scroll triggers.
+  const deferSections = /^\/(?:spaces\/|about\/?$)/.test(location.pathname) && 'IntersectionObserver' in window;
+  function prepareAnimations(elements, setup) {
+    if (!deferSections) return elements.forEach(setup);
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const { target, isIntersecting } of entries) {
+          if (!isIntersecting) continue;
+          observer.unobserve(target);
+          setup(target);
+        }
+      },
+      { rootMargin: '900px 0px' },
+    );
+    elements.forEach((element) => observer.observe(element));
   }
-  var text_animations = simplifyMobileHomeMotion ? [] : document.querySelectorAll('[data-text-animation]');
 
+  const textAnimations = simplifyMobileHomeMotion ? [] : document.querySelectorAll('[data-text-animation]');
+  const splitOptions = { types: 'lines,words, chars', className: 'line' };
+  if (!deferSections && textAnimations.length) new SplitType('[data-text-animation]', splitOptions);
   function createScrollTrigger(triggerElement, timeline) {
     // Play tl when scrolled into view (60% from top of screen)
     ScrollTrigger.create({
@@ -543,7 +552,8 @@
     });
   }
 
-  text_animations.forEach((animation) => {
+  prepareAnimations(textAnimations, (animation) => {
+    if (deferSections) new SplitType(animation, splitOptions);
     let type = 'slide-up',
       duration = 0.75,
       offset = 80,
@@ -703,7 +713,7 @@
       }
 
       // Avoid flash of unstyled content
-      gsap.set('[data-text-animation]', { opacity: 1 });
+      gsap.set(animation, { opacity: 1 });
     } else {
       if (type == 'slide-up') {
         let tl = gsap.timeline({ paused: true });
@@ -777,7 +787,7 @@
   });
 
   if (!simplifyMobileHomeMotion) {
-    document.querySelectorAll('.fade-wrapper').forEach((section) => {
+    prepareAnimations(document.querySelectorAll('.fade-wrapper'), (section) => {
       section.querySelectorAll('.fade-top').forEach((element, index) => {
         var delay = index * 0.1;
 

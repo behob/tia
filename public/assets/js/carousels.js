@@ -103,36 +103,6 @@
       },
     });
 
-  // Gallary Carousel
-  if (document.querySelector('.gallary-carousel'))
-    new Swiper('.gallary-carousel', {
-      slidesPerView: 3,
-      spaceBetween: 24,
-      slidesPerGroup: 1,
-      loop: true,
-      autoplay: false,
-      grabcursor: true,
-      speed: 800,
-      navigation: {
-        nextEl: '.gallary-carousel-wrap .swiper-prev',
-        prevEl: '.gallary-carousel-wrap .swiper-next',
-      },
-      breakpoints: {
-        320: {
-          slidesPerView: 1,
-          slidesPerGroup: 1,
-        },
-        767: {
-          slidesPerView: 2,
-          slidesPerGroup: 1,
-        },
-        1024: {
-          slidesPerView: 3,
-          slidesPerGroup: 1,
-        },
-      },
-    });
-
   // Testi Carousel (loop disabled: single-slide markup breaks loop layout and causes horizontal overflow)
   if (document.querySelector('.testi-carousel'))
     new Swiper('.testi-carousel', {
@@ -345,7 +315,7 @@
       },
     });
 
-  document.querySelectorAll('.swiper').forEach((carousel) => {
+  function trackSlides(carousel) {
     const swiper = carousel.swiper;
     if (!swiper) return;
 
@@ -361,7 +331,57 @@
 
     swiper.on('slideChange transitionEnd resize observerUpdate', syncAccessibleSlides);
     syncAccessibleSlides();
-  });
+  }
+  document.querySelectorAll('.swiper').forEach(trackSlides);
+
+  function startGallery(gallery) {
+    if (gallery.swiper) return;
+    new Swiper(gallery, {
+      slidesPerView: 3,
+      spaceBetween: 24,
+      slidesPerGroup: 1,
+      loop: true,
+      autoplay: false,
+      grabcursor: true,
+      speed: 800,
+      navigation: {
+        nextEl: '.gallary-carousel-wrap .swiper-prev',
+        prevEl: '.gallary-carousel-wrap .swiper-next',
+      },
+      breakpoints: {
+        320: {
+          slidesPerView: 1,
+          slidesPerGroup: 1,
+        },
+        767: {
+          slidesPerView: 2,
+          slidesPerGroup: 1,
+        },
+        1024: {
+          slidesPerView: 3,
+          slidesPerGroup: 1,
+        },
+      },
+    });
+    trackSlides(gallery);
+  }
+
+  const gallery = document.querySelector('.gallary-carousel');
+  if (gallery && 'IntersectionObserver' in window) {
+    const prepare = () => {
+      observer.disconnect();
+      gallery.removeEventListener('focusin', prepare);
+      startGallery(gallery);
+    };
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) prepare();
+      },
+      { rootMargin: '900px 0px' },
+    );
+    observer.observe(gallery);
+    gallery.addEventListener('focusin', prepare);
+  } else if (gallery) startGallery(gallery);
 
   if (matchMedia('(prefers-reduced-motion: reduce)').matches)
     document.querySelectorAll('.swiper-container, .swiper').forEach((el) => el.swiper?.autoplay?.stop());

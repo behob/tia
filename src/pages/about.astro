@@ -2,14 +2,25 @@
 import CounterValue from '../components/ui/CounterValue.astro';
 import OptimizedImage from '../components/ui/OptimizedImage.astro';
 import Layout from '../layouts/Layout.astro';
+import { mobileHeader } from '../lib/pageHeader';
+import AboutBackdrop from '../components/ui/AboutBackdrop.astro';
 import PageHeader from '../components/ui/PageHeader.astro';
 import NewsletterSection from '../components/sections/NewsletterSection.astro';
+const header = await mobileHeader();
 ---
 
 <Layout
   title="About Us - TIA Interior"
   description="Learn about TIA Interior, a luxury interior design and architecture studio based in Dubai with over 26 years of experience."
 >
+  <link
+    slot="hero-preload"
+    rel="preload"
+    as="image"
+    href={header.src}
+    media="(max-width: 767px)"
+    fetchpriority="high"
+  />
   <PageHeader title="About Us" currentPage="About Us" />
 
   <section class="about-section-2 pt-130 pb-130">
@@ -67,11 +78,8 @@ import NewsletterSection from '../components/sections/NewsletterSection.astro';
   </section>
 
   <div class="video-area-wrap">
-    <div
-      class="video-bg"
-      data-background="/assets/img/bg-img/video-bg-3.webp"
-      style="--bg-desktop:url('/assets/img/bg-img/video-bg-3.webp');--bg-mobile:url('/assets/img/bg-img/video-bg-3.webp')"
-    >
+    <div class="video-bg">
+      <AboutBackdrop src="bg-img/video-bg-3.webp" />
     </div>
     <div class="play-btn">
       <a class="video-popup venobox" data-autoplay="true" data-vbtype="video" href="https://youtu.be/JwC-Qx1lJso"
@@ -139,11 +147,8 @@ import NewsletterSection from '../components/sections/NewsletterSection.astro';
   </section>
 
   <section class="process-section overflow-hidden bg-white">
-    <div
-      class="bg-shape"
-      data-background="/assets/img/shapes/process-shape-1.webp"
-      style="--bg-desktop:url('/assets/img/shapes/process-shape-1.webp');--bg-mobile:url('/assets/img/shapes/process-shape-1.webp')"
-    >
+    <div class="bg-shape">
+      <AboutBackdrop src="shapes/process-shape-1.webp" />
     </div>
     <div class="container container-2">
       <div class="heading-space align-items-end">
@@ -284,11 +289,8 @@ import NewsletterSection from '../components/sections/NewsletterSection.astro';
   </section>
 
   <section class="gallary-section-2 pb-130 overflow-hidden">
-    <div
-      class="bg-img"
-      data-background="/assets/img/bg-img/gallary-bg-1.webp"
-      style="--bg-desktop:url('/assets/img/bg-img/gallary-bg-1.webp');--bg-mobile:url('/assets/img/bg-img/gallary-bg-1.webp')"
-    >
+    <div class="bg-img">
+      <AboutBackdrop src="bg-img/gallary-bg-1.webp" />
     </div>
     <div class="container container-2">
       <div class="row">
@@ -446,3 +448,9 @@ import NewsletterSection from '../components/sections/NewsletterSection.astro';
 
   <NewsletterSection />
 </Layout>
+
+<style>
+  .process-section .bg-shape {
+    isolation: isolate;
+  }
+</style>

@@ -353,6 +353,27 @@ try {
     new URL(route.request().url()).origin === base ? route.continue() : route.abort(),
   );
   const reducedPage = await reduced.newPage();
+  await reducedPage.setViewportSize({ width: 390, height: 844 });
+  for (const [route, artwork] of [
+    ['/spaces/restaurants-cafes/', 'hero-bg-1'],
+    ['/spaces/villas/', 'slider-img-3'],
+    ['/spaces/renovation-makeovers/', 'hero-img-3'],
+    ['/about/', 'page-header-bg'],
+  ]) {
+    await reducedPage.goto(base + route);
+    const images = await reducedPage.evaluate(
+      (name) =>
+        performance
+          .getEntriesByType('resource')
+          .filter((entry) => entry.name.includes('/' + name + '.'))
+          .map((entry) => [entry.name, entry.initiatorType]),
+      artwork,
+    );
+    assert.equal(images.length, 1, route + ': only download the selected hero');
+    assert(images[0][0].endsWith(route === '/about/' ? '.webp' : '.avif'), route);
+    if (artwork !== 'hero-img-3') assert.equal(images[0][1], 'link', route + ': use matching preload');
+  }
+  await reducedPage.setViewportSize({ width: 1280, height: 720 });
   await reducedPage.goto(base, { waitUntil: 'networkidle' });
   assert.equal(await reducedPage.evaluate(() => Boolean(window.ScrollSmoother?.get?.())), false);
   assert.equal(await reducedPage.evaluate(() => Boolean(window.mainSlider?.autoplay?.running)), false);
@@ -388,6 +409,25 @@ try {
   await tabs.first().press('ArrowRight');
   assert.equal(await tabs.nth(1).getAttribute('aria-selected'), 'true');
   assert.equal(await reducedPage.locator('[role="tabpanel"]:visible').count(), 1);
+  await reducedPage.goto(base + '/spaces/villas/');
+  const villaGallery = reducedPage.locator('.gallary-carousel');
+  assert(await villaGallery.evaluate((el) => !el.swiper));
+  const galleryHeight = await villaGallery.evaluate((el) => el.clientHeight);
+  await villaGallery.scrollIntoViewIfNeeded();
+  await reducedPage.waitForFunction(() => document.querySelector('.gallary-carousel').swiper?.initialized);
+  assert.equal(await villaGallery.evaluate((el) => el.clientHeight), galleryHeight);
+  await reducedPage.locator('.gallary-carousel-wrap .swiper-prev').click();
+  await reducedPage.waitForFunction(() => {
+    const gallery = document.querySelector('.gallary-carousel').swiper;
+    return gallery.realIndex === 1 && !gallery.animating;
+  });
+  assert(await villaGallery.locator('.swiper-slide[inert]').count() > 0);
+  const villaQuestion = reducedPage.locator('.accordion-button').nth(1);
+  const panel = reducedPage.locator('.accordion-collapse').nth(1);
+  assert(await panel.isHidden());
+  await villaQuestion.press('Enter');
+  assert(await panel.isVisible());
+  assert(await reducedPage.locator('.accordion-collapse').first().isHidden());
   await reducedPage.goto(base + '/spaces/retail-spaces/');
   const comparison = reducedPage.getByRole('slider', { name: 'Compare before and after' });
   await comparison.press('ArrowRight');
@@ -468,6 +508,24 @@ try {
   const bootstrapPath = '/assets/css/bootstrap-home.min.css';
   assert(statSync(join(root, bootstrapPath)).size < 24000, 'Keep shared Bootstrap subset below 24 KB');
   const fullCss = readFileSync(join(root, 'assets/css/bootstrap.min.css'), 'utf8');
+  const spacesPath = '/assets/css/bootstrap-spaces.min.css';
+  const spacesCss = readFileSync(join(root, spacesPath), 'utf8');
+  assert(Buffer.byteLength(spacesCss) < 32000, 'Keep the About and Spaces subset below 32 KB');
+  const cssClasses = (css) => new Set([...css.matchAll(/\.([a-zA-Z][\w-]*)/g)].map((match) => match[1]));
+  const fullClasses = cssClasses(fullCss);
+  const spaceClasses = cssClasses(spacesCss);
+  for (const route of ['about', ...readdirSync(join(root, 'spaces')).map((slug) => 'spaces/' + slug)]) {
+    const html = readFileSync(join(root, route, 'index.html'), 'utf8');
+    assert(html.includes(spacesPath) && !html.includes('/assets/css/bootstrap.min.css'), route);
+    for (const [, names] of html.matchAll(/\sclass="([^"]+)"/g)) {
+      for (const token of names.split(/\s+/)) {
+        // Active is a theme state, not a Bootstrap component on these pages.
+        if (token !== 'active' && fullClasses.has(token)) {
+          assert(spaceClasses.has(token), route + ': missing Bootstrap class ' + token);
+        }
+      }
+    }
+  }
   const homeCss = readFileSync(join(root, bootstrapPath), 'utf8');
   for (const file of ['index.html', 'privacy/index.html']) {
     const html = readFileSync(join(root, file), 'utf8');

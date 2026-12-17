@@ -1,0 +1,48 @@
+---
+import { getImage } from 'astro:assets';
+import video from '../../assets/images/bg-img/video-bg-3.webp';
+import processShape from '../../assets/images/shapes/process-shape-1.webp';
+import gallery from '../../assets/images/bg-img/gallary-bg-1.webp';
+
+const artwork = {
+  'bg-img/video-bg-3.webp': video,
+  'shapes/process-shape-1.webp': processShape,
+  'bg-img/gallary-bg-1.webp': gallery,
+};
+interface Props {
+  src: keyof typeof artwork;
+}
+const { src } = Astro.props;
+const image = artwork[src];
+// All three containers are at least 400px tall on phones. Keep the center cover crop.
+const phone = await getImage({
+  src: image,
+  width: Math.ceil(image.height * 1.2),
+  height: image.height,
+  fit: 'cover',
+  position: 'center',
+  format: 'avif',
+  quality: 60,
+});
+---
+
+<picture>
+  <source media="(max-width: 480px)" srcset={phone.src} type="image/avif" />
+  <img src={'/assets/img/' + src} width={image.width} height={image.height} alt="" loading="lazy" decoding="async" />
+</picture>
+
+<style>
+  picture {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+  }
+  /* Keep the gallery's existing ::before overlay above the artwork. */
+  img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+</style>

@@ -1,8 +1,13 @@
 # Tasks and progress
 
-Updated 17 December 2026. Status vocabulary: `todo`, `in_progress`, `blocked`, `done`. IDs remain stable; mark work done only after its acceptance criteria are checked.
+Updated 18 December 2026. Status vocabulary: `todo`, `in_progress`, `blocked`, `done`. IDs remain stable; mark work done only after its acceptance criteria are checked.
 
 The December modernization and breadcrumb releases passed public checks. See [local verification](astro-modernization.md).
+
+## About and Spaces performance
+
+- Completed locally on 18 December. All five phases passed `npm run verify` individually. The final built release audit passed. Local browser comparisons covered About and all eight sector layouts at 390, 767, 1024 and 1440px. See [delivery details](architecture.md#about-and-sector-delivery).
+- After publication, repeat mobile Lighthouse on Restaurants, About, Villas and Renovation. Check the initial and median scores, LCP, FCP, Speed Index, TBT and CLS against the 126f7d1 baseline. Production performance remains unverified for this change.
 
 ## Astro 7.5.2
 

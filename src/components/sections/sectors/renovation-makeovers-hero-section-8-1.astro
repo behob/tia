@@ -1,6 +1,9 @@
 ---
 import OptimizedImage from '../../ui/OptimizedImage.astro';
+import { getImage } from 'astro:assets';
+import thumbnail from '../../../assets/images/images/hero-img-3.webp';
 interface Props {}
+const phone = await getImage({ src: thumbnail, format: 'avif', quality: 60 });
 ---
 
 <section class="hero-section-8 overflow-hidden tl-bg-color">
@@ -24,7 +27,16 @@ interface Props {}
         </div>
         <div class="hero-content-left">
           <div class="hero-thumb">
-            <OptimizedImage src="/assets/img/images/hero-img-3.webp" alt="thumb" loading="eager" />
+            <picture>
+              <source media="(max-width: 767px)" srcset={phone.src} type="image/avif" />
+              <OptimizedImage
+                src={thumbnail}
+                alt="thumb"
+                loading="eager"
+                fetchpriority="high"
+                sizes="(max-width: 474px) calc(100vw - 24px), 450px"
+              />
+            </picture>
           </div>
           <p>
             Whether it’s your home, office, or a commercial project, we are always dedicated to bringing <br /> your vision
@@ -33,7 +45,7 @@ interface Props {}
         </div>
       </div>
       <div class="hero-bottom-img">
-        <OptimizedImage src="/assets/img/images/hero-img-4.webp" alt="img" loading="eager" />
+        <OptimizedImage src="/assets/img/images/hero-img-4.webp" alt="img" loading="lazy" />
       </div>
     </div>
   </div>

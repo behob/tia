@@ -1,19 +1,6 @@
 ---
-import { getImage } from 'astro:assets';
-import background from '../../assets/images/bg-img/page-header-bg.webp';
-
-// Keep the original full-width artwork without a second lossy encode.
-const desktop = '/assets/img/bg-img/page-header-bg.webp';
-// Only the middle of the wide artwork is visible on narrow screens.
-const mobile = await getImage({
-  src: background,
-  width: 960,
-  height: background.height,
-  fit: 'cover',
-  position: 'center',
-  format: 'webp',
-  quality: 85,
-});
+import { desktop, mobileHeader } from '../../lib/pageHeader';
+const mobile = await mobileHeader();
 interface Props {
   title: string;
   headingTag?: 'h1' | 'p';

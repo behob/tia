@@ -34,7 +34,9 @@ const { value } = Astro.props;
         function draw(now: number) {
           const progress = Math.min(1, Math.max(0, (now - start) / 1600));
           const display = String(Math.round(value * (1 - (1 - progress) ** 3))).padStart(digits.length, '0');
-          digits.forEach((digit, index) => (digit.textContent = display[index]));
+          digits.forEach((digit, index) => {
+            if (digit.textContent !== display[index]) digit.textContent = display[index];
+          });
           if (progress < 1) requestAnimationFrame(draw);
         }
         requestAnimationFrame(draw);

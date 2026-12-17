@@ -1,10 +1,18 @@
 ---
+import { sectorPhone, phoneMedia } from '../lib/sectorHero';
 import Layout from './Layout.astro';
 import type { CollectionEntry } from 'astro:content';
 interface Props {
   sector: CollectionEntry<'sectors'>['data'];
 }
 const { sector } = Astro.props;
+const first = sector.sections[0];
+const phone =
+  first === 'restaurants-cafes-hero-section-6-1'
+    ? await sectorPhone('restaurants')
+    : first === 'villas-slider-section-1'
+      ? await sectorPhone('villas')
+      : null;
 type Section = typeof import('../components/sections/ContactForm.astro').default;
 const modules = import.meta.glob<{ default: Section }>('../components/sections/sectors/*.astro', { eager: true });
 const sections = sector.sections.map((name) => {
@@ -15,5 +23,12 @@ const sections = sector.sections.map((name) => {
 ---
 
 <Layout title={`${sector.title} Interior Design in Dubai - TIA Interior`} description={sector.description}>
+  <Fragment slot="hero-preload">
+    {
+      phone && (
+        <link rel="preload" as="image" type="image/avif" media={phoneMedia} href={phone.src} fetchpriority="high" />
+      )
+    }
+  </Fragment>
   {sections.map((Section) => <Section />)}
 </Layout>

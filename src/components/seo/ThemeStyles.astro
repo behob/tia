@@ -1,5 +1,8 @@
 ---
 import sectorStyles from '../../assets/scss/sectors.scss?url';
+import sectorGallery from '../../assets/scss/sectors-gallery.scss?url';
+import sectorEight from '../../assets/scss/sectors-8.scss?url';
+import sectorNine from '../../assets/scss/sectors-9.scss?url';
 import base from '../../assets/scss/main.scss?url';
 import end from '../../assets/scss/shared-end.scss?url';
 
@@ -57,8 +60,15 @@ const modules = [
   blog && 'blog',
   blog && 'blog-details',
 ].filter((name): name is string => !!name);
+// Keep a single sector request and preserve the order of the numbered partials.
+const sectorBundles: Record<string, string> = {
+  '/spaces/villas': sectorGallery,
+  '/spaces/renovation-makeovers': sectorEight,
+  '/spaces/offices-workspaces': sectorEight,
+  '/spaces/fit-out-custom-joinery': sectorNine,
+};
 const sheets = sector
-  ? [base, sectorStyles, end]
+  ? [base, sectorBundles[path] ?? sectorStyles, end]
   : [
       base,
       ...modules.map((name) => {
