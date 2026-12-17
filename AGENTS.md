@@ -18,8 +18,8 @@ This codebase was originally migrated from an HTML5/CSS3/jQuery creative agency 
 
 ## Technical Stack & Dependencies
 
-- **Framework**: Astro 7 (`astro: ^7.1.4`)
-- **Runtime / Adapter**: Cloudflare Workers (`@astrojs/cloudflare: ^14.0.0`) with `output: 'static'`
+- **Framework**: Astro 7 (`astro: ^7.5.2`)
+- **Runtime / Adapter**: Cloudflare Workers (`@astrojs/cloudflare: ^14.4.11`) with `output: 'static'`
 - **Styles**: SCSS (`sass-embedded: ^1.100.0`) with global stylesheet imported in `src/layouts/Layout.astro`
 - **Language**: TypeScript 5.9 (`strict: true`)
 - **Linting & Formatting**: ESLint (`eslint-plugin-astro`), Prettier (`prettier-plugin-astro`)

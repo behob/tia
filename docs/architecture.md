@@ -24,13 +24,19 @@ Site controls and form feedback fire a local `tia:conversion` window event with 
 
 | Layer       | Current implementation                                                                                       | Choice context                                                                                                                                     |
 | ----------- | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Framework   | Astro 7.1.4, TypeScript 5.9.3 with Astro strict configuration                                                | Existing project; owner requires design preservation. `AGENTS.md` requires pure Astro for new work. Original framework-selection rationale is TBD. |
-| Hosting     | `@astrojs/cloudflare` 14.0.0, Wrangler 4.114.0, Workers                                                      | Existing deployment target, explicitly requested by owner. Static pages with server API exceptions.                                                |
+| Framework   | Astro 7.5.2, TypeScript 5.9.3 with Astro strict configuration                                                | Existing project; owner requires design preservation. `AGENTS.md` requires pure Astro for new work. Original framework-selection rationale is TBD. |
+| Hosting     | `@astrojs/cloudflare` 14.4.11, Wrangler 4.175.0, Workers                                                      | Existing deployment target, explicitly requested by owner. Static pages with server API exceptions.                                                |
 | Assets/UI   | SCSS via sass-embedded 1.100.0, Bootstrap grid, subset local icon fonts, selective GSAP/Swiper | Inherited Antra template; incrementally modernized to preserve layouts. No client framework integration is installed.                              |
-| Content/SEO | Astro glob collections and Zod schemas; `@astrojs/sitemap` 3.7.3                                             | Shared validated content replaces duplicated template records; Grid canonicals consolidate archive presentations.                                  |
-| Quality     | ESLint 10.8.0, Prettier 3.9.6, Playwright 1.63.0, Node assertion scripts                                     | Repository scripts and CI implement content, rendering and interaction regression checks.                                                          |
+| Content/SEO | Astro glob collections and Zod schemas; `@astrojs/sitemap` 3.7.8                                             | Shared validated content replaces duplicated template records; Grid canonicals consolidate archive presentations.                                  |
+| Quality     | ESLint 10.17.0, Prettier 3.9.6, Playwright 1.63.0, Node assertion scripts                                     | Repository scripts and CI implement content, rendering and interaction regression checks.                                                          |
 
-Versions above are resolved from [package-lock.json](../package-lock.json), not upgrade recommendations. Node `>=22` is declared; CI uses Node 24. Vite 8.1.5 and esbuild 0.28.1 are overrides; their original rationale is **TBD**. Use the lockfile and CI runtime.
+Versions above are resolved from [package-lock.json](../package-lock.json), not upgrade recommendations. Use Node 24 as in CI. Astro requires Node 22.23.4 or newer. The lockfile resolves Vite 8.4.4 and esbuild 0.28.2 without overrides.
+
+The direct dev dependency `@emnapi/runtime` matches the version required by `@astrojs/astro2tsx`. Without it, npm resolved the WebAssembly runtime peer to 1.x alongside a 2.x core and `astro check` failed before it could examine components. Revisit the pin after updating the checker.
+
+The [Astro 7.5.2 upgrade](https://github.com/withastro/astro/blob/main/packages/astro/CHANGELOG.md#752) keeps full static builds with compile-time images. Both form endpoints are stateless, so `session: false` omits the Astro session driver. The existing Worker KV binding remains configured. The robots endpoint derives its sitemap URL from Astro’s site setting.
+
+Keep the Cloudflare adapter on the [14.x line](https://github.com/withastro/astro/blob/main/packages/integrations/cloudflare/CHANGELOG.md#1500) while the production build uses Wrangler. Adapter 15 requires a coordinated migration to `cf`, a new configuration file, new build output paths and an updated Cloudflare Git deployment command. Use `npm run build:timings` to profile image processing and prerendering before changing build strategy.
 
 ## Structure
 

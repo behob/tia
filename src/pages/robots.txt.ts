@@ -1,8 +1,6 @@
 import type { APIRoute } from 'astro';
 
-const siteUrl = 'https://tiadecors.com';
-
-export const GET: APIRoute = () =>
+export const GET: APIRoute = ({ site }) =>
   new Response(
     [
       'User-agent: *',
@@ -10,7 +8,7 @@ export const GET: APIRoute = () =>
       'Disallow: /coming-soon',
       'Disallow: /error-page',
       '',
-      `Sitemap: ${siteUrl}/sitemap-index.xml`,
+      `Sitemap: ${new URL('/sitemap-index.xml', site)}`,
       '',
     ].join('\n'),
     {

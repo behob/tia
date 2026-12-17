@@ -4,7 +4,7 @@ Architecture & interior design website built with [Astro](https://astro.build) a
 
 ## Stack
 
-- **Framework:** Astro 7
+- **Framework:** Astro 7.5.2
 - **Deployment:** Cloudflare Workers (via @astrojs/cloudflare)
 - **Styling:** SCSS (via sass-embedded)
 - **TypeScript:** Strict mode
@@ -12,8 +12,10 @@ Architecture & interior design website built with [Astro](https://astro.build) a
 
 ## Getting Started
 
+Use Node 24 to match CI. Astro 7.5.2 requires at least Node 22.23.4.
+
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
@@ -40,6 +42,7 @@ For release preparation and the remaining live-service checks, see [launch readi
 |--------|-------------|
 | `npm run dev` | Start local development server |
 | `npm run build` | Build for production |
+| `npm run build:timings` | Profile the production build with Astro phase timings |
 | `npm run preview` | Build and preview locally with Wrangler |
 | `npm run build:release` | Validate the production public key, rebuild, and check the generated forms and public output |
 | `npm run deploy` | Run `build:release`, then deploy to Cloudflare Workers |

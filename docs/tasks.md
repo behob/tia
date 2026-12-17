@@ -1,8 +1,13 @@
 # Tasks and progress
 
-Updated 16 December 2026. Status vocabulary: `todo`, `in_progress`, `blocked`, `done`. IDs remain stable; mark work done only after its acceptance criteria are checked.
+Updated 17 December 2026. Status vocabulary: `todo`, `in_progress`, `blocked`, `done`. IDs remain stable; mark work done only after its acceptance criteria are checked.
 
-December Astro modernization is complete locally. Production checks remain pending publication. See [local verification](astro-modernization.md).
+The December modernization and breadcrumb releases passed public checks. See [local verification](astro-modernization.md).
+
+## Astro 7.5.2
+
+- Updated the framework, integrations and lockfile. Retained the Wrangler deployment workflow and disabled unused Astro sessions. See [architecture](architecture.md) for compatibility details.
+- Track the moderate npm advisories affecting `css-what` through Astro’s SVGO dependency. Recheck when SVGO supports a patched version.
 
 ## Breadcrumb and CSS follow-up
 

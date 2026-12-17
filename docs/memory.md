@@ -1,6 +1,10 @@
 # Project memory
 
-Last updated: 16 December 2026. Read [rules](rules.md), [PRD](prd.md) and relevant source before changes. This is a handoff, not a substitute for inspection.
+Last updated: 17 December 2026. Read [rules](rules.md), [PRD](prd.md) and relevant source before changes. This is a handoff, not a substitute for inspection.
+
+## Astro upgrade
+
+Astro 7.5.2 uses the Wrangler-compatible Cloudflare adapter 14.4.11. Use Node 24 and `npm ci`. The site uses stateless forms and disables Astro sessions. See [architecture](architecture.md) before changing adapter majors.
 
 ## December audit follow-up
 

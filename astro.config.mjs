@@ -29,4 +29,6 @@ export default defineConfig({
     imageService: 'compile',
   }),
   output: 'static',
+  // The only on-demand routes are stateless form handlers.
+  session: false,
 });

@@ -50,6 +50,7 @@ These commands are verified against [package.json](../package.json) and [CI](../
 | `npm run dev`                                       | Astro development server; default port 4321 when available.                                                                        |
 | `npm run build:legacy`                              | Regenerate `public/assets/js/main.min.js` after legacy source changes.                                                             |
 | `npm run build`                                     | Generate static pages, optimized assets and Worker output.                                                                         |
+| `npm run build:timings`                             | Run the Astro production build with phase timings. |
 | `npm run preview`                                   | Rebuild, then start local Wrangler preview; not production. Stop an old preview before rebuilding if Windows locks `dist`.         |
 | `npm run lint` / `npm run check`                    | ESLint `src/`; Astro diagnostics, TypeScript and Wrangler dry-run. Build before `check` to avoid stale output.                     |
 | `npm run test:forms` / `npm run test:release`       | Mocked form behavior and release-check fixtures.                                                                                   |
