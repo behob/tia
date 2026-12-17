@@ -4,6 +4,8 @@ Last updated: 16 December 2026. Read [rules](rules.md), [PRD](prd.md) and releva
 
 ## December audit follow-up
 
+The tested release `e4a4cfe` passed 130 public deployment checks. Home and Privacy now share the compact Bootstrap build locally. Update `scripts/home-styles.mjs` when adding grid or utility classes to either route.
+
 Keep shop and pricing indexed with enquiry links. Preserve the design and leave claims, staff and testimonials visible pending owner review. The [December audit](audit-2026-12-16.md) separates local repairs from production and owner checks. No email or subscription tests against real recipients.
 
 Release `9061870` was pushed by the owner. Live checks confirmed 94 canonical sitemap pages, 30 redirects and delivery of one authorized enquiry. Release `fd17848` serves vector logos. Smaller mobile homepage images are pending deployment. The intermittent storage API warning came from Cloudflare challenge code. Keep bot protection and Turnstile enabled.

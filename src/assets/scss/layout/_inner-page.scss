@@ -1,3 +1,4 @@
+@forward 'lightbox';
 @use '../utilities' as *;
 
 /**----------------------------------------
@@ -596,12 +597,6 @@
   }
 }
 
-.vbox-grab .vbox-child {
-  width: 600px !important;
-  img {
-    width: 600px !important;
-  }
-}
 
 .gallary-inner-items {
   display: grid;

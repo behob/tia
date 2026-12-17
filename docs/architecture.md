@@ -16,7 +16,7 @@ At widths up to 480 CSS pixels, AVIF-capable browsers use centered 600 by 720 cr
 
 The services collection supplies ten destinations under `/services/[slug]/`. Nine validated product records use `ProductDetails`, including product 2 on the existing `/shop-details/` route. The remaining records use `/shop/[slug]/`. Links carry an editable topic and optionally quantity to `/contact/#enquiry`. The contact component writes only to a blank textarea. The API contracts are unchanged.
 
-The Astro build hook derives a homepage-only Bootstrap file with PostCSS. Keep the reset, responsive grid, form control and required utility classes in `scripts/home-styles.mjs`. Development and other routes use full Bootstrap. The interaction audit checks the subset against built homepage classes. Cloudflare static headers come from `public/_headers`.
+The Astro build hook creates a shared Bootstrap subset for Home and Privacy with PostCSS. Keep the reset, grid columns, gutters and utilities used by both pages in `scripts/home-styles.mjs`. Development and other routes use full Bootstrap. The interaction audit checks both pages against the full selector list. The homepage imports the shared lightbox and base article card styles without the detail layouts or archive variants. Preloader styles are scoped to their unused component. Cloudflare static headers come from `public/_headers`.
 
 Site controls and form feedback fire a local `tia:conversion` window event with detail limited to `phone`, `email`, `enquiry` or `newsletter`. Form events follow successful API responses. No provider receives these events.
 

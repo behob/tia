@@ -1,6 +1,7 @@
 ---
 import { usesSimpleAssets, stylesheetAssets, shouldLoadScript, legacyScriptAssets } from '../../data/assets';
-const simple = usesSimpleAssets(Astro.url.pathname);
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const simple = usesSimpleAssets(path);
 const styles = stylesheetAssets
   .filter(({ href }) => {
     if (simple) return /bootstrap|fontawesome/.test(href);
@@ -13,9 +14,8 @@ const styles = stylesheetAssets
     return true;
   })
   .map((asset) => {
-    if (Astro.url.pathname !== '/') return asset;
-    if (asset.href.endsWith('/swiper.min.css')) return { ...asset, preload: false, deferred: true };
-    if (asset.href.endsWith('/bootstrap.min.css') && import.meta.env.PROD)
+    if (path === '/' && asset.href.endsWith('/swiper.min.css')) return { ...asset, preload: false, deferred: true };
+    if ((path === '/' || path === '/privacy') && asset.href.endsWith('/bootstrap.min.css') && import.meta.env.PROD)
       return { ...asset, href: '/assets/css/bootstrap-home.min.css' };
     return asset;
   });

@@ -463,204 +463,12 @@ START: Header CSS
   }
 }
 
-.header-2 {
-  .primary-header-inner {
-    .header-menu-wrap {
-      ul {
-        li {
-          &:nth-child(4) {
-            @include breakpoint(md) {
-              display: none;
-            }
-          }
-          &.site-logo {
-            @include breakpoint(md) {
-              display: none;
-            }
-          }
-        }
-      }
-    }
-    .header-left-wrap {
-      column-gap: 30px;
-      .search-icon {
-        background: rgba(216, 218, 223, 0.13);
-        color: var(--tl-color-common-white);
-        border: 1px solid rgba(255, 255, 255, 0.09);
-        backdrop-filter: blur(29px);
-        height: 56px;
-        width: 56px;
-        border-radius: 50%;
-        @include flex-center;
-        cursor: pointer;
-        @include transition(all 0.3s ease-in-out);
-        &:hover {
-          background-color: var(--tl-color-theme-primary);
-          border-color: var(--tl-color-theme-primary);
-        }
-      }
-      .header-contact {
-        @include flex-vertical-center;
-        column-gap: 15px;
-        @include breakpoint(xl) {
-          display: none;
-        }
-        .icon {
-          color: var(--tl-color-common-white);
-          font-size: 22px;
-        }
-        .call-number {
-          font-family: var(--tl-ff-heading);
-          color: var(--tl-color-common-white);
-          font-size: 18px;
-          font-weight: 400;
-          @include transition(all 0.3s ease-in-out);
-          &:hover {
-            color: var(--tl-color-theme-primary);
-          }
-        }
-      }
-    }
-  }
-}
-
-.side-menu-wrap-3 {
-  .mean-bar .mean-nav.mean-nav > ul li {
-    &:nth-child(4) {
-      @include breakpoint(md) {
-        display: none;
-      }
-    }
-  }
-}
-
-.header-4 {
-  .primary-header-inner {
-    .header-menu-wrap {
-      ul {
-        li {
-          a {
-            color: var(--tl-color-heading-primary);
-          }
-          &.menu-item-has-children {
-            &:after {
-              color: var(--tl-color-heading-primary);
-            }
-          }
-        }
-      }
-    }
-    .header-right-wrap {
-      .header-contact {
-        .icon {
-          color: var(--tl-color-heading-primary);
-        }
-        .content {
-          .call-text,
-          .call-number {
-            color: var(--tl-color-heading-primary);
-            @include transition(all 0.3s ease-in-out);
-          }
-        }
-        &:hover {
-          .content {
-            .call-number {
-              color: var(--tl-color-theme-primary);
-            }
-          }
-        }
-      }
-      .header-btn-wrap {
-        .header-btn {
-          border: 1px solid var(--tl-color-theme-primary);
-          &:hover {
-            border: 1px solid var(--tl-color-heading-primary);
-          }
-        }
-      }
-      .search-icon,
-      .sidebar-icon .sidebar-trigger {
-        color: var(--tl-color-heading-primary);
-        border: 1px solid var(--tl-color-heading-primary);
-        &:hover {
-          background-color: var(--tl-color-theme-primary);
-          color: var(--tl-color-common-white);
-        }
-      }
-      .sidebar-icon .sidebar-trigger {
-        &:hover {
-          svg {
-            fill: var(--tl-color-common-white);
-          }
-        }
-      }
-    }
-  }
-  .primary-header {
-    &.fixed {
-      background-color: var(--tl-color-common-white);
-    }
-  }
-}
-
 @include breakpoint(md) {
   .mobile-side-menu .header-right {
     display: none !important;
   }
 }
 
-.side-menu-icon {
-  position: absolute;
-  right: 20px;
-  top: 25px;
-  z-index: 100;
-  display: block;
-  cursor: pointer;
-  @include breakpoint(md) {
-    display: none;
-  }
-}
-
-// Side Menu
-.side-menu-wrapper {
-  position: fixed;
-  overflow-y: auto;
-  top: 0;
-  right: 0;
-  width: 850px;
-  -webkit-transform: translateX(850px);
-  -ms-transform: translateX(850px);
-  transform: translateX(850px);
-  height: 100%;
-  display: block;
-  z-index: 100;
-  padding: 40px;
-  -webkit-transition: transform 0.5s ease;
-  -o-transition: transform 0.5s ease;
-  transition: transform 0.5s ease;
-  backface-visibility: hidden;
-  .side-menu-close {
-    background-color: var(--tl-color-theme-primary);
-    position: absolute;
-    top: 40px;
-    right: 40px;
-    font-size: 18px;
-    color: #fff;
-    width: 40px;
-    height: 40px;
-    line-height: 40px;
-    border-radius: 50%;
-    text-align: center;
-  }
-  &.is-open {
-    -webkit-transform: translateX(0);
-    -ms-transform: translateX(0);
-    transform: translateX(0);
-  }
-  @include breakpoint(md) {
-    display: none;
-  }
-}
 .side-menu-content {
   .side-menu-header {
     font-family: var(--tl-ff-body);
@@ -721,31 +529,6 @@ START: Header CSS
     }
   }
 }
-.side-menu-overlay {
-  background-color: rgba(0, 0, 0, 0.7);
-  height: 100%;
-  width: 0%;
-  position: fixed;
-  top: 0;
-  z-index: 9;
-  right: 0;
-  opacity: 0;
-  visibility: hidden;
-  -webkit-transition: all 600ms ease;
-  -o-transition: all 600ms ease;
-  transition: all 600ms ease;
-  z-index: 10;
-  &.is-open {
-    width: 100%;
-    opacity: 0.5;
-    visibility: visible;
-    cursor: url(/assets/img/cancel.webp), auto;
-  }
-  @include breakpoint(md) {
-    display: none;
-  }
-}
-
 // Sticky Header
 .primary-header {
   width: 100%;
@@ -794,11 +577,6 @@ START: Header CSS
 .mobile-side-menu-overlay,
 .mobile-side-menu {
   display: none;
-}
-
-.mean-container .mean-nav ul li a:hover,
-.mean-container .mean-nav ul li.active a {
-  color: var(--tl-color-theme-primary);
 }
 
 @include breakpoint(md) {
@@ -922,102 +700,6 @@ START: Header CSS
   }
 }
 
-.mean-bar {
-  background-color: transparent;
-  min-height: auto;
-  padding: 0;
-  .meanmenu-reveal {
-    display: none !important;
-  }
-  .mean-nav {
-    background-color: transparent;
-    margin-top: 0;
-    padding-top: 20px;
-    &.mean-nav > ul {
-      display: block !important;
-      li {
-        position: relative;
-        float: none;
-        display: block;
-        width: auto;
-        &:not(:last-of-type) {
-          margin-bottom: 15px;
-          padding-bottom: 15px;
-          border-bottom: 1px solid #edece8;
-        }
-        &.site-logo {
-          @include breakpoint(md) {
-            display: none;
-          }
-        }
-        a {
-          color: var(--tl-color-heading-primary);
-          font-size: 18px;
-          font-weight: 600;
-          line-height: 1;
-          border-top: none;
-          padding: 0;
-          float: none;
-          @include breakpoint(sm) {
-            font-size: 16px;
-          }
-        }
-        a.mean-expand {
-          color: var(--tl-color-heading-primary);
-          position: absolute;
-          padding: 0;
-          top: 6px;
-          right: 0;
-          @include flex-center;
-          &:before,
-          &:after {
-            font-size: 15px;
-            font-family: 'Font Awesome 6 Pro';
-            font-weight: 900;
-            @include transition(all 0.3s ease-in-out);
-          }
-          &:before {
-            content: '\f054';
-          }
-          &.mean-clicked:after {
-            display: none;
-          }
-          &.mean-clicked:before {
-            transform: rotate(90deg);
-          }
-          i {
-            display: none;
-          }
-        }
-        ul {
-          padding: 0 0 0 30px;
-          margin-top: 20px;
-          li {
-            &:not(:last-of-type) {
-              padding-bottom: 10px;
-              margin-bottom: 10px;
-            }
-            &.active {
-              a {
-                color: var(--tl-color-theme-primary);
-              }
-            }
-            a {
-              padding: 0;
-              font-size: 14px;
-              font-weight: 500;
-              text-transform: capitalize;
-              @include breakpoint(sm) {
-                font-size: 14px;
-              }
-            }
-          }
-        }
-      }
-    }
-  }
-}
-
 #popup-search-box {
   background-color: var(--tl-color-common-white);
   position: fixed;
@@ -1095,10 +777,6 @@ START: Header CSS
     opacity: 1;
     visibility: visible;
   }
-}
-.popup-tags {
-  position: relative;
-  margin: 0 auto;
 }
 
 /* !END: Theme Header CSS */

@@ -37,11 +37,11 @@ const { headingTag: Heading = 'h1', title, currentPage, parentLabel = 'Home', pa
   <div class="container">
     <div class="page-header-content">
       <Heading class="title">{title}</Heading>
-      <h4 class="sub-title">
+      <nav class="sub-title" aria-label="Breadcrumb">
         <a class="home" href={parentHref}>{parentLabel}</a>
-        <span class="icon">-</span>
+        <span class="icon" aria-hidden="true">-</span>
         <span class="inner-page" aria-current="page">{currentPage}</span>
-      </h4>
+      </nav>
     </div>
   </div>
 </section>

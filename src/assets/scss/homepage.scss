@@ -2,12 +2,11 @@
 @forward 'components/buttons';
 
 @forward 'layout/header';
-@forward 'layout/contact';
 @forward 'layout/service';
 @forward 'layout/about';
 @forward 'layout/home-1';
-@forward 'layout/inner-page';
+@forward 'layout/lightbox';
 @forward 'layout/sidebar-area';
-@forward 'layout/blog';
+@forward 'layout/blog' with ($cards-only: true);
 @forward 'layout/footer';
 @forward 'contrast';

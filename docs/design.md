@@ -4,7 +4,7 @@ Inspected 20 September 2026. **Confirmed direction:** preserve the purchased Ant
 
 ## December component updates
 
-Home sections live under `sections/home/`. Reusable sector layouts live under `sections/sectors/shared/`. Keep their spacing variants and the existing section order. The shared page header uses a centered 960 by 360 mobile crop through 767px and the original wide image above that breakpoint. Test the comparison slider and product tabs with arrow keys.
+Home sections live under `sections/home/`. Reusable sector layouts live under `sections/sectors/shared/`. Keep their spacing variants and the existing section order. The breadcrumb is a navigation landmark labeled “Breadcrumb”. Keep the current page marked with `aria-current="page"` and hide the decorative separator from screen readers. The shared page header uses a centered 960 by 360 mobile crop through 767px and the original wide image above that breakpoint. Test the comparison slider and product tabs with arrow keys.
 
 ## TIA logo
 

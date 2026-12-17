@@ -4,6 +4,11 @@ Updated 16 December 2026. Status vocabulary: `todo`, `in_progress`, `blocked`, `
 
 December Astro modernization is complete locally. Production checks remain pending publication. See [local verification](astro-modernization.md).
 
+## Breadcrumb and CSS follow-up
+
+- Replaced the shared breadcrumb heading with a navigation landmark. Added checks for its accessible name, parent link, current page and heading structure.
+- Reduced the Home and Privacy Bootstrap subset and isolated template-specific styles. The asset audits enforce size limits for both routes.
+
 ## Astro modernization
 
 - Phases 1–3 cover lightweight asset selection, stable service records and homepage extraction.

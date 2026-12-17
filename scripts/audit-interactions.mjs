@@ -323,6 +323,16 @@ try {
     });
     assert.equal(image, width <= 767 ? 960 : 1920);
   }
+  const breadcrumb = reducedPage.getByRole('navigation', { name: 'Breadcrumb' });
+  assert.equal(await breadcrumb.getByRole('link', { name: 'Home' }).getAttribute('href'), '/');
+  assert.equal(
+    await breadcrumb
+      .locator('[aria-current="page"]')
+      .innerText()
+      .then((text) => text.toLowerCase()),
+    'privacy',
+  );
+  assert.deepEqual(await reducedPage.locator('.page-header :is(h1,h2,h3,h4,h5,h6)').allTextContents(), ['Privacy']);
   await reducedPage.goto(base + '/faq/');
   const question = reducedPage.locator('.accordion-button').nth(1);
   await question.click();
@@ -410,17 +420,19 @@ try {
   assert.equal(missing.status(), 404);
   assert.match(await plain.locator('h1').textContent(), /Page Not Found/);
   // Transfer-size budgets catch accidental reintroduction of global plugins.
-  const home = readFileSync(join(root, 'index.html'), 'utf8');
   const bootstrapPath = '/assets/css/bootstrap-home.min.css';
-  assert(home.includes(bootstrapPath) && !home.includes('/assets/css/bootstrap.min.css'));
-  assert(statSync(join(root, bootstrapPath)).size < 40000, 'Keep homepage Bootstrap below 40 KB');
+  assert(statSync(join(root, bootstrapPath)).size < 24000, 'Keep shared Bootstrap subset below 24 KB');
   const fullCss = readFileSync(join(root, 'assets/css/bootstrap.min.css'), 'utf8');
   const homeCss = readFileSync(join(root, bootstrapPath), 'utf8');
-  for (const cls of home.matchAll(/ class="([^"]+)"/g)) {
-    for (const token of cls[1].split(/\s+/)) {
-      if (!/^[a-z][a-z0-9-]+$/.test(token)) continue;
-      const selector = new RegExp('\\.' + token + '(?![a-z0-9-])');
-      if (selector.test(fullCss)) assert(selector.test(homeCss), 'Missing Bootstrap class ' + token);
+  for (const file of ['index.html', 'privacy/index.html']) {
+    const html = readFileSync(join(root, file), 'utf8');
+    assert(html.includes(bootstrapPath) && !html.includes('/assets/css/bootstrap.min.css'), file);
+    for (const cls of html.matchAll(/ class="([^"]+)"/g)) {
+      for (const token of cls[1].split(/\s+/)) {
+        if (!/^[a-z][a-z0-9-]+$/.test(token)) continue;
+        const selector = new RegExp('\\.' + token + '(?![a-z0-9-])');
+        if (selector.test(fullCss)) assert(selector.test(homeCss), file + ': missing Bootstrap class ' + token);
+      }
     }
   }
   assert.deepEqual(errors, [], 'Browser JavaScript errors');
