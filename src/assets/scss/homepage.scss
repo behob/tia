@@ -7,6 +7,9 @@
 @forward 'layout/home-1';
 @forward 'layout/lightbox';
 @forward 'layout/sidebar-area';
-@forward 'layout/blog' with ($cards-only: true);
+@forward 'layout/blog' with (
+  $cards-only: true
+);
 @forward 'layout/footer';
 @forward 'contrast';
+@forward 'components/home-fonts';

@@ -47,12 +47,57 @@ async function checkHeroDelivery(page, format) {
   return image;
 }
 
+async function checkHeroFontSwap(context, width) {
+  const page = await context.newPage();
+  await page.setViewportSize({ width, height: 823 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const { promise: fontsReady, resolve: release } = Promise.withResolvers();
+  await page.route(base + '/assets/fonts/brand/*.woff2', async (route) => {
+    await fontsReady;
+    await route.continue();
+  });
+  try {
+    await page.goto(base, { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() =>
+      ['Cal Sans', 'Golos Text'].every((name) =>
+        [...document.fonts].some((face) => face.family.includes(name) && face.status === 'loading'),
+      ),
+    );
+    const hero = page.locator('.slider-content').first();
+    const measure = () =>
+      hero.evaluate((el) =>
+        [...el.querySelectorAll('h1, .antra-desc p, .tl-primary-btn')].map((node) => {
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          return [...range.getClientRects()].filter((rect) => rect.width).map((rect) => rect.top);
+        }),
+      );
+    const before = await measure();
+    release();
+    await page.evaluate(() =>
+      Promise.all([document.fonts.load('50px "Cal Sans"'), document.fonts.load('16px "Golos Text"')]),
+    );
+    const after = await measure();
+    for (const [index, lines] of before.entries()) {
+      assert.equal(after[index].length, lines.length, 'Hero line wrapping changed at ' + width + 'px');
+      assert(
+        lines.every((top, i) => Math.abs(after[index][i] - top) <= 2),
+        'Hero text shifted at ' + width + 'px',
+      );
+    }
+  } finally {
+    release();
+    await page.close();
+  }
+}
+
 let errors = [];
 try {
   const context = await browser.newContext();
   await context.route('**/*', (route) =>
     new URL(route.request().url()).origin === base ? route.continue() : route.abort(),
   );
+  for (const width of [412, 430]) await checkHeroFontSwap(context, width);
   const page = await context.newPage();
   await page.addInitScript(() => {
     const callbacks = new Map();

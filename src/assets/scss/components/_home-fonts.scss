@@ -1,0 +1,44 @@
+@use 'sass:math';
+
+// Keep the brand fonts' line metrics while the browser paints local fallback text.
+// Cal Sans has a 1000/300 ascent/descent and Golos Text 980/220 per 1000 units.
+@mixin fallback($name, $scale, $ascent: 100%, $descent: 30%, $space: false) {
+  @font-face {
+    font-family: $name;
+    src: local('Arial'), local('Liberation Sans');
+    size-adjust: math.percentage($scale);
+    ascent-override: math.div($ascent, $scale);
+    descent-override: math.div($descent, $scale);
+    line-gap-override: 0%;
+    @if $space {
+      unicode-range: U+0020;
+    }
+  }
+}
+
+@include fallback('Cal Fallback', 1);
+// The space is 0.164em in Cal Sans versus 0.278em in Arial.
+@include fallback('Cal Fallback', 0.59, $space: true);
+@include fallback('Cal Compact Fallback', 0.86);
+@include fallback('Golos Fallback', 1.086, 98%, 22%);
+
+.header,
+.antra-slider,
+.service-section .section-heading-wrap {
+  --tl-ff-heading: 'Cal Sans', 'Cal Fallback', serif;
+  --tl-ff-p: 'Golos Text', 'Golos Fallback', sans-serif;
+}
+
+.header .call-number,
+.antra-slider .sub-heading,
+.service-section .sub-heading {
+  --tl-ff-heading: 'Cal Sans', 'Cal Compact Fallback', serif;
+}
+
+// Reserve the icon box before the deferred Font Awesome stylesheet arrives.
+.header .search-icon .fa-magnifying-glass,
+.header .header-contact .fa-phone {
+  display: inline-block;
+  width: 1em;
+  line-height: 1;
+}

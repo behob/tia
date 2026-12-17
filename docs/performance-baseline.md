@@ -1,5 +1,11 @@
 # Production performance baseline
 
+## Homepage font swap, 17 December 2026
+
+Release 3ddf5be recorded median live mobile CLS of 0.00556. With brand fonts deliberately delayed in local Chromium, the previous homepage reproduced the shift at 412 px and rewrapped text at 430 px. The adjusted local fallbacks and reserved header icon boxes eliminated recorded shifts at 360, 375, 390, 412, 430, 480, 768 and 1440 px. Ten settled screenshot pairs matched at five widths with JavaScript on and off.
+
+Six alternating local Lighthouse 13.8.0 mobile runs used Brotli and 240 ms delay per response. Median LCP changed from 1544 to 1550 ms, Speed Index from 1469 to 1464 ms, and FCP from 1031 to 1036 ms. Both builds scored zero CLS under these ordinary local conditions. The delayed-font test isolated the original problem. The change added 201 compressed HTML bytes and no font requests. Production measurements and devices without the local fallback fonts remain unverified.
+
 ## Homepage hero priority, 17 December 2026
 
 The live comparison of 74c815c and 1681986 showed the same first-slide AVIF starting alongside both brand fonts. Its median observed request duration increased from 284 to 719 ms. That comparison could not isolate network conditions from resource competition.
