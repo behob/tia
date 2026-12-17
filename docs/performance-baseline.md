@@ -1,5 +1,18 @@
 # Production performance baseline
 
+## Astro 7.5.2 Speed Index investigation, 17 December 2026
+
+Lighthouse 13.8.0 with Chromium 153, simulated mobile, three runs per page and build. Times are median Speed Index in milliseconds. Compare versions within each environment.
+
+| Page | Live 7.1.4 | Live 7.5.2 | Live 7.5.2 repeat | Local 7.1.4 | Local 7.5.2 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Home | 3003 | 3485 | 3425 | 1713 | 1715 |
+| Privacy | 2668 | 3241 | 3031 | 1717 | 1713 |
+
+In the first live comparison, the HTML finished arriving 397 ms later on Home and 200 ms later on Privacy. Observed first contentful paint shifted by 345 ms and 346 ms respectively. Both pages requested the same stylesheets and fonts at unchanged decoded sizes. The repeat on the unchanged deployment remained slower than the baseline.
+
+Alternating the two static builds on one local server with a 100 ms delay per response did not reproduce the slowdown. The earlier build used the CI Turnstile test key. The newer build included the footer year correction. The local comparison excludes production network conditions and Cloudflare processing. The live timings alone cannot isolate the cause. Keep the current rendering and security settings.
+
 ## PageSpeed Insights follow-up, 23 September 2026
 
 The [production homepage report](https://pagespeed.web.dev/analysis/https-tiadecors-com/88222xwonk?form_factor=mobile) predates the local changes below. Lighthouse 13.5.0 used a single initial-load run with Slow 4G mobile throttling; the desktop run used custom throttling. Neither view had field data.

@@ -2,6 +2,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 
 const distDir = join(process.cwd(), 'dist', 'client');
+const currentYear = new Date().getUTCFullYear();
 
 function walkHtml(dir) {
   return readdirSync(dir).flatMap((entry) => {
@@ -50,6 +51,9 @@ for (const { route, file } of pages) {
         `${route}: redirect canonical must match destination`,
       );
       continue;
+    }
+    if (html.includes('class="copyright-content"')) {
+      assert(html.includes(`© ${currentYear} TIA Interior.`), `${route}: incorrect footer copyright year`);
     }
     assert(/<title>[^<]+<\/title>/.test(html), `${route}: missing title`);
     assert(/<meta name="description" content="[^"]+">/.test(html), `${route}: missing meta description`);

@@ -78,5 +78,8 @@ export const site = {
       { label: 'FAQ', href: '/faq/' },
     ],
   },
-  copyright: `© ${new Date().getFullYear()} TIA Interior. All Rights Reserved.`,
+  // The Worker clock can read as the Unix epoch during module initialization.
+  get copyright() {
+    return `© ${new Date().getUTCFullYear()} TIA Interior. All Rights Reserved.`;
+  },
 } as const;

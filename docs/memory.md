@@ -6,6 +6,8 @@ Last updated: 17 December 2026. Read [rules](rules.md), [PRD](prd.md) and releva
 
 Astro 7.5.2 uses the Wrangler-compatible Cloudflare adapter 14.4.11. Use Node 24 and `npm ci`. The site uses stateless forms and disables Astro sessions. See [architecture](architecture.md) before changing adapter majors.
 
+Read the copyright year during rendering because the Worker clock returned 1970 at module initialization. The SEO audit checks the generated footer. The [Speed Index comparison](performance-baseline.md#astro-752-speed-index-investigation-17-december-2026) found slower live timings that did not reproduce in alternating local builds.
+
 ## December audit follow-up
 
 The tested release `e4a4cfe` passed 130 public deployment checks. Home and Privacy now share the compact Bootstrap build locally. Update `scripts/home-styles.mjs` when adding grid or utility classes to either route.
