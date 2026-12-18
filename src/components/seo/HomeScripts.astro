@@ -17,6 +17,8 @@ const mobile = [
   for (const src of sources) {
     const script = document.createElement('script');
     script.async = false;
+    // Leave bandwidth for the preloaded hero, logo and inline font faces.
+    if (sources === mobile) script.fetchPriority = 'low';
     script.src = src;
     document.head.append(script);
   }

@@ -1,3 +1,4 @@
+@use 'sass:list';
 @use '../utilities' as *;
 
 /*-----------------------------------------------------------------------------------
@@ -551,16 +552,24 @@ ul {
 // Running Text
 
 @keyframes running-ticker {
-  from { transform: translateX(-50%); }
-  to { transform: translateX(0); }
+  from {
+    transform: translateX(-50%);
+  }
+  to {
+    transform: translateX(0);
+  }
 }
 .running-text .carouselTicker-start ul {
   width: max-content;
   padding-right: 95px;
-  @include breakpoint(sm) { padding-right: 24px; }
+  @include breakpoint(sm) {
+    padding-right: 24px;
+  }
   @media (prefers-reduced-motion: no-preference) {
     animation: running-ticker 65s linear infinite;
-    &:hover { animation-play-state: paused; }
+    &:hover {
+      animation-play-state: paused;
+    }
   }
 }
 .running-text {
@@ -718,71 +727,27 @@ ul {
   }
 }
 
-// Spacing Classes
-
-/*-- Margin Top --*/
-
-@for $i from 1 through 40 {
-  .mt-#{5 * $i} {
-    margin-top: 5px * $i;
+// Inline themes use only these extra sizes alongside the explicit rules below.
+$compact-spacing: false !default;
+@mixin spacing($prefix, $property, $sizes: ()) {
+  @for $i from 1 through 40 {
+    $size: 5 * $i;
+    @if not $compact-spacing or list.index($sizes, $size) {
+      .#{$prefix}-#{$size} {
+        #{$property}: $size * 1px;
+      }
+    }
   }
 }
 
-/*-- Margin Bottom --*/
-
-@for $i from 1 through 40 {
-  .mb-#{5 * $i} {
-    margin-bottom: 5px * $i;
-  }
-}
-
-/*-- Margin Left --*/
-
-@for $i from 1 through 40 {
-  .ml-#{5 * $i} {
-    margin-left: 5px * $i;
-  }
-}
-
-/*-- Margin Right --*/
-
-@for $i from 1 through 40 {
-  .mr-#{5 * $i} {
-    margin-right: 5px * $i;
-  }
-}
-
-/*-- Padding Top --*/
-
-@for $i from 1 through 40 {
-  .pt-#{5 * $i} {
-    padding-top: 5px * $i;
-  }
-}
-
-/*-- Padding Bottom --*/
-
-@for $i from 1 through 40 {
-  .pb-#{5 * $i} {
-    padding-bottom: 5px * $i;
-  }
-}
-
-/*-- Padding Left --*/
-
-@for $i from 1 through 40 {
-  .pl-#{5 * $i} {
-    padding-left: 5px * $i;
-  }
-}
-
-/*-- Padding Right --*/
-
-@for $i from 1 through 40 {
-  .pr-#{5 * $i} {
-    padding-right: 5px * $i;
-  }
-}
+@include spacing(mt, margin-top, 100);
+@include spacing(mb, margin-bottom, 80);
+@include spacing(ml, margin-left);
+@include spacing(mr, margin-right);
+@include spacing(pt, padding-top, (75, 100));
+@include spacing(pb, padding-bottom, (75, 100));
+@include spacing(pl, padding-left);
+@include spacing(pr, padding-right, 10);
 
 // Margin Class
 

@@ -1,6 +1,17 @@
+@forward 'components/theme' with (
+  $compact-spacing: true
+);
 @forward 'main';
 @forward 'layout/sidebar-area';
 @forward 'layout/blog' with (
   $cards-only: true
 );
 @forward 'shared-end';
+
+// Keep the distant footer out of initial mobile layout and paint.
+@media screen and (max-width: 767px) {
+  .footer-section {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 1210px;
+  }
+}

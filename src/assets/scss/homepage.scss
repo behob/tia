@@ -1,4 +1,6 @@
-@forward 'components/theme';
+@forward 'components/theme' with (
+  $compact-spacing: true
+);
 @forward 'components/buttons';
 
 @forward 'layout/header';

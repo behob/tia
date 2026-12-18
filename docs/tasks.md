@@ -4,6 +4,12 @@ Updated 18 December 2026. Status vocabulary: `todo`, `in_progress`, `blocked`, `
 
 The December modernization and breadcrumb releases passed public checks. See [local verification](astro-modernization.md).
 
+## Document latency and archive follow-up
+
+- Production probes on 18 December returned 12 Cloudflare cache hits at the London edge. First connections took longer than repeat requests. Network RTT differed substantially between the two live Lighthouse batches. Keep HTML revalidation, security headers and challenge handling intact.
+- Local verification passed for the compact styles and responsive archive images. Five mobile tests per updated route scored 99–100 with zero CLS. Design median Speed Index improved, but Home median Speed Index was 52 ms slower. FCP was essentially unchanged. One Home run had 145 ms TBT.
+- After publication compare both pages from the same location, including observed connection timing and cache status. Live TTFB, FCP and score consistency remain open.
+
 ## Homepage and taxonomy performance
 
 - The d05a33c production audit recorded one 98 each on Home and the Design tag archive. The local follow-up defers lower mobile carousels and decorative imagery, preloads the selected archive header, and inlines compact archive styles. The full verification suite and built release configuration passed.

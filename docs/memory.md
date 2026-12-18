@@ -4,6 +4,8 @@ Last updated: 18 December 2026. Read [rules](rules.md), [PRD](prd.md) and releva
 
 Blog taxonomy archives share the compact Home Bootstrap subset. About and Spaces use a second generated subset. See [sector delivery](architecture.md#about-and-sector-delivery) for bundle selection and deferred animations.
 
+The December delivery comparison found Cloudflare cache hits on both Home and Design but substantial connection latency. Keep HTML revalidation and bot protection enabled. Check mobile archive crops and inline spacing coverage when changing cards or utilities. See [first paint](architecture.md#first-paint-on-home-and-blog-archives).
+
 ## Astro upgrade
 
 Astro 7.5.2 uses the Wrangler-compatible Cloudflare adapter 14.4.11. Use Node 24 and `npm ci`. The site uses stateless forms and disables Astro sessions. See [architecture](architecture.md) before changing adapter majors.

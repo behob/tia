@@ -52,6 +52,15 @@ export function buildHomeStyles() {
 function buildSubset(name, utilities) {
   const bootstrap = postcss.parse(readFileSync('public/assets/css/bootstrap.min.css', 'utf8'));
   bootstrap.walkRules((rule) => {
+    // These Bootstrap wrappers and validation states are absent from the compact templates.
+    if (
+      rule.selectors.every((selector) =>
+        /\.(form-floating|input-group|was-validated|is-invalid|is-valid)\b/.test(selector),
+      )
+    ) {
+      rule.remove();
+      return;
+    }
     // Keep grouped element selectors such as .h3,h3 in Reboot.
     if (rule.selectors.some((selector) => !selector.includes('.'))) return;
     const classes = [...rule.selector.matchAll(/\.([a-zA-Z][\w-]*)/g)];

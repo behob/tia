@@ -392,7 +392,15 @@ try {
     assert(images[0][0].endsWith(artwork === 'page-header-bg' ? '.webp' : '.avif'), route);
     if (artwork !== 'hero-img-3') assert.equal(images[0][1], 'link', route + ': use matching preload');
   }
+  const leadImage = reducedPage.locator('.post-card .post-thumb img').first();
+  await leadImage.evaluate((img) => img.decode());
+  assert(await leadImage.evaluate((img) => img.currentSrc.endsWith('.avif') && img.fetchPriority === 'low'));
+  assert.equal(await reducedPage.locator('.post-card img[loading="eager"]').count(), 1);
   await reducedPage.setViewportSize({ width: 1280, height: 720 });
+  await reducedPage.waitForFunction(() =>
+    document.querySelector('.post-card .post-thumb img').currentSrc.endsWith('.webp'),
+  );
+  await leadImage.evaluate((img) => img.decode());
   await reducedPage.goto(base, { waitUntil: 'networkidle' });
   assert.equal(await reducedPage.evaluate(() => Boolean(window.ScrollSmoother?.get?.())), false);
   assert.equal(await reducedPage.evaluate(() => Boolean(window.mainSlider?.autoplay?.running)), false);
@@ -566,6 +574,9 @@ try {
         if (!/^[a-z][a-z0-9-]+$/.test(token)) continue;
         const selector = new RegExp('\\.' + token + '(?![a-z0-9-])');
         if (selector.test(fullCss)) assert(selector.test(homeCss), file + ': missing Bootstrap class ' + token);
+        if (/^[mp][trbl]-[1-9]\d*$/.test(token)) {
+          assert(selector.test(head), file + ': missing spacing utility ' + token);
+        }
       }
     }
   }
