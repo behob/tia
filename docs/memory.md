@@ -2,7 +2,7 @@
 
 Last updated: 18 December 2026. Read [rules](rules.md), [PRD](prd.md) and relevant source before changes. This is a handoff, not a substitute for inspection.
 
-About and Spaces use a second generated Bootstrap subset. See [sector delivery](architecture.md#about-and-sector-delivery) for bundle selection and deferred animations.
+Blog taxonomy archives share the compact Home Bootstrap subset. About and Spaces use a second generated subset. See [sector delivery](architecture.md#about-and-sector-delivery) for bundle selection and deferred animations.
 
 ## Astro upgrade
 

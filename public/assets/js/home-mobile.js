@@ -2,8 +2,7 @@
 (() => {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  function carousel(selector, counts, autoplay = false) {
-    const element = document.querySelector(selector);
+  function carousel(element, counts, autoplay = false) {
     if (!element || element.swiper) return;
     const swiper = new Swiper(element, {
       slidesPerView: counts[0],
@@ -118,18 +117,37 @@
         spinner: 'plane',
       });
     if (typeof Swiper === 'undefined') return;
-    // Give the browser a paint opportunity between layout-heavy Swiper initializations.
-    const tasks = [
-      () => carousel('.project-carousel', [1, 2, 3]),
-      () => carousel('.testi-carousel', [1]),
-      () => carousel('.sponsor-carousel', [2, 4, 4, 6]),
-      () => carousel('.blog-carousel', [1, 2, 3], true),
-    ];
-    function next() {
-      tasks.shift()();
-      if (tasks.length) requestAnimationFrame(next);
+    // Observe the section itself so content-visibility can skip its descendants until needed.
+    const pending = new Map();
+    function prepare(section) {
+      const setup = pending.get(section);
+      if (!setup) return;
+      pending.delete(section);
+      observer.unobserve(section);
+      section.removeEventListener('focusin', onFocus);
+      setup();
     }
-    requestAnimationFrame(next);
+    function onFocus(event) {
+      prepare(event.currentTarget);
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) if (entry.isIntersecting) prepare(entry.target);
+      },
+      { rootMargin: '900px 0px' },
+    );
+    function onApproach(selector, counts, autoplay) {
+      const element = document.querySelector(selector);
+      const section = element?.closest('section');
+      if (!section) return;
+      pending.set(section, () => carousel(element, counts, autoplay));
+      section.addEventListener('focusin', onFocus);
+      observer.observe(section);
+    }
+    onApproach('.project-carousel', [1, 2, 3]);
+    onApproach('.testi-carousel', [1]);
+    onApproach('.sponsor-carousel', [2, 4, 4, 6]);
+    onApproach('.blog-carousel', [1, 2, 3], true);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
   else start();

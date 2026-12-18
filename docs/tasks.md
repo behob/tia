@@ -4,6 +4,11 @@ Updated 18 December 2026. Status vocabulary: `todo`, `in_progress`, `blocked`, `
 
 The December modernization and breadcrumb releases passed public checks. See [local verification](astro-modernization.md).
 
+## Homepage and taxonomy performance
+
+- The d05a33c production audit recorded one 98 each on Home and the Design tag archive. The local follow-up defers lower mobile carousels and decorative imagery, preloads the selected archive header, and inlines compact archive styles. The full verification suite and built release configuration passed.
+- After publication, repeat mobile audits for Home and the Design archive. Compare run ranges and medians with the deployed baseline, keeping Cloudflare bot protection enabled. Local measurements exclude production challenge scripts.
+
 ## About and Spaces performance
 
 - Completed locally on 18 December. All five phases passed `npm run verify` individually. The final built release audit passed. Local browser comparisons covered About and all eight sector layouts at 390, 767, 1024 and 1440px. See [delivery details](architecture.md#about-and-sector-delivery).

@@ -292,7 +292,25 @@ try {
   );
   const mobileBytes = mobileScripts.reduce((total, path) => total + statSync(join(root, path)).size, 0);
   assert(mobileBytes < 180000, 'Mobile home scripts exceed 180 KB');
-  await page.waitForFunction(() => document.querySelectorAll('.swiper-initialized').length === 5);
+  await page.waitForSelector('.antra-slider.swiper-initialized');
+  assert.equal(await page.locator('.swiper-initialized').count(), 1, 'Only the hero initializes at first paint');
+  const serviceArt = page.locator('.service-section .bg-shape img');
+  await serviceArt.evaluate((img) => img.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await serviceArt.evaluate((img) => img.decode());
+  assert(await serviceArt.evaluate((img) => img.currentSrc.endsWith('/service-bg-shape-1-mobile.webp')));
+  const projectArt = page.locator('.project-section .bg-shape img');
+  assert.equal(await projectArt.getAttribute('loading'), 'lazy');
+  assert(
+    await page.evaluate(
+      () => !performance.getEntriesByType('resource').some((r) => r.name.includes('project-shape-1.webp')),
+    ),
+  );
+  for (const region of await page.locator('[aria-roledescription="carousel"]').all()) {
+    await region.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await page.waitForFunction((el) => el.swiper?.initialized, await region.elementHandle());
+  }
+  await projectArt.evaluate((img) => img.decode());
+  assert.equal(await page.locator('.swiper-initialized').count(), 5);
   assert.equal(await page.locator('.odometer-digit').count(), 11);
   const carouselState = await page.locator('[aria-roledescription="carousel"]').evaluateAll((carousels) =>
     carousels.map((carousel) => {
@@ -359,6 +377,7 @@ try {
     ['/spaces/villas/', 'slider-img-3'],
     ['/spaces/renovation-makeovers/', 'hero-img-3'],
     ['/about/', 'page-header-bg'],
+    ['/blog/tag/design/', 'page-header-bg'],
   ]) {
     await reducedPage.goto(base + route);
     const images = await reducedPage.evaluate(
@@ -370,7 +389,7 @@ try {
       artwork,
     );
     assert.equal(images.length, 1, route + ': only download the selected hero');
-    assert(images[0][0].endsWith(route === '/about/' ? '.webp' : '.avif'), route);
+    assert(images[0][0].endsWith(artwork === 'page-header-bg' ? '.webp' : '.avif'), route);
     if (artwork !== 'hero-img-3') assert.equal(images[0][1], 'link', route + ': use matching preload');
   }
   await reducedPage.setViewportSize({ width: 1280, height: 720 });
@@ -421,7 +440,7 @@ try {
     const gallery = document.querySelector('.gallary-carousel').swiper;
     return gallery.realIndex === 1 && !gallery.animating;
   });
-  assert(await villaGallery.locator('.swiper-slide[inert]').count() > 0);
+  assert((await villaGallery.locator('.swiper-slide[inert]').count()) > 0);
   const villaQuestion = reducedPage.locator('.accordion-button').nth(1);
   const panel = reducedPage.locator('.accordion-collapse').nth(1);
   assert(await panel.isHidden());
@@ -527,7 +546,13 @@ try {
     }
   }
   const homeCss = readFileSync(join(root, bootstrapPath), 'utf8');
-  for (const file of ['index.html', 'privacy/index.html']) {
+  const archiveFiles = ['tag', 'category'].flatMap((kind) => {
+    const dir = join('blog', kind);
+    return readdirSync(join(root, dir), { recursive: true })
+      .filter((path) => path.endsWith('index.html'))
+      .map((file) => join(dir, file));
+  });
+  for (const file of ['index.html', 'privacy/index.html', ...archiveFiles]) {
     const html = readFileSync(join(root, file), 'utf8');
     assert.equal(html.match(/<style data-bootstrap>([\s\S]*?)<\/style>/)?.[1], homeCss, file);
     assert(!html.includes(bootstrapPath) && !html.includes('/assets/css/bootstrap.min.css'), file);

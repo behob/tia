@@ -1,0 +1,6 @@
+@forward 'main';
+@forward 'layout/sidebar-area';
+@forward 'layout/blog' with (
+  $cards-only: true
+);
+@forward 'shared-end';

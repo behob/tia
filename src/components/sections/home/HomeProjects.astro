@@ -6,11 +6,15 @@ interface Props {}
 ---
 
 <section class="project-section pt-130 tl-bg-color fade-wrapper">
-  <div
-    class="bg-shape"
-    data-background="/assets/img/shapes/project-shape-1.webp"
-    style="--bg-desktop:url('/assets/img/shapes/project-shape-1.webp');--bg-mobile:url('/assets/img/shapes/project-shape-1.webp')"
-  >
+  <div class="bg-shape">
+    <img
+      src="/assets/img/shapes/project-shape-1.webp"
+      alt=""
+      width="1232"
+      height="690"
+      loading="lazy"
+      decoding="async"
+    />
   </div>
   <div class="project-text"><span>Interior</span></div>
   <div class="container container-2">
@@ -85,3 +89,11 @@ interface Props {}
   </div>
 </section>
 <!-- ./ project-section -->
+
+<style>
+  .bg-shape img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+</style>

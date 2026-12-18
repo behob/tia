@@ -1,6 +1,7 @@
 ---
 import type { GetStaticPaths } from 'astro';
 import Layout from '../../../../layouts/Layout.astro';
+import { desktop, mobileHeader } from '../../../../lib/pageHeader';
 import PageHeader from '../../../../components/ui/PageHeader.astro';
 import BlogPostCard from '../../../../components/cards/BlogPostCard.astro';
 import { getBlogPosts, taxonomySlug } from '../../../../data/blog';
@@ -21,12 +22,15 @@ export const getStaticPaths = (async ({ paginate }) => {
   });
 }) satisfies GetStaticPaths;
 const { page, label } = Astro.props;
+const mobile = await mobileHeader();
 ---
 
 <Layout
   title={`${label} ${Astro.params.taxonomy === 'tag' ? 'Tag' : 'Category'}${page.currentPage > 1 ? ` - Page ${page.currentPage}` : ''} - TIA Interior Blog`}
   description={`Explore ${label.toLowerCase()} ideas in the TIA Interior blog ${Astro.params.taxonomy} archive, page ${page.currentPage}.`}
 >
+  <link slot="hero-preload" rel="preload" as="image" href={mobile.src} media="(max-width: 767px)" fetchpriority="high" />
+  <link slot="hero-preload" rel="preload" as="image" href={desktop} media="(width > 767px)" fetchpriority="high" />
   <PageHeader title={label} currentPage={label} parentLabel="Blog" parentHref="/blog-grid/" />
   <section class="pt-130 pb-130">
     <div class="container container-2">
