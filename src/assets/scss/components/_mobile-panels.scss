@@ -1,0 +1,32 @@
+@mixin defer-closed {
+  // A near-zero duration can still transition inherited visibility for one frame.
+  @media (prefers-reduced-motion: reduce) {
+    #popup-search-box * {
+      transition-property: none;
+    }
+  }
+
+  @supports (transition-behavior: allow-discrete) {
+    // Opening must expose the focus target synchronously. Only defer hiding on exit.
+    .mobile-side-menu:not(.is-open) {
+      transition:
+        transform 0.5s ease,
+        content-visibility 0.5s allow-discrete;
+    }
+
+    #popup-search-box.toggled {
+      transition-property: top, opacity;
+    }
+
+    .open-sidebar .sidebar-area {
+      transition-property: transform;
+    }
+
+    .mobile-side-menu:not(.is-open),
+    body:not(.open-sidebar) .sidebar-area,
+    #popup-search-box:not(.toggled) {
+      transition-behavior: allow-discrete;
+      content-visibility: hidden;
+    }
+  }
+}

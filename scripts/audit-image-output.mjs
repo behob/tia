@@ -27,6 +27,14 @@ assert(
   statSync(join(root, mobileBg)).size < statSync(join(root, desktopBg)).size,
   'Page header crop must reduce bytes',
 );
+const archive = readFileSync(join(root, 'blog/tag/design/index.html'), 'utf8');
+const phoneBg = archive.match(/--bg-phone:url\((\/_astro\/page-header-bg[^)]+)\)/)?.[1];
+assert(phoneBg, 'Missing phone archive header');
+const crop = await sharp(join(root, phoneBg)).metadata();
+assert.equal(crop.width, 544);
+assert.equal(crop.height, phone.height, 'Preserve header scale and vertical framing');
+assert(statSync(join(root, phoneBg)).size < statSync(join(root, mobileBg)).size, 'Phone crop must save bytes');
+
 const variants = new Map();
 for (const file of readdirSync(root, { recursive: true }).filter((file) => file.endsWith('.html'))) {
   const html = readFileSync(join(root, file), 'utf8');

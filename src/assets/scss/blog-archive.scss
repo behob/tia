@@ -1,3 +1,4 @@
+@use 'components/mobile-panels';
 @forward 'components/theme' with (
   $compact-spacing: true
 );
@@ -8,8 +9,17 @@
 );
 @forward 'shared-end';
 
+// Keep the same centered cover crop while downloading less of the wide header.
+@media (max-width: 480px) {
+  .page-header .bg-img {
+    background-image: var(--bg-phone, var(--bg-mobile));
+  }
+}
+
 // Keep the distant footer out of initial mobile layout and paint.
 @media screen and (max-width: 767px) {
+  @include mobile-panels.defer-closed;
+
   .footer-section {
     content-visibility: auto;
     contain-intrinsic-block-size: auto 1210px;

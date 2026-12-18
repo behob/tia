@@ -24,7 +24,8 @@ export const getStaticPaths = (async ({ paginate }) => {
   });
 }) satisfies GetStaticPaths;
 const { page, label } = Astro.props;
-const mobile = await mobileHeader();
+const [phoneHeader, mobile] = await Promise.all([mobileHeader(544), mobileHeader()]);
+const phoneMedia = '(max-width: 480px)';
 // Use the exact same phone crop and candidate selection for preload and rendering.
 const cards = await Promise.all(
   page.data.map(async (post, index) => {
@@ -42,7 +43,7 @@ const cards = await Promise.all(
       post,
       archiveImage: {
         first: index === 0,
-        media: '(max-width: 480px)',
+        media: phoneMedia,
         sizes: 'calc(100vw - 24px)',
         srcset: phone.srcSet.attribute,
       },
@@ -56,12 +57,13 @@ const first = cards[0]?.archiveImage;
   title={`${label} ${Astro.params.taxonomy === 'tag' ? 'Tag' : 'Category'}${page.currentPage > 1 ? ` - Page ${page.currentPage}` : ''} - TIA Interior Blog`}
   description={`Explore ${label.toLowerCase()} ideas in the TIA Interior blog ${Astro.params.taxonomy} archive, page ${page.currentPage}.`}
 >
+  <link slot="hero-preload" rel="preload" as="image" href={phoneHeader.src} media={phoneMedia} fetchpriority="high" />
   <link
     slot="hero-preload"
     rel="preload"
     as="image"
     href={mobile.src}
-    media="(max-width: 767px)"
+    media="(480px < width <= 767px)"
     fetchpriority="high"
   />
   <link slot="hero-preload" rel="preload" as="image" href={desktop} media="(width > 767px)" fetchpriority="high" />
@@ -79,7 +81,13 @@ const first = cards[0]?.archiveImage;
       />
     )
   }
-  <PageHeader title={label} currentPage={label} parentLabel="Blog" parentHref="/blog-grid/" />
+  <PageHeader
+    phoneBackground={phoneHeader.src}
+    title={label}
+    currentPage={label}
+    parentLabel="Blog"
+    parentHref="/blog-grid/"
+  />
   <section class="pt-130 pb-130">
     <div class="container container-2">
       <div class="row gy-5">

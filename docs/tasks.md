@@ -4,6 +4,11 @@ Updated 18 December 2026. Status vocabulary: `todo`, `in_progress`, `blocked`, `
 
 The December modernization and breadcrumb releases passed public checks. See [local verification](astro-modernization.md).
 
+## Design archive LCP follow-up
+
+- On 7060037 the live Design median simulated LCP rose 51 ms, while observed LCP improved. The header background was the LCP element in both batches. Routing differed between batches.
+- On the same delayed local fixture described below, five runs per build gave median LCP 1,699 → 1,622 ms, Speed Index 1,253 → 1,227 ms, FCP 1,014 → 1,010 ms and TBT 3 → 0 ms. All updated scores were 100 with zero CLS. The phone header is 12,408 bytes instead of 21,324. Two updated runs reached 38 and 45 ms TBT. Full verification and the built release audit passed, including archive focus and image checks. The shared styles correct mobile menu and search focus on Home too. Confirm results on production after deployment.
+
 ## Mobile blocking time and archive rendering
 
 - The Amsterdam production batch had one 98 on each page. Mobile Home now defers lightbox loading and skips closed panel layout. Archive pages preload the first phone thumbnail at low priority.

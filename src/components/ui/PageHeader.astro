@@ -7,6 +7,7 @@ interface Props {
   currentPage: string;
   parentLabel?: string;
   parentHref?: string;
+  phoneBackground?: string;
 }
 
 const { headingTag: Heading = 'h1', title, currentPage, parentLabel = 'Home', parentHref = '/' } = Astro.props;
@@ -17,7 +18,11 @@ const { headingTag: Heading = 'h1', title, currentPage, parentLabel = 'Home', pa
     class="bg-img"
     data-background={desktop}
     data-background-mobile={mobile.src}
-    style={{ '--bg-desktop': 'url(' + desktop + ')', '--bg-mobile': 'url(' + mobile.src + ')' }}
+    style={{
+      '--bg-desktop': 'url(' + desktop + ')',
+      '--bg-mobile': 'url(' + mobile.src + ')',
+      '--bg-phone': Astro.props.phoneBackground ? 'url(' + Astro.props.phoneBackground + ')' : undefined,
+    }}
   >
   </div>
   <div class="overlay"></div>

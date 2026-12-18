@@ -411,6 +411,15 @@ try {
     'The first archive card reuses one responsive preload',
   );
   assert.equal(await reducedPage.locator('.post-card img[loading="eager"]').count(), 1);
+  for (const name of ['Open navigation menu', 'Open search dialog']) {
+    const trigger = reducedPage.getByRole('button', { name });
+    await trigger.click();
+    const panel = reducedPage.getByRole('dialog');
+    await panel.waitFor({ state: 'visible' });
+    assert(await panel.evaluate((el) => el.contains(document.activeElement)), name + ': focus enters panel');
+    await reducedPage.keyboard.press('Escape');
+    assert(await trigger.evaluate((el) => el === document.activeElement), name + ': restore focus on Escape');
+  }
   await reducedPage.setViewportSize({ width: 1280, height: 720 });
   await reducedPage.waitForFunction(() =>
     document.querySelector('.post-card .post-thumb img').currentSrc.endsWith('.webp'),
@@ -419,6 +428,21 @@ try {
   await reducedPage.goto(base, { waitUntil: 'networkidle' });
   assert.equal(await reducedPage.evaluate(() => Boolean(window.ScrollSmoother?.get?.())), false);
   assert.equal(await reducedPage.evaluate(() => Boolean(window.mainSlider?.autoplay?.running)), false);
+  // Check each boundary with a fresh document so earlier resizes cannot mask duplicate downloads.
+  for (const width of [480, 481, 767, 768]) {
+    await reducedPage.setViewportSize({ width, height: 844 });
+    await reducedPage.goto(base + '/blog/tag/design/');
+    const header = await reducedPage.locator('.page-header .bg-img').evaluate((el) => {
+      const name = innerWidth <= 480 ? '--bg-phone' : innerWidth <= 767 ? '--bg-mobile' : '--bg-desktop';
+      const expected = el.style.getPropertyValue(name).match(/url\(["']?([^"')]+)/)[1];
+      const requests = performance.getEntriesByType('resource').filter((r) => r.name.includes('/page-header-bg.'));
+      return {
+        matched: getComputedStyle(el).backgroundImage.includes(expected),
+        requests: requests.map((r) => [new URL(r.name).pathname === expected, r.initiatorType]),
+      };
+    });
+    assert.deepEqual(header, { matched: true, requests: [[true, 'link']] }, 'Archive header at ' + width);
+  }
   for (const width of [767, 768, 1440]) {
     await reducedPage.setViewportSize({ width, height: 900 });
     await reducedPage.goto(base + '/privacy/');
