@@ -4,6 +4,12 @@ Updated 18 December 2026. Status vocabulary: `todo`, `in_progress`, `blocked`, `
 
 The December modernization and breadcrumb releases passed public checks. See [local verification](astro-modernization.md).
 
+## Mobile blocking time and archive rendering
+
+- The Amsterdam production batch had one 98 on each page. Mobile Home now defers lightbox loading and skips closed panel layout. Archive pages preload the first phone thumbnail at low priority.
+- Local verification and built release checks passed. Mobile Lighthouse used a 240 ms response delay and a further 240 ms after the first 14,500 compressed HTML bytes. Across three original and five updated runs per URL, median Home TBT fell from 50 to 25 ms and Design Speed Index from 1,356 to 1,270 ms. All ten updated scores were 100 with zero CLS. Design simulated LCP increased from 1,622 to 1,699 ms.
+- After publication, check both pages again with live challenge scripts and record the Cloudflare edge, LCP and score range. Local tests exclude production network and bot protection overhead.
+
 ## Document latency and archive follow-up
 
 - Production probes on 18 December returned 12 Cloudflare cache hits at the London edge. First connections took longer than repeat requests. Network RTT differed substantially between the two live Lighthouse batches. Keep HTML revalidation, security headers and challenge handling intact.

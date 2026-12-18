@@ -71,6 +71,7 @@
             const duplicate = child.cloneNode(true);
             duplicate.setAttribute('aria-hidden', 'true');
             const link = duplicate.querySelector('a');
+            link.classList.remove('venobox');
             link.tabIndex = -1;
             link.addEventListener('click', (event) => {
               event.preventDefault();
@@ -103,19 +104,67 @@
     addEventListener('resize', update);
   }
 
+  // Only the video and gallery use VenoBox. Keep native links if it cannot load.
+  function prepareLightbox() {
+    const selector = '.video-popup, .img-popup, .venobox';
+    const links = document.querySelectorAll(selector);
+    if (!links.length) return;
+    let pending;
+    let loading = false;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) load();
+      },
+      { rootMargin: '1200px 0px' },
+    );
+
+    function activate(event) {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      pending = event.currentTarget;
+      load();
+    }
+
+    function load() {
+      if (loading) return;
+      loading = true;
+      observer.disconnect();
+      const script = document.createElement('script');
+      script.src = '/assets/js/vendor/venobox.min.js';
+      script.onload = script.onerror = () => {
+        for (const link of links) {
+          link.removeEventListener('click', activate);
+          link.removeEventListener('focus', load);
+        }
+        if (typeof VenoBox !== 'undefined') {
+          new VenoBox({
+            selector,
+            bgcolor: 'transparent',
+            numeration: true,
+            infinigall: true,
+            spinner: 'plane',
+          });
+        }
+        pending?.click();
+      };
+      document.head.append(script);
+    }
+
+    for (const link of links) {
+      // Off-canvas sidebar links should only load the library on focus or activation.
+      const section = link.closest('section');
+      if (section) observer.observe(section);
+      link.addEventListener('focus', load);
+      link.addEventListener('click', activate);
+    }
+  }
+
   function start() {
     if (/firefox/i.test(navigator.userAgent)) document.body.classList.add('firefox');
     previews('feature');
     previews('team');
     if (!reduced) gallery();
-    if (typeof VenoBox !== 'undefined')
-      new VenoBox({
-        selector: '.video-popup, .img-popup, .venobox',
-        bgcolor: 'transparent',
-        numeration: true,
-        infinigall: true,
-        spinner: 'plane',
-      });
+    prepareLightbox();
     if (typeof Swiper === 'undefined') return;
     // Observe the section itself so content-visibility can skip its descendants until needed.
     const pending = new Map();

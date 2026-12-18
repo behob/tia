@@ -3,12 +3,7 @@ interface Props {
   sources: string[];
 }
 const desktop = Astro.props.sources;
-const mobile = [
-  '/assets/js/vendor/swiper.min.js',
-  '/assets/js/slider.js',
-  '/assets/js/vendor/venobox.min.js',
-  '/assets/js/home-mobile.js',
-];
+const mobile = ['/assets/js/vendor/swiper.min.js', '/assets/js/slider.js', '/assets/js/home-mobile.js'];
 ---
 
 <script is:inline define:vars={{ desktop, mobile }}>

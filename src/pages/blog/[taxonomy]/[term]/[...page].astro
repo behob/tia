@@ -1,5 +1,7 @@
 ---
 import type { GetStaticPaths } from 'astro';
+import { getImage } from 'astro:assets';
+import { imageSource } from '../../../../lib/imageSource';
 import Layout from '../../../../layouts/Layout.astro';
 import { desktop, mobileHeader } from '../../../../lib/pageHeader';
 import PageHeader from '../../../../components/ui/PageHeader.astro';
@@ -23,22 +25,68 @@ export const getStaticPaths = (async ({ paginate }) => {
 }) satisfies GetStaticPaths;
 const { page, label } = Astro.props;
 const mobile = await mobileHeader();
+// Use the exact same phone crop and candidate selection for preload and rendering.
+const cards = await Promise.all(
+  page.data.map(async (post, index) => {
+    const phone = await getImage({
+      src: imageSource(post.image),
+      widths: [450, 640, 810],
+      width: 810,
+      height: 576,
+      format: 'avif',
+      quality: 60,
+      fit: 'cover',
+      position: 'center',
+    });
+    return {
+      post,
+      archiveImage: {
+        first: index === 0,
+        media: '(max-width: 480px)',
+        sizes: 'calc(100vw - 24px)',
+        srcset: phone.srcSet.attribute,
+      },
+    };
+  }),
+);
+const first = cards[0]?.archiveImage;
 ---
 
 <Layout
   title={`${label} ${Astro.params.taxonomy === 'tag' ? 'Tag' : 'Category'}${page.currentPage > 1 ? ` - Page ${page.currentPage}` : ''} - TIA Interior Blog`}
   description={`Explore ${label.toLowerCase()} ideas in the TIA Interior blog ${Astro.params.taxonomy} archive, page ${page.currentPage}.`}
 >
-  <link slot="hero-preload" rel="preload" as="image" href={mobile.src} media="(max-width: 767px)" fetchpriority="high" />
+  <link
+    slot="hero-preload"
+    rel="preload"
+    as="image"
+    href={mobile.src}
+    media="(max-width: 767px)"
+    fetchpriority="high"
+  />
   <link slot="hero-preload" rel="preload" as="image" href={desktop} media="(width > 767px)" fetchpriority="high" />
+  {
+    first && (
+      <link
+        slot="hero-preload"
+        rel="preload"
+        as="image"
+        fetchpriority="low"
+        type="image/avif"
+        media={first.media}
+        imagesrcset={first.srcset}
+        imagesizes={first.sizes}
+      />
+    )
+  }
   <PageHeader title={label} currentPage={label} parentLabel="Blog" parentHref="/blog-grid/" />
   <section class="pt-130 pb-130">
     <div class="container container-2">
       <div class="row gy-5">
         {
-          page.data.map((post, index) => (
+          cards.map(({ post, archiveImage }) => (
             <div class="col-lg-4 col-md-6">
-              <BlogPostCard {...post} archivePosition={index} />
+              <BlogPostCard {...post} archiveImage={archiveImage} />
             </div>
           ))
         }

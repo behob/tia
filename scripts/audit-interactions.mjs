@@ -287,6 +287,7 @@ try {
       .filter((path) => path.startsWith('/assets/js/')),
   );
   assert(mobileScripts.includes('/assets/js/home-mobile.js'));
+  assert(!mobileScripts.includes('/assets/js/vendor/venobox.min.js'), 'Load the lightbox near its first use');
   assert(
     !mobileScripts.some((path) => /jquery|gsap|split-type|scroll-trigger|waypoints|odometer|main\.min/.test(path)),
   );
@@ -364,6 +365,13 @@ try {
   await page.waitForSelector('.gallery-scroll-wrap [aria-hidden="true"]');
   await gallery.click();
   await page.locator('.vbox-container').waitFor();
+  assert.equal(
+    await page.evaluate(
+      () => performance.getEntriesByType('resource').filter((r) => r.name.endsWith('/venobox.min.js')).length,
+    ),
+    1,
+    'Video and gallery share a single lightbox download',
+  );
   await page.keyboard.press('Escape');
   await page.locator('.vbox-container').waitFor({ state: 'hidden' });
   const reduced = await browser.newContext({ reducedMotion: 'reduce' });
@@ -394,7 +402,14 @@ try {
   }
   const leadImage = reducedPage.locator('.post-card .post-thumb img').first();
   await leadImage.evaluate((img) => img.decode());
-  assert(await leadImage.evaluate((img) => img.currentSrc.endsWith('.avif') && img.fetchPriority === 'low'));
+  assert(await leadImage.evaluate((img) => img.currentSrc.endsWith('.avif')));
+  assert.deepEqual(
+    await leadImage.evaluate((img) =>
+      performance.getEntriesByName(img.currentSrc, 'resource').map((r) => r.initiatorType),
+    ),
+    ['link'],
+    'The first archive card reuses one responsive preload',
+  );
   assert.equal(await reducedPage.locator('.post-card img[loading="eager"]').count(), 1);
   await reducedPage.setViewportSize({ width: 1280, height: 720 });
   await reducedPage.waitForFunction(() =>

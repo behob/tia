@@ -28,6 +28,26 @@
 // Reserve approximate mobile content heights until the browser measures each section.
 // Leave counters and projects in normal flow to preserve margins and overlapping artwork.
 @media screen and (max-width: 767px) {
+  // Skip layout of the fixed panels while closed. Keep their contents during exit transitions.
+  @supports (transition-behavior: allow-discrete) {
+    .mobile-side-menu {
+      transition:
+        transform 0.5s ease,
+        content-visibility 0.5s allow-discrete;
+    }
+
+    .sidebar-area,
+    #popup-search-box {
+      transition-behavior: allow-discrete;
+    }
+
+    .mobile-side-menu:not(.is-open),
+    body:not(.open-sidebar) .sidebar-area,
+    #popup-search-box:not(.toggled) {
+      content-visibility: hidden;
+    }
+  }
+
   $heights: (
     about: 1050px,
     feature: 1250px,

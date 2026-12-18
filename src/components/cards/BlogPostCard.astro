@@ -1,11 +1,9 @@
 ---
-import { getImage } from 'astro:assets';
-import { imageSource } from '../../lib/imageSource';
 import OptimizedImage from '../ui/OptimizedImage.astro';
 
 interface Props {
   image: string;
-  archivePosition?: number;
+  archiveImage?: { first: boolean; media: string; sizes: string; srcset: string };
   alt?: string;
   title: string;
   excerpt: string;
@@ -18,7 +16,7 @@ interface Props {
 
 const {
   image,
-  archivePosition,
+  archiveImage,
   alt,
   title,
   excerpt,
@@ -30,20 +28,6 @@ const {
 } = Astro.props;
 
 const resolvedHref = href;
-// Preserve the original 450:320 centered crop across the phone candidates.
-const phone =
-  archivePosition === undefined
-    ? null
-    : await getImage({
-        src: imageSource(image),
-        widths: [450, 640, 810],
-        width: 810,
-        height: 576,
-        format: 'avif',
-        quality: 60,
-        fit: 'cover',
-        position: 'center',
-      });
 ---
 
 <div class={`post-card ${variant === 'inner' ? 'post-card-2 inner-post' : ''}`}>
@@ -66,17 +50,17 @@ const phone =
       <div class="post-thumb">
         <a href={resolvedHref} aria-label={title} class="post-image-link">
           <picture>
-            {phone && (
+            {archiveImage && (
               <source
                 type="image/avif"
-                media="(max-width: 480px)"
-                srcset={phone.srcSet.attribute}
-                sizes="calc(100vw - 24px)"
+                media={archiveImage.media}
+                srcset={archiveImage.srcset}
+                sizes={archiveImage.sizes}
               />
             )}
             <OptimizedImage
-              loading={archivePosition === 0 ? 'eager' : 'lazy'}
-              fetchpriority={archivePosition === 0 ? 'low' : undefined}
+              loading={archiveImage?.first ? 'eager' : 'lazy'}
+              fetchpriority={archiveImage && !archiveImage.first ? 'low' : undefined}
               sizes="(max-width: 767px) calc(100vw - 32px), (max-width: 991px) 50vw, (max-width: 1440px) 33vw, 460px"
               src={image}
               alt={title}
