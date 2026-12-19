@@ -3,7 +3,16 @@ import OptimizedImage from '../components/ui/OptimizedImage.astro';
 import Layout from '../layouts/Layout.astro';
 import PageHeader from '../components/ui/PageHeader.astro';
 
-import { priceLabel, specs, type Product } from '../lib/shop/catalogue';
+import {
+  priceLabel,
+  productRef,
+  productUrl,
+  enquiryHref,
+  whatsappHref,
+  specs,
+  type Product,
+} from '../lib/shop/catalogue';
+import { site } from '../data/site';
 import type { CollectionEntry } from 'astro:content';
 import { products } from '../data/products';
 import ProductCard from '../components/cards/ProductCard.astro';
@@ -23,6 +32,7 @@ const schema = live
       '@context': 'https://schema.org',
       '@type': 'Product',
       name: live.name,
+      brand: { '@type': 'Brand', name: site.name },
       description: live.description,
       sku: 'TIA-' + id,
       category: live.category,
@@ -30,7 +40,9 @@ const schema = live
       url: new URL(Astro.url.pathname, Astro.site).href,
     }
   : undefined;
-const enquiry = '/contact/?topic=' + encodeURIComponent(product.name) + '#enquiry';
+const enquiryProduct = { id, name: product.name, price: live?.price ?? null, estimate: live?.estimate };
+const enquiry = enquiryHref(enquiryProduct);
+const whatsapp = whatsappHref(site.phoneRaw, enquiryProduct, new URL(productUrl(id), Astro.site).href);
 const tabs = [
   { id: 'description', label: 'Description', text: product.description },
   {
@@ -121,6 +133,9 @@ const relatedProducts = products.filter((other) => other.id !== id).slice(0, 4);
                 <div class="product-btn">
                   <form id="item-enquiry" action="/contact/#enquiry">
                     <input type="hidden" name="topic" value={product.name} />
+                    <input type="hidden" name="ref" value={productRef(id)} />
+                    <input type="hidden" name="price" value={priceLabel(live?.price ?? null, live?.estimate)} />
+                    <input type="hidden" name="url" value={productUrl(id)} />
                     <input type="number" name="quantity" min="1" max="100" step="1" value="1" aria-label="Quantity" />
                   </form>
                   <div class="cart-btn-wrap-2">
@@ -129,6 +144,15 @@ const relatedProducts = products.filter((other) => other.id !== id).slice(0, 4);
                     >
                   </div>
                 </div>
+                <p class="whatsapp-row">
+                  <a
+                    class="whatsapp-cta"
+                    href={whatsapp}
+                    data-phone={site.phoneRaw}
+                    target="_blank"
+                    rel="noopener noreferrer">Enquire on WhatsApp</a
+                  >
+                </p>
                 <ul class="product-meta">
                   <li><a href={enquiry}>Ask about availability</a></li>
                   <li><a href="/shop/">Browse the collection</a></li>
@@ -198,7 +222,68 @@ const relatedProducts = products.filter((other) => other.id !== id).slice(0, 4);
     </div>
   </section>
 
+  <div class="sticky-enquire-bar" aria-label="Enquire about this design">
+    <a class="sticky-enquire" href={enquiry}>Enquire</a>
+    <a class="whatsapp-cta" href={whatsapp} data-phone={site.phoneRaw} target="_blank" rel="noopener noreferrer"
+      >WhatsApp</a
+    >
+  </div>
+  <div class="sticky-enquire-spacer" aria-hidden="true"></div>
   <style>
+    .whatsapp-row {
+      margin: 0 0 20px;
+    }
+    .whatsapp-cta {
+      display: inline-block;
+      padding: 12px 26px;
+      border: 2px solid #1f6b4a;
+      border-radius: 100px;
+      color: #1f6b4a;
+      font-weight: 500;
+      text-align: center;
+    }
+    .whatsapp-cta:hover,
+    .whatsapp-cta:focus-visible {
+      background: #1f6b4a;
+      color: #fff;
+    }
+    .sticky-enquire-bar,
+    .sticky-enquire-spacer {
+      display: none;
+    }
+    @media (max-width: 767px) {
+      .sticky-enquire-bar {
+        display: flex;
+        gap: 10px;
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 90;
+        padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+        background: #fff;
+        border-top: 1px solid #e5ded4;
+        box-shadow: 0 -4px 18px rgb(0 0 0 / 8%);
+      }
+      .sticky-enquire-bar a {
+        flex: 1;
+        padding: 12px 10px;
+        border-radius: 100px;
+        text-align: center;
+        font-weight: 500;
+      }
+      .sticky-enquire {
+        background: #362f29;
+        color: #fff;
+      }
+      .sticky-enquire-bar .whatsapp-cta {
+        padding: 12px 10px;
+      }
+      .sticky-enquire-spacer {
+        display: block;
+        height: 76px;
+      }
+    }
     .item-header :global(.page-header .page-header-content .title) {
       font: 400 clamp(36px, 9vw, 80px)/1.1 var(--tl-ff-heading);
     }

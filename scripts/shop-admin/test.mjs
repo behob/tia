@@ -75,6 +75,8 @@ try {
   const api = base + '/admin/api';
   const read = async () => (await fetch(api, { headers })).json();
   const publicShop = async () => (await fetch(base + '/api/shop/catalogue')).json();
+  const conditional = (path, etag, method = 'GET') =>
+    fetch(base + path, { method, headers: { 'if-none-match': etag } });
   for (const path of ['/admin/', '/admin/api']) assert.equal((await fetch(base + path)).status, 403);
   assert.equal((await fetch(api, { headers: { 'Cf-Access-Jwt-Assertion': 'invalid' } })).status, 403);
   const post = (body, origin = base) =>
@@ -140,11 +142,47 @@ try {
     );
   }
   assert.equal((await fetch(base + '/designs/00000000000000.webp')).status, 404);
-  const sitemap = await (await fetch(base + '/shop-sitemap.xml')).text();
-  assert.equal(sitemap.split('<loc>').length - 1, imported.length + 1);
+  const sitemapResponse = await fetch(base + '/shop-sitemap.xml');
+  const sitemap = await sitemapResponse.text();
+  // Every published product (designs + nine originals) plus /shop/ and the directory.
+  assert.equal(sitemap.split('<loc>').length - 1, total + 2);
+  for (const path of ['/shop/', '/shop/directory/', '/shop/1/', '/shop-details/', '/shop/p/' + imported[0].id + '/'])
+    assert(sitemap.includes('https://tiadecors.com' + path), path);
   const directory = await fetch(base + '/shop/directory/');
   assert.equal(directory.status, 200);
   assert((await directory.text()).includes(imported[0].id));
+  // Revalidation caching: weak ETags per variant, 304 on match, 200 otherwise.
+  const detailPath = '/shop/p/' + imported[0].id + '/';
+  const cacheChecks = [
+    ['/api/shop/catalogue', await fetch(base + '/api/shop/catalogue')],
+    ['/api/shop/catalogue?cards=1', await fetch(base + '/api/shop/catalogue?cards=1')],
+    ['/api/shop/catalogue?item=' + sample.id, await fetch(base + '/api/shop/catalogue?item=' + sample.id)],
+    ['/shop/directory/', directory],
+    ['/shop-sitemap.xml', sitemapResponse],
+    [detailPath, await fetch(base + detailPath)],
+  ];
+  const etags = new Set();
+  for (const [path, response] of cacheChecks) {
+    assert.equal(response.status, 200, path);
+    assert.equal(response.headers.get('cache-control'), 'public, max-age=0, must-revalidate', path);
+    const etag = response.headers.get('etag');
+    assert.match(etag, /^W\/"shop-.+-r\d+-v\d+"$/, path);
+    etags.add(etag);
+    const hit = await conditional(path, etag);
+    assert.equal(hit.status, 304, path);
+    assert.equal(await hit.text(), '', path);
+    assert.equal(hit.headers.get('etag'), etag, path);
+    assert.equal((await conditional(path, '"unrelated", ' + etag)).status, 304, path);
+    assert.equal((await conditional(path, etag.replace('W/', ''))).status, 304, path);
+    assert.equal((await conditional(path, '*')).status, 304, path);
+    assert.equal((await conditional(path, 'W/"shop-stale-r0-v1"')).status, 200, path);
+    assert.equal((await conditional(path, 'not-an-etag')).status, 200, path);
+  }
+  assert.equal(etags.size, cacheChecks.length);
+  const sitemapEtag = sitemapResponse.headers.get('etag');
+  const head = await conditional('/api/shop/catalogue', cacheChecks[0][1].headers.get('etag'), 'HEAD');
+  assert.equal(head.status, 304);
+  assert.equal((await fetch(base + '/api/shop/catalogue', { method: 'HEAD' })).status, 200);
   browser = await chromium.launch();
   const page = await browser.newPage({ extraHTTPHeaders: headers, viewport: { width: 1440, height: 1070 } });
   page.setDefaultTimeout(8000);
@@ -230,6 +268,12 @@ try {
   assert.equal((await fetch(base + '/api/shop/catalogue?item=' + draft.id)).status, 404);
   const url = base + '/shop/p/' + draft.id + '/';
   assert.equal((await fetch(url)).status, 404);
+  for (const path of ['/shop/p/' + draft.id + '/', '/api/shop/catalogue?item=' + draft.id]) {
+    const draftCheck = await conditional(path, '*');
+    assert.equal(draftCheck.status, 404, path);
+    assert.equal(draftCheck.headers.get('etag'), null, path);
+    assert.equal(draftCheck.headers.get('cache-control'), 'no-store', path);
+  }
   await page.reload();
   await page.click('[aria-label="Edit Studio pendant"]');
   await page.selectOption('#product [name=status]', 'published');
@@ -283,12 +327,24 @@ try {
   await visitor.goto(base + '/shop/');
   await visitor.locator('#product-pages:visible').waitFor();
   await visitor.setViewportSize({ width: 1440, height: 1000 });
-  await visitor.getByRole('searchbox', { name: 'Search products' }).fill('Studio pendant');
+  const searchBox = visitor.getByRole('searchbox', { name: 'Search products' });
+  await searchBox.fill('TIA-01001');
+  assert.equal(await visitor.locator('[data-category]:visible').count(), 1);
+  assert((await visitor.locator('[data-category]:visible .title a').innerText()).includes('01001'));
+  await searchBox.fill('vanity pebble');
+  assert((await visitor.locator('[data-category]:visible').count()) >= 1);
+  await searchBox.fill('Studio pendant');
   assert.equal(await visitor.locator('[data-category]:visible').count(), 1);
   await visitor.locator('[data-category]:visible .title a').click();
   await visitor.waitForURL(url);
   await visitor.waitForSelector('#item-enquiry');
   assert.equal(await visitor.locator('#item-enquiry [name=topic]').inputValue(), draft.name);
+  assert.equal(await visitor.locator('#item-enquiry [name=ref]').inputValue(), 'TIA-' + draft.id);
+  assert.equal(await visitor.locator('#item-enquiry [name=price]').inputValue(), 'AED 700.25');
+  assert.equal(await visitor.locator('#item-enquiry [name=url]').inputValue(), '/shop/p/' + draft.id + '/');
+  const whatsappHref = await visitor.locator('.whatsapp-cta').first().getAttribute('href');
+  assert(whatsappHref.startsWith('https://wa.me/971568058711?text='));
+  assert(decodeURIComponent(whatsappHref).includes('TIA-' + draft.id));
   assert.equal(await visitor.locator('#shop-gallery img').count(), 1);
   assert(
     await visitor
@@ -438,6 +494,38 @@ try {
   assert.equal((await read()).products.find((p) => p.id === updated.id).name, updated.name);
   await cancelDraft.click();
   assert.equal(await nameField.inputValue(), draft.name);
+  // A digit-leading slug must reach the sitemap, and unpublishing must
+  // invalidate validators immediately (404, never 304).
+  const digit = {
+    ...galleryDraft,
+    id: '',
+    name: '3D cache test',
+    category: 'Seating',
+    status: 'published',
+    images: [initial.media[0]],
+  };
+  const digitCreated = await post({ revision: (await read()).revision, change: { action: 'product', product: digit } });
+  assert.equal(digitCreated.status, 200);
+  const digitProduct = (await read()).products.find((p) => p.name === '3D cache test');
+  assert(digitProduct.id.startsWith('3d-'));
+  const digitSitemap = await fetch(base + '/shop-sitemap.xml');
+  assert((await digitSitemap.text()).includes('/shop/p/' + digitProduct.id + '/'));
+  assert.notEqual(digitSitemap.headers.get('etag'), sitemapEtag);
+  const digitDetail = await fetch(base + '/shop/p/' + digitProduct.id + '/');
+  assert.equal(digitDetail.status, 200);
+  const digitEtag = digitDetail.headers.get('etag');
+  assert.equal((await conditional('/shop/p/' + digitProduct.id + '/', digitEtag)).status, 304);
+  assert.equal(
+    (
+      await post({
+        revision: (await read()).revision,
+        change: { action: 'product', product: { ...digitProduct, status: 'draft' } },
+      })
+    ).status,
+    200,
+  );
+  assert.equal((await conditional('/shop/p/' + digitProduct.id + '/', digitEtag)).status, 404);
+  assert(!(await (await fetch(base + '/shop-sitemap.xml')).text()).includes(digitProduct.id));
   assert.deepEqual(errors, []);
   console.log(
     'Shop test passed: private access, stale writes, mobile navigation, categories, image upload, protected deletion, draft isolation and deletion, publication, search, details and enquiry.',

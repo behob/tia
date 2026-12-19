@@ -25,6 +25,7 @@ This codebase was originally migrated from an HTML5/CSS3/jQuery creative agency 
 - **Linting & Formatting**: ESLint (`eslint-plugin-astro`), Prettier (`prettier-plugin-astro`)
 - **Integrations**: `@astrojs/sitemap`
 - **Email Delivery**: Resend + Cloudflare Turnstile bot verification (`src/pages/api/mail.ts`)
+- **Shop**: Design catalogue/enquiry storefront at `/shop/` (about 1,395 designs, no checkout). Cloudflare D1 `tia-shop` bound as `SHOP_DB`, private R2 `tia-shop-media` bound as `SHOP_MEDIA`, Cloudflare Access-protected admin at `/admin/`. Read [docs/shop-admin.md](docs/shop-admin.md) before touching shop code, storage, or migrations; never configure `SHOP_TEST_PUBLIC_KEY` remotely.
 
 ---
 
@@ -38,6 +39,7 @@ This codebase was originally migrated from an HTML5/CSS3/jQuery creative agency 
 | `npm run check` | Runs Astro diagnostic check, TypeScript compile check, and Wrangler deploy dry-run |
 | `npm run lint` | Lints files in `src/` using ESLint |
 | `npm run format` | Auto-formats code in `src/` using Prettier |
+| `npm run test:shop` | Isolated D1/R2 shop integration tests with ephemeral local Access keys |
 | `npm run deploy` | Deploys output bundle to Cloudflare Workers via Wrangler |
 
 ---
@@ -64,8 +66,11 @@ This codebase was originally migrated from an HTML5/CSS3/jQuery creative agency 
 │   ├── data/          # Static data modules (site, services, blog, portfolio, team, etc.)
 │   ├── layouts/
 │   │   └── Layout.astro # Root HTML shell, SEO meta, schema markup, global script loader
+│   ├── lib/shop/      # Catalogue types, D1/R2 store, Access verification, storefront search/filter
 │   ├── pages/
-│   │   ├── api/       # API endpoints (mail.ts)
+│   │   ├── admin/     # Access-protected shop dashboard + API
+│   │   ├── api/       # API endpoints (mail.ts, shop catalogue/media)
+│   │   ├── shop.astro # Design catalogue; shop/p/[id] detail, shop/directory
 │   │   ├── index.astro # Primary homepage
 │   │   ├── spaces/[slug].astro # Sector-specific variations (Apartments, Villas, Retail, etc.)
 │   │   └── [pages].astro # About, services, portfolio, blog, contact, pricing, etc.

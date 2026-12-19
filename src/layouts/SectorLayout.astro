@@ -1,6 +1,7 @@
 ---
 import { sectorPhone, phoneMedia } from '../lib/sectorHero';
 import Layout from './Layout.astro';
+import SectorDesigns from '../components/sections/SectorDesigns.astro';
 import type { CollectionEntry } from 'astro:content';
 interface Props {
   sector: CollectionEntry<'sectors'>['data'];
@@ -15,6 +16,19 @@ const phone =
       : null;
 type Section = typeof import('../components/sections/ContactForm.astro').default;
 const modules = import.meta.glob<{ default: Section }>('../components/sections/sectors/*.astro', { eager: true });
+// Contextual design-library categories per sector (names must match shop categories).
+const designCategories: Record<string, string[]> = {
+  Apartments: ['Walls', 'Bedroom', 'Kitchen'],
+  Villas: ['Villa Entrance', 'Staircase', 'Walls'],
+  'Retail Spaces': ['Partitions & Dividers', 'Ceiling Designs', 'Lighting'],
+  'Offices & Workspaces': ['Partitions & Dividers', 'Ceiling Designs', 'Walls'],
+  'Restaurants & Cafes': ['Lighting', 'Ceiling Designs', 'Partitions & Dividers'],
+  'Hotels & Resorts': ['Bedroom', 'Bathroom', 'Lighting'],
+  'Renovation & Makeovers': ['Before vs After', 'Walls', 'Kitchen'],
+  'Fit-Out & Custom Joinery': ['Bedroom', 'Entryway & Foyer', 'Kitchen'],
+};
+const categories = designCategories[sector.title] ?? [];
+const newsletterAt = sector.sections.findIndex((name) => name.toLowerCase().includes('newsletter'));
 const sections = sector.sections.map((name) => {
   const component = modules[`../components/sections/sectors/${name}.astro`]?.default;
   if (!component) throw new Error(`Missing section: ${name}`);
@@ -30,5 +44,15 @@ const sections = sector.sections.map((name) => {
       )
     }
   </Fragment>
-  {sections.map((Section) => <Section />)}
+  {
+    sections.map((Section, index) => (
+      <>
+        {index === newsletterAt && categories.length > 0 && (
+          <SectorDesigns sectorTitle={sector.title} categories={categories} />
+        )}
+        <Section />
+      </>
+    ))
+  }
+  {newsletterAt === -1 && categories.length > 0 && <SectorDesigns sectorTitle={sector.title} categories={categories} />}
 </Layout>

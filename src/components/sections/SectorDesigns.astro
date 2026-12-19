@@ -1,0 +1,54 @@
+---
+interface Props {
+  sectorTitle: string;
+  categories: string[];
+}
+const { sectorTitle, categories } = Astro.props;
+---
+
+<section class="sector-designs pt-100 pb-100">
+  <div class="container container-2">
+    <div class="section-heading">
+      <p class="sub-heading">Design Library</p>
+      <h2 class="section-title title-2">{sectorTitle} design ideas</h2>
+      <p>
+        Browse related designs from our library, each with an indicative AED estimate and defined scope, then enquire
+        about the ones you like.
+      </p>
+    </div>
+    <ul class="sector-design-links">
+      {
+        categories.map((category) => (
+          <li>
+            <a href={'/shop/?category=' + encodeURIComponent(category)}>{category} designs</a>
+          </li>
+        ))
+      }
+      <li><a href="/shop/">Browse all designs</a></li>
+    </ul>
+  </div>
+</section>
+
+<style>
+  .sector-design-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .sector-design-links a {
+    display: inline-block;
+    padding: 10px 22px;
+    border: 1px solid #ab8655;
+    border-radius: 100px;
+    color: #76522d;
+    font-weight: 500;
+  }
+  .sector-design-links a:hover,
+  .sector-design-links a:focus-visible {
+    background: #76522d;
+    color: #fff;
+  }
+</style>

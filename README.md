@@ -9,6 +9,7 @@ Architecture & interior design website built with [Astro](https://astro.build) a
 - **Styling:** SCSS (via sass-embedded)
 - **TypeScript:** Strict mode
 - **Email:** Resend (contact enquiries and optional newsletter subscriptions), protected by Cloudflare Turnstile
+- **Shop:** Design catalogue/enquiry storefront at `/shop/` (about 1,395 designs) backed by Cloudflare D1 `tia-shop` (`SHOP_DB`) and private R2 `tia-shop-media` (`SHOP_MEDIA`), with a Cloudflare Access-protected admin at `/admin/`. See [shop administration](docs/shop-admin.md).
 
 ## Getting Started
 
@@ -64,6 +65,7 @@ For release preparation and the remaining live-service checks, see [launch readi
 | `npm run audit:images` | Verify actual generated responsive image dimensions |
 | `npm run audit:interactions` | Check desktop/mobile controls, form feedback, search and progressive rendering |
 | `npm run audit:release -- --built` | Check the built Turnstile widgets and detect configured private keys in public output; does not verify live services |
+| `npm run test:shop` | Isolated D1/R2 shop integration tests (local Access keys; no production data) |
 | `npm run cf-typegen` | Generate Cloudflare type declarations |
 
 ## Project Structure
@@ -72,7 +74,8 @@ For release preparation and the remaining live-service checks, see [launch readi
 src/
 ├── assets/scss/   # SCSS source files
 ├── layouts/       # Layout components
-├── pages/         # Page components + API routes
+├── lib/shop/      # Shop catalogue, D1/R2 store, Access checks, storefront
+├── pages/         # Page components + API routes (shop, admin, api/shop)
 └── pages/api/     # Serverless API endpoints
 public/
 ├── assets/css/    # Vendor CSS files

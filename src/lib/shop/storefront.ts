@@ -1,4 +1,14 @@
-import { thumbnail, priceLabel, productUrl, specs, type Product } from './catalogue';
+import {
+  thumbnail,
+  priceLabel,
+  productUrl,
+  productRef,
+  enquiryHref,
+  whatsappHref,
+  matchesSearch,
+  specs,
+  type Product,
+} from './catalogue';
 
 function replaceImage(img: HTMLImageElement, p: Product) {
   img.alt = p.alt || p.name;
@@ -21,8 +31,13 @@ function updateCard(card: HTMLElement, p: Product) {
   link(card.querySelector('.title a')!, p);
   card.querySelector('.price')!.textContent = priceLabel(p.price, p.estimate);
   const [enquiry, zoom] = card.querySelectorAll<HTMLAnchorElement>('.shop-list a');
-  enquiry.href = '/contact/?topic=' + encodeURIComponent(p.name) + '#enquiry';
+  enquiry.href = enquiryHref(p);
   enquiry.setAttribute('aria-label', 'Enquire about ' + p.name);
+  const textCta = card.querySelector<HTMLAnchorElement>('.enquire-link');
+  if (textCta) {
+    textCta.href = enquiryHref(p);
+    textCta.setAttribute('aria-label', 'Enquire about ' + p.name);
+  }
   zoom.href = p.images[0];
   zoom.setAttribute('aria-label', 'Enlarge ' + p.name);
 }
@@ -65,11 +80,18 @@ function browse(grid: HTMLElement) {
     const cats = checked(),
       query = field.value.trim().toLowerCase();
     const match = (name: string, category: string) =>
-      (!cats.length || cats.includes(category)) && name.toLowerCase().includes(query);
+      (!cats.length || cats.includes(category)) && matchesSearch(name, query);
     if (!products.length) {
+      // Deep links to design categories match none of the static legacy
+      // cards; keep them visible until the catalogue arrives instead of
+      // flashing an empty grid.
+      const known = cats.filter((c) => original.some((el) => el.dataset.category === c));
       let total = 0;
       for (const el of original) {
-        el.hidden = !match(el.dataset.name + ' ' + el.dataset.category, el.dataset.category!);
+        el.hidden = !(
+          (!known.length || known.includes(el.dataset.category!)) &&
+          matchesSearch(el.dataset.name + ' ' + el.dataset.category, query)
+        );
         if (!el.hidden) total++;
       }
       status.textContent = total + ' items';
@@ -185,9 +207,21 @@ function details(products: Product[]) {
   section.querySelector('.price')!.textContent = priceLabel(p.price, p.estimate);
   section.querySelector('.pricing-desc')!.textContent = p.description;
   section.querySelector<HTMLInputElement>('[name=topic]')!.value = p.name;
+  const setField = (name: string, value: string) => {
+    const field = section.querySelector<HTMLInputElement>('[name=' + name + ']');
+    if (field) field.value = value;
+  };
+  setField('ref', productRef(p.id));
+  setField('price', priceLabel(p.price, p.estimate));
+  setField('url', productUrl(p.id));
+  document.querySelectorAll<HTMLAnchorElement>('.whatsapp-cta').forEach((whatsapp) => {
+    if (whatsapp.dataset.phone)
+      whatsapp.href = whatsappHref(whatsapp.dataset.phone, p, new URL(productUrl(p.id), location.origin).href);
+  });
   document.querySelector('#description p')!.textContent = p.description;
   if (specs(p)) document.querySelector('#information p')!.textContent = specs(p);
-  const enquiry = '/contact/?topic=' + encodeURIComponent(p.name) + '#enquiry';
+  const enquiry = enquiryHref(p);
+  document.querySelectorAll<HTMLAnchorElement>('.sticky-enquire').forEach((el) => (el.href = enquiry));
   section.querySelector<HTMLAnchorElement>('.product-meta a')!.href = enquiry;
   const contact = document.querySelector<HTMLAnchorElement>('#enquiries a')!;
   contact.href = enquiry;

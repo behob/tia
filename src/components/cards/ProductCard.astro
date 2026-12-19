@@ -2,10 +2,12 @@
 import type { CollectionEntry } from 'astro:content';
 import OptimizedImage from '../ui/OptimizedImage.astro';
 import { productHref } from '../../data/products';
+import { enquiryHref } from '../../lib/shop/catalogue';
 interface Props {
   item: CollectionEntry<'products'>;
 }
 const { item } = Astro.props;
+const enquiry = enquiryHref({ id: item.id, name: item.data.name, price: null });
 ---
 
 <div class="shop-item" data-shop-id={item.id}>
@@ -21,10 +23,7 @@ const { item } = Astro.props;
     </a>
     <ul class="shop-list">
       <li>
-        <a
-          href={'/contact/?topic=' + encodeURIComponent(item.data.name) + '#enquiry'}
-          aria-label={'Enquire about ' + item.data.name}><i class="fa-regular fa-cart-shopping"></i></a
-        >
+        <a href={enquiry} aria-label={'Enquire about ' + item.data.name}><i class="fa-regular fa-cart-shopping"></i></a>
       </li>
       <li>
         <a href={item.data.image} class="venobox" aria-label={'Enlarge ' + item.data.name}
@@ -37,9 +36,18 @@ const { item } = Astro.props;
     <span class="design-label">{item.data.category}</span>
     <h3 class="title"><a href={productHref(item.id)}>{item.data.name}</a></h3>
     <span class="price">Price on request</span>
+    <a class="enquire-link" href={enquiry} aria-label={'Enquire about ' + item.data.name}>Enquire</a>
   </div>
 </div>
 <style>
+  .enquire-link {
+    display: inline-block;
+    margin-top: 8px;
+    color: #76522d;
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
   .shop-thumb .overlay {
     pointer-events: none;
   }
