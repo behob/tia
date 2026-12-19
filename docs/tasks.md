@@ -128,3 +128,7 @@ No remaining open task is marked done based only on an implementation proposal. 
 | CORE-006 | done   | Authenticate Cloudflare and verify the existing production site and bindings.                                                     | CORE-002     | 20 Sep read-only check: expected Worker/domain/KV, main routes/15 articles/archives 200, missing page 404. No new deployment; no form secrets. Legacy HTML redirects are tracked in SEO-001. |
 
 Evidence: [implementation report](website-audit-implementation.md), [launch readiness](launch-readiness.md), and ignored local `.astro/verify-launch.log` / `.astro/cloudflare-live-verification.json`. Reports/logs describe dated checks, not continuous monitoring; ignored artifacts may be absent in another checkout. Revalidate affected behavior after changes. Session context is in [memory](memory.md).
+
+## December 2026 release
+
+Implemented staging smoke tests, design reporting, responsive header assets, persistent category URLs, blog recommendations, recovery verification, activity reporting and the enquiry workflow. Release checks and remaining owner decisions are in the runbook. Git publication remains manual.

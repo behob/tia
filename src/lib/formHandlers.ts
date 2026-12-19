@@ -16,6 +16,7 @@ export async function handleForm(
   env: FormEnvironment,
   kind: 'contact' | 'newsletter',
   send: typeof fetch = fetch,
+  accepted?: (reference: string, ids: string[], appointment: string | null) => Promise<void>,
 ) {
   const origin = request.headers.get('origin');
   if (origin && origin !== new URL(request.url).origin) return reply('Please submit the form from this website.', 403);
@@ -58,6 +59,17 @@ export async function handleForm(
   ) {
     return reply('This form is temporarily unavailable. Please contact info@tiadecors.com.', 503);
   }
+  const appointment = kind === 'contact' ? field('appointment') : '';
+  if (appointment) {
+    const time = Date.parse(appointment + '+04:00');
+    if (
+      !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(appointment) ||
+      !Number.isFinite(time) ||
+      time <= Date.now() ||
+      new Date(time + 14400000).toISOString().slice(0, 16) !== appointment
+    )
+      return reply('Please choose a valid future date and time in Dubai.', 400);
+  }
   const token = field('cf-turnstile-response') || field('turnstileToken');
   if (!token || token.length > 2048) return reply('Please complete the security check and try again.', 400);
   try {
@@ -73,10 +85,21 @@ export async function handleForm(
     const result = validation.ok ? ((await validation.json()) as { success?: boolean; hostname?: string }) : null;
     if (!result?.success || result.hostname?.toLowerCase() !== new URL(request.url).hostname.toLowerCase())
       return reply('The security check expired or failed. Please try again.', 400);
+    const reference = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(field('reference'))
+      ? field('reference')
+      : crypto.randomUUID();
+    const ids = field('designs')
+      .split(',')
+      .filter((v) => /^[a-z0-9-]{1,80}$/.test(v))
+      .slice(0, 12);
     const response = await send(`https://api.resend.com/${kind === 'contact' ? 'emails' : 'contacts'}`, {
       method: 'POST',
       signal: AbortSignal.timeout(15000),
-      headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+      headers: {
+        ...(kind === 'contact' ? { 'Idempotency-Key': 'enquiry/' + reference } : {}),
+        Authorization: `Bearer ${env.RESEND_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
       body: JSON.stringify(
         kind === 'contact'
           ? {
@@ -84,7 +107,7 @@ export async function handleForm(
               to: [env.CONTACT_EMAIL],
               reply_to: email,
               subject: `Website enquiry from ${fullname.replace(/[\r\n]/g, ' ')}`,
-              text: `Name: ${fullname}\nEmail: ${email}\nPhone: ${phone}\nMessage: ${message}`,
+              text: `Enquiry: ${reference}\nDesigns: ${ids.map((id) => 'TIA-' + id).join(', ') || 'General'}\nRequested consultation (Dubai): ${appointment || 'None'}\nName: ${fullname}\nEmail: ${email}\nPhone: ${phone}\nMessage: ${message}`,
             }
           : { email, unsubscribed: false },
       ),
@@ -93,6 +116,8 @@ export async function handleForm(
       console.error('Form provider failure', { kind, status: response.status });
       return reply('We could not complete your request. Please try again or email info@tiadecors.com.', 502);
     }
+    if (kind === 'contact' && accepted)
+      await accepted(reference, ids, appointment || null).catch(() => console.error('Enquiry metadata unavailable'));
     return reply(
       kind === 'contact'
         ? 'Thank you! Your message has been sent.'

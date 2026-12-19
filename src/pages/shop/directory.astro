@@ -1,4 +1,5 @@
 ---
+import { mobileHeader } from '../../lib/pageHeader';
 import { env } from 'cloudflare:workers';
 import Layout from '../../layouts/Layout.astro';
 import PageHeader from '../../components/ui/PageHeader.astro';
@@ -33,6 +34,7 @@ try {
   title="Interior design directory | TIA Interior Dubai"
   description="Browse TIA Interior designs by category, including joinery, bedrooms, architectural details and fitted furniture."
 >
+  <link slot="hero-preload" rel="preload" as="image" href={mobileHeader().src} media="(max-width: 767px)" fetchpriority="high" />
   <PageHeader title="Design directory" currentPage="Directory" parentLabel="Shop" parentHref="/shop/" />
   <div class="container pt-100 pb-100">
     {

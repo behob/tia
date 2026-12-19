@@ -22,8 +22,7 @@ the generated config would bind the production D1, R2 and KV. Always use `-c wra
 
 - **Production:** Cloudflare Workers Builds on `main` runs `npm run build:release`, then `npx wrangler deploy`.
   Non-production branches run the version command `npx wrangler versions upload` (fixed 20 December 2026;
-  it previously ran `npx wrangler deploy`). Uploaded versions are reachable at
-  `<version>-tia.b2bijith.workers.dev` preview URLs — preview URLs stay enabled for this reason.
+  it previously ran `npx wrangler deploy`). Version previews are disabled. Use the separate staging Worker for smoke checks.
 - **Staging:** `npm run deploy:staging` (Astro build, then `wrangler deploy -c wrangler.staging.json`).
 - **Migrations:** production `npx wrangler d1 migrations apply SHOP_DB --remote`;
   staging `npx wrangler d1 migrations apply SHOP_DB -c wrangler.staging.json --remote`.
@@ -45,7 +44,7 @@ npx wrangler deployments list
 # Promote an uploaded version, or roll back to a previous one
 npx wrangler versions deploy <version-id>@100
 
-# Upload without deploying, then preview at <version>-<worker>.<account>.workers.dev
+# Upload only. Version-specific public URLs are disabled.
 npx wrangler versions upload
 ```
 
@@ -66,5 +65,23 @@ To suspend shop/blog editing without touching data, revoke the Cloudflare Access
 ## Zone settings (current state)
 
 - Minimum TLS version 1.2 (raised from 1.0 on 20 December 2026; TLS 1.0/1.1 probes confirmed rejected).
-- Production `workers.dev` URL disabled in the dashboard and in `wrangler.json` (`workers_dev: false`, effective on the next production deploy); version preview URLs remain enabled.
+- Production `workers.dev` URL disabled in the dashboard and in `wrangler.json` (`workers_dev: false`, effective on the next production deploy); version preview URLs are disabled.
 - HSTS is still `max-age=86400` and the CSP is minimal — tracked in [tasks](tasks.md) Phase 5.
+
+## Release and recovery checks
+
+Run npm run verify, npm run test:shop with the complete design fixtures, then npm run audit:release -- --built. Use npm run smoke:release -- staging after deploying with the isolated config. After the owner pushes, verify the actual production version, then run npm run smoke:release -- production. CI verification and the Workers build are independent. Wait for both, including when an administrator can bypass branch checks.
+
+Before schema changes, pause editorial writes and run npm run backup:studio with an authenticated Wrangler account. Optionally point SHOP_DESIGN_DIR at the verified original WebPs to avoid downloading matching bytes. A timestamped private .wrangler/backups folder contains D1 SQL, WebPs and a hash manifest. Protect this directory, keep an encrypted copy outside the working tree and exclude it from Git. Repeat before each migration and schedule daily on a protected authenticated host. Backups are separate reads, so repeat if media changed during export.
+
+Run npm run restore:check -- SNAPSHOT_NAME with the folder name to verify SQL in fresh in-memory SQLite, foreign keys, media hashes, image decoding and the design manifest. For disaster recovery import verified SQL into empty isolated storage first and copy verified objects at their original keys to a private recovery bucket. Run release checks and verify editor access before any cutover. Do not restore over production. The 20 December rehearsal verified 1,404 products, 15 articles and 2,823 WebPs locally.
+
+### Staging evidence on 20 December 2026
+
+Candidate staging Worker 355aec70-ee59-400d-8d94-089d4d454cd8 replaced the verified 76e4b39e-370e-4c05-acea-665d14a5d5eb build. The staging bucket now has 2,790 verified public design files. Both environments have migrations 0001–0008, 1,404 products and 15 articles at release preparation. Both passed public rendering, validators, media and signed-out protection smoke checks. The staging board and consultation controls passed at 390 and 1440 pixels. No customer mail was sent. The production Worker remains on the previous release until manual publication. Keep additive migrations on rollback.
+
+## Owner decisions
+
+Keep the current Access policy until the editor enrols a second factor and tests recovery in another session. Keep recovery codes offline and verify the recovery contact. Review CSP reports against forms, Access, analytics, fonts and video before enforcement. Confirm all subdomains support HTTPS before changing HSTS scope. Continue dependency reviews with npm audit and test upgrades on staging. The December review found five moderate findings in the Astro and SVG dependency tree.
+
+Before a newsletter send, designate a studio inbox owner. Retain explicit subscription consent in the mailing system. Never import enquiry addresses. Check suppression requests before campaigns, mark unsubscribes in Resend and verify suppression with a consenting test address before sending. No live subscriber messages are part of verification.

@@ -15,3 +15,7 @@ Apply migration 0003_blog.sql to SHOP_DB before deploying. For development use `
 On the first eligible request for each original image, the Worker copies the file listed in src/lib/blog/originals.json from ASSETS to the private SHOP_MEDIA bucket under blog/. Verify each /api/blog-media/ URL returns X-Blog-Storage of r2 and compare its bytes to the original. Original public assets remain available at their old paths. New images upload immediately and remain private unless a published article uses them. Unsaved or replaced uploads remain stored.
 
 Back up both tables and the blog/ objects together. Rolling back the Worker leaves data intact but an older static release will show its bundled articles. Preserve newer edits before any restore. Run `npm run verify` and then `npm run test:shop` to check the snapshot and the live routes against isolated storage.
+
+## Design recommendations and media
+
+Use automatic taxonomy matching, turn off recommendations, or curate up to four design references. Review the preview before publishing. Public articles only show published designs. The shop dashboard lists up to 100 unused blog uploads across all saved posts, including scheduled articles and drafts. Original images are excluded. This is a review list only. Check outstanding edits before considering any removal.

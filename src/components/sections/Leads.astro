@@ -1,0 +1,126 @@
+---
+import { env } from 'cloudflare:workers';
+import { dubaiDay } from '../../lib/conversions';
+import { productUrl } from '../../lib/shop/catalogue';
+interface Props {
+  page: number;
+}
+const page = Astro.props.page;
+const today = dubaiDay();
+interface Lead {
+  reference: string;
+  received: string;
+  designs: string;
+  appointment: string | null;
+  follow_up: string | null;
+  status: string;
+  revision: number;
+}
+const rows = await env.SHOP_DB.prepare(
+  "SELECT * FROM enquiries ORDER BY CASE WHEN follow_up<=? AND status NOT IN ('won','closed') THEN 0 ELSE 1 END,received DESC,rowid DESC LIMIT 26 OFFSET ?",
+)
+  .bind(today, 25 * (page - 1))
+  .all<Lead>()
+  .catch(() => null);
+---
+
+<section id="leads">
+  <h2>Studio enquiries</h2>
+  <p>
+    Find contact details in the studio inbox by reference. Dates use Dubai time. Confirm requests with the client
+    separately.
+  </p>
+  {
+    !rows ? (
+      <p>Enquiries unavailable. Check migration 0006.</p>
+    ) : !rows.results.length ? (
+      <p>No enquiries on this page.</p>
+    ) : (
+      rows.results.slice(0, 25).map((row) => (
+        <details>
+          <summary>
+            {row.received} · {row.status} · {row.reference}
+            {row.appointment && <span>Requested {row.appointment.replace('T', ' ')}</span>}
+            {row.follow_up && !['won', 'closed'].includes(row.status) && (
+              <strong class:list={{ due: row.follow_up <= today }}>Follow up {row.follow_up}</strong>
+            )}
+          </summary>
+          {(JSON.parse(row.designs) as string[]).map((id) => (
+            <a href={productUrl(id)} target="_blank" rel="noopener">
+              TIA-{id}
+            </a>
+          ))}
+          <form data-reference={row.reference} data-revision={row.revision}>
+            <label>
+              Status
+              <select name="status">
+                {['new', 'contacted', 'confirmed', 'won', 'closed'].map((s) => (
+                  <option selected={row.status === s}>{s}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Follow up
+              <input type="date" name="date" value={row.follow_up ?? ''} />
+            </label>
+            <button type="submit" class="primary">
+              Update enquiry
+            </button>
+            <output role="status" />
+          </form>
+        </details>
+      ))
+    )
+  }
+  {page > 1 && <a href={'?leads=' + (page - 1) + '#leads'}>Newer enquiries</a>}
+  {rows && rows.results.length > 25 && <a href={'?leads=' + (page + 1) + '#leads'}>Older enquiries</a>}
+</section>
+<style>
+  #leads {
+    margin: 24px 0;
+    background: white;
+    border: 1px solid #e8e6e0;
+    border-radius: 12px;
+    padding: 22px;
+  }
+  p {
+    color: #5b5a55;
+    font-size: 14px;
+  }
+  summary {
+    cursor: pointer;
+    overflow-wrap: anywhere;
+    padding: 15px 0;
+    border-top: 1px solid #e8e6e0;
+    font-size: 14px;
+  }
+  span,
+  strong {
+    display: inline-block;
+    margin-left: 10px;
+    padding: 4px 8px;
+    background: #f4f2ed;
+    border-radius: 4px;
+  }
+  .due {
+    color: #8b310d;
+    background: #fff0db;
+  }
+  form {
+    display: flex;
+    align-items: end;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding: 12px 0;
+  }
+  label {
+    display: grid;
+    gap: 6px;
+    font-size: 13px;
+  }
+  a {
+    display: inline-block;
+    margin-right: 12px;
+    text-decoration: underline;
+  }
+</style>

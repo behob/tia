@@ -1,3 +1,4 @@
+import { thumbnail } from '../shop/catalogue';
 import { compress } from '../compress';
 import type { Article } from './store';
 type Entry = { slug: string; revision: number; data: Article };
@@ -151,6 +152,9 @@ function openEditor(item?: Entry) {
   field('date').value = p?.date ?? today();
   field('author').value = p?.author ?? 'TIA Interior';
   field('status').value = p?.status ?? 'draft';
+  recommendations.value = p?.recommendations ?? 'auto';
+  picked.value = (p?.picks || []).join(', ');
+  updatePicks();
   field('tags').value = p?.tags.join(', ') ?? '';
   field('quote').value = p?.quote?.text ?? '';
   field('credit').value = p?.quote?.author ?? '';
@@ -198,6 +202,8 @@ form.onsubmit = (e) => {
   const images = photos(covers);
   const data = {
     ...current?.data,
+    recommendations: recommendations.value,
+    picks: recommendations.value === 'manual' ? selectedIds() : [],
     order: current?.data.order ?? 0,
     ...Object.fromEntries(
       ['title', 'author', 'category', 'date', 'status', 'excerpt', 'intro'].map((k) => [k, value(k)]),
@@ -258,3 +264,59 @@ request<Entry[]>()
   .catch((e) => {
     notice.textContent = e.message;
   });
+const recommendations = field('recommendations');
+const picked = field('picks');
+const preview = document.querySelector<HTMLElement>('#design-preview')!;
+let choices: { id: string; name: string; category: string; group?: string; images: string[] }[] = [];
+async function showPicks() {
+  const manual = recommendations.value === 'manual';
+  picked.disabled = field('picker').disabled = !manual;
+  preview.replaceChildren();
+  if (!manual) return;
+  if (!choices.length) {
+    const response = await fetch('/api/shop/catalogue?cards=1');
+    if (!response.ok) throw Error('Could not load published designs.');
+    choices = ((await response.json()) as { products: typeof choices }).products;
+    const list = document.querySelector('#design-options')!;
+    list.replaceChildren(...choices.map((p) => new Option(p.name, p.id)));
+  }
+  preview.replaceChildren();
+  for (const id of selectedIds()) {
+    const product = choices.find((p) => p.id === id);
+    if (!product) {
+      preview.appendChild(node('p', 'Unavailable: ' + id));
+      continue;
+    }
+    const image = node('img');
+    image.width = 60;
+    image.height = 60;
+    image.alt = product.name;
+    image.src = thumbnail(product.images[0]);
+    preview.appendChild(image);
+    preview.appendChild(node('span', product.name));
+  }
+}
+function selectedIds() {
+  return [
+    ...new Set(
+      picked.value
+        .split(',')
+        .map((s) => s.trim().replace(/^TIA-/, ''))
+        .filter(Boolean),
+    ),
+  ];
+}
+const updatePicks = () =>
+  void showPicks().catch(() => {
+    preview.textContent = 'Preview unavailable.';
+  });
+picked.onchange = recommendations.onchange = updatePicks;
+field('picker').onchange = () => {
+  const id = field('picker').value;
+  if (choices.some((p) => p.id === id) && selectedIds().length < 4) {
+    picked.value = [...new Set([...selectedIds(), id])].join(', ');
+    field('picker').value = '';
+    dirty = true;
+    updatePicks();
+  }
+};

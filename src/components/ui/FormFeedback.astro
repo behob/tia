@@ -89,6 +89,10 @@ interface Props {}
       { rootMargin: '200px' },
     );
     observer.observe(form);
+    let reference = crypto.randomUUID();
+    form.addEventListener('input', () => {
+      reference = crypto.randomUUID();
+    });
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
       const token = securityToken;
@@ -105,12 +109,14 @@ interface Props {}
         new FormData(form).forEach((value, key) => {
           if (typeof value === 'string') body.set(key, value);
         });
+        if (form.getAttribute('action') === '/api/mail') body.set('reference', reference);
         body.set('cf-turnstile-response', token);
         const response = await fetch(form.action, { method: 'POST', body, signal: AbortSignal.timeout(30000) });
         feedback.textContent = await response.text();
         feedback.classList.toggle('error', !response.ok);
         feedback.classList.toggle('success', response.ok);
         if (response.ok) {
+          reference = crypto.randomUUID();
           form.reset();
           const detail = form.getAttribute('action') === '/api/newsletter' ? 'newsletter' : 'enquiry';
           window.dispatchEvent(new CustomEvent('tia:conversion', { detail }));

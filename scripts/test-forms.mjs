@@ -22,6 +22,7 @@ const request = (body = valid, options = {}) =>
     body: typeof body === 'string' ? body : JSON.stringify(body),
   });
 let calls = [];
+const accepted = [];
 const mock = async (url, options) => {
   calls.push([url, options]);
   return new Response(
@@ -35,6 +36,29 @@ assert.equal((await handleForm(request(), env, 'contact', mock)).status, 200);
 assert.equal(calls.length, 2);
 assert.equal(JSON.parse(calls[1][1].body).reply_to, valid.email);
 assert.equal(JSON.parse(calls[1][1].body).to[0], env.CONTACT_EMAIL);
+reset();
+const save = async (...args) => accepted.push(args);
+const consult = { ...valid, appointment: '2099-01-01T10:30', designs: '1,design-abc,wrong!' };
+for (const appointment of ['2000-01-01T13:00', '2099-02-30T12:00', 'bad'])
+  assert.equal((await handleForm(request({ ...consult, appointment }), env, 'contact', mock, save)).status, 400);
+assert.equal(
+  (
+    await handleForm(
+      request(consult),
+      env,
+      'contact',
+      async (url, options) => (url.includes('siteverify') ? mock(url, options) : new Response(null, { status: 503 })),
+      save,
+    )
+  ).status,
+  502,
+);
+assert.equal(accepted.length, 0);
+reset();
+assert.equal((await handleForm(request(consult), env, 'contact', mock, save)).status, 200);
+assert.deepEqual(accepted, [[accepted[0][0], ['1', 'design-abc'], consult.appointment]]);
+assert(JSON.parse(calls[1][1].body).text.includes(consult.appointment));
+assert.equal(calls[1][1].headers['Idempotency-Key'], 'enquiry/' + accepted[0][0]);
 reset();
 assert.equal((await handleForm(request(), env, 'newsletter', mock)).status, 200);
 assert.equal(calls[1][0], 'https://api.resend.com/contacts');
@@ -78,7 +102,9 @@ let attempt = 0;
 assert.equal(
   (
     await handleForm(request(), env, 'contact', async () =>
-      ++attempt === 1 ? new Response('{"success":true,"hostname":"example.test"}') : new Response('error', { status: 500 }),
+      ++attempt === 1
+        ? new Response('{"success":true,"hostname":"example.test"}')
+        : new Response('error', { status: 500 }),
     )
   ).status,
   502,

@@ -1,0 +1,123 @@
+---
+import { env } from 'cloudflare:workers';
+interface Props {
+  id?: string;
+}
+const db = env.SHOP_DB;
+const changes = await db
+  .prepare('SELECT occurred,action,subject FROM studio_activity ORDER BY id DESC LIMIT 50')
+  .all<{ occurred: string; action: string; subject: string }>()
+  .catch(() => null);
+// json_tree covers drafts, galleries, comments and future image fields, not just live covers.
+const unused = await db
+  .prepare(
+    `SELECT src FROM blog_media m WHERE m.object_key NOT LIKE 'blog/seed-%'
+AND NOT EXISTS(SELECT 1 FROM blog_posts b,json_tree(b.content) t WHERE t.value=m.src)
+ORDER BY m.rowid DESC LIMIT 100`,
+  )
+  .all<{ src: string }>()
+  .catch(() => null);
+---
+
+<section id={Astro.props.id ?? 'operations'} class="panel">
+  <div class="tools"><h2>Studio activity</h2></div>
+  <details>
+    <summary>Recent changes · latest 50</summary>
+    {
+      changes ? (
+        <div class="history">
+          <table>
+            <>
+              <thead>
+                <tr>
+                  <>
+                    <th>Time (UTC)</th>
+                    <th>Action</th>
+                    <th>Reference</th>
+                  </>
+                </tr>
+              </thead>
+              <tbody>
+                {changes.results.map((r) => (
+                  <tr>
+                    <td>{r.occurred}</td>
+                    <td>{r.action}</td>
+                    <td>{r.subject}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </>
+          </table>
+          {!changes.results.length && <p>No changes since logging started.</p>}
+        </div>
+      ) : (
+        <p>Activity unavailable. Check migration 0008.</p>
+      )
+    }
+  </details>
+  <details>
+    <summary>Unused blog uploads · latest 100</summary>
+    <p>
+      Excludes original files and images referenced by any saved post, including drafts. An unsaved edit may still need
+      these files.
+    </p>
+    {
+      unused ? (
+        <div class="unused">
+          {unused.results.map(({ src }) => (
+            <figure>
+              <img
+                loading="lazy"
+                width="148"
+                height="100"
+                alt="Unused blog upload"
+                src={'/admin/blog-api?image=' + encodeURIComponent(src.split('/').pop()!)}
+              />
+              <figcaption>{src}</figcaption>
+            </figure>
+          ))}
+          {!unused.results.length && <p>No unused uploads.</p>}
+        </div>
+      ) : (
+        <p>Media unavailable.</p>
+      )
+    }
+  </details>
+</section>
+<style>
+  #operations {
+    margin: 24px 0;
+    padding: 20px;
+    min-width: 0;
+    scroll-margin-top: 90px;
+  }
+  summary {
+    padding: 14px 0;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .history {
+    overflow: auto;
+    max-height: 460px;
+  }
+  .unused {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 16px;
+  }
+  figure {
+    margin: 0;
+    max-width: 230px;
+  }
+  img {
+    object-fit: cover;
+    border-radius: 6px;
+  }
+  figcaption {
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+  p {
+    font-size: 14px;
+  }
+</style>

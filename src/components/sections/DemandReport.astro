@@ -1,0 +1,104 @@
+---
+import { env } from 'cloudflare:workers';
+import { demandReport } from '../../lib/shop/demand';
+interface Props {}
+const reports = await Promise.all(
+  [7, 30].flatMap((days) =>
+    [0, 1, 2].map(async (mode) => ({
+      days,
+      products: mode === 1,
+      daily: mode === 2,
+      rows: await demandReport(env.SHOP_DB, days, mode === 1, mode === 2),
+    })),
+  ),
+).catch(() => []);
+---
+
+<section class="demand">
+  <h3>Design demand</h3>
+  <p>
+    Dubai days · Up to 50 rows per report. Sent counts accepted enquiries by primary design. Clicks and views are
+    directional, not unique visitors.
+  </p>
+  {!reports.length && <p>Reports unavailable. Check migration 0006.</p>}
+  {
+    reports.map(({ days, products, daily, rows }) => (
+      <details>
+        <summary>
+          {daily ? 'Daily totals' : products ? 'Designs' : 'Categories'} · Last {days} days
+        </summary>
+        {rows.length ? (
+          <div>
+            <table>
+              <thead>
+                <tr>
+                  <th>{daily ? 'Day' : products ? 'Design' : 'Category'}</th>
+                  {!products && (
+                    <>
+                      <th>Landings</th>
+                      <th>Filters</th>
+                    </>
+                  )}
+                  <th>Views</th>
+                  <th>Article clicks</th>
+                  <th>Enquire clicks</th>
+                  <th>WhatsApp</th>
+                  <th>Sent</th>
+                  <th>Sent / views</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr>
+                    <td>{r.label}</td>
+                    {!products && (
+                      <>
+                        <td>{r.landing}</td>
+                        <td>{r.filter}</td>
+                      </>
+                    )}
+                    <td>
+                      {r.view}{' '}
+                      <meter aria-label="Relative views" value={r.view} max={Math.max(1, ...rows.map((x) => x.view))} />
+                    </td>
+                    <td>{r.article}</td>
+                    <td>{r.intent}</td>
+                    <td>{r.whatsapp}</td>
+                    <td>{r.sent}</td>
+                    <td>{r.view ? ((100 * r.sent) / r.view).toFixed(1) + '%' : '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p>No activity yet.</p>
+        )}
+      </details>
+    ))
+  }
+</section>
+<style>
+  .demand {
+    padding: 1rem;
+    min-width: 0;
+  }
+  summary {
+    cursor: pointer;
+    font-weight: 600;
+    padding: 0.75rem 0;
+  }
+  div {
+    overflow: auto;
+  }
+  td {
+    overflow-wrap: anywhere;
+  }
+  meter {
+    max-width: 5rem;
+    display: block;
+  }
+  p {
+    font-size: 0.9rem;
+  }
+</style>

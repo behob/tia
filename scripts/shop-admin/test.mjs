@@ -35,6 +35,22 @@ try {
     ...common,
     stdio: 'pipe',
   });
+  const leadId = 'aaaa0000-aaaa-4000-8000-000000000000';
+  execFileSync(
+    process.execPath,
+    [
+      cli,
+      'd1',
+      'execute',
+      'SHOP_DB',
+      '--local',
+      '--persist-to',
+      db,
+      '--command',
+      "INSERT INTO enquiries(reference,received,designs) VALUES('" + leadId + "','2026-01-01','[]')",
+    ],
+    { ...common, stdio: 'pipe' },
+  );
   const mediaKeys = await seedMedia(db);
   server = spawn(
     process.execPath,
@@ -89,6 +105,18 @@ try {
   assert.equal((await post({}, 'https://example.test')).status, 403);
   const initial = await read();
   const total = initial.products.length;
+  for (const path of [
+    '/shop/',
+    '/shop/directory/',
+    '/shop/category/bathroom/',
+    '/shop/p/' + initial.products[0].id + '/',
+  ]) {
+    const html = await (await fetch(base + path)).text();
+    const mobile = html.match(/data-background-mobile="([^"]+)"/)?.[1];
+    assert(mobile?.startsWith('/_astro/page-header-bg.'), path + ' uses the static crop');
+    assert.equal(html.split('href="' + mobile + '"').length, 2, path + ' preloads only once');
+    assert((await (await fetch(base + mobile)).arrayBuffer()).byteLength < 25000);
+  }
   const view = async (query) => (await fetch(api + '?view=' + query, { headers })).json();
   const overview = await view('overview');
   assert.equal(overview.total, total);
@@ -289,9 +317,12 @@ try {
     console.error(e.message);
   });
   page.on('console', (m) => {
+    if (m.text().includes('violates the following Content Security Policy')) errors.push(m.text());
     if (m.type() === 'error') console.error(m.text().slice(0, 160));
   });
   const response = await page.goto(base + '/admin/');
+  await page.locator('#operations .history').waitFor({ state: 'attached' });
+  assert.equal(await page.locator('#operations .unused').count(), 1);
   assert.equal(response.status(), 200);
   await page.waitForSelector('tbody tr');
   await page.evaluate(() => document.fonts.ready);
@@ -509,6 +540,11 @@ try {
   assert.equal((await change({ action: 'category', name: 'Seating', previous: 'Sofas' })).status, 200);
   const sofa = (await read()).products.find((p) => p.id === '1');
   assert.equal(sofa.category, 'Seating');
+  assert.equal((await fetch(base + '/shop/category/sofas/')).status, 200);
+  const alias = await fetch(base + '/shop/category/seating/', { redirect: 'manual' });
+  assert.equal(alias.status, 301);
+  assert.equal(new URL(alias.headers.get('location'), base).pathname, '/shop/category/sofas/');
+  assert.equal((await change({ action: 'category', name: 'Sofas' }, 1)).status, 400);
   assert.equal(
     (await change({ action: 'product', product: { ...sofa, name: 'Stone grey sofa', price: 540 } }, 1)).status,
     200,
@@ -724,6 +760,17 @@ try {
   assert.equal((await fetch(api + '?image=' + loneId + '&thumb', { headers })).status, 404);
   // First-party conversion counter: strict beacon validation, WhatsApp and
   // enquiry beacons from the browser, totals only behind Access.
+  const signal = (event, value) =>
+    fetch(base + '/api/demand', {
+      method: 'POST',
+      headers: { origin: base, 'content-type': 'text/plain' },
+      body: JSON.stringify({ signal: event, value }),
+    });
+  assert.equal((await signal('view', imported[0].id)).status, 204);
+  assert.equal((await signal('sent', imported[0].id)).status, 400);
+  assert.equal((await signal('view', 'unknown')).status, 400);
+  assert.equal((await signal('landing', '/shop/category/walls/')).status, 204);
+  assert.equal((await signal('landing', '/shop/category/sofas/')).status, 204);
   const conversion = base + '/api/conversion';
   const beacon = (body, origin = base, contentType = 'text/plain') =>
     fetch(conversion, {
@@ -765,6 +812,35 @@ try {
   await delay(300);
   const adminHtml = await (await fetch(base + '/admin/', { headers })).text();
   assert(adminHtml.includes('id="conversions"'));
+  assert(adminHtml.includes(leadId));
+  const leadPost = (date, auth = headers) =>
+    fetch(api + '?lead', {
+      method: 'POST',
+      headers: { ...auth, origin: base, 'x-shop-admin': '1', 'content-type': 'application/json' },
+      body: JSON.stringify({ reference: leadId, revision: 0, date, status: 'contacted' }),
+    });
+  assert.equal((await leadPost('', {})).status, 403);
+  assert.equal((await leadPost('2027-02-31')).status, 400);
+  assert.equal((await leadPost('2027-02-28')).status, 200);
+  assert.equal((await leadPost('')).status, 409);
+  assert((await (await fetch(base + '/admin/', { headers })).text()).includes('Enquiry contacted'));
+  const hearts = visitor.locator('.shop-item button[data-save]:visible');
+  await hearts.first().click();
+  await hearts.nth(1).click();
+  await visitor.reload();
+  await visitor.locator('#open-board').click();
+  await visitor.locator('#board-items input').first().waitFor();
+  assert.equal(await visitor.locator('#board-items input:checked').count(), 2);
+  const shared = await visitor.locator('#board-url').inputValue();
+  assert(shared.startsWith(base + '/shop/#board='));
+  await visitor.locator('#close-board').click();
+  await visitor.goto(shared);
+  await visitor.getByText('Shared mood board', { exact: true }).waitFor();
+  await visitor.locator('#board-contact').click();
+  await visitor.waitForURL('**/contact/?designs=**');
+  await visitor.waitForFunction(() => document.querySelector('#enquiry-message')?.value.includes('TIA-'));
+  assert.equal((await visitor.locator('#enquiry input[name=designs]').inputValue()).split(',').length, 2);
+  assert(adminHtml.includes('Design demand') && adminHtml.includes('Relative views'));
   assert(adminHtml.includes('WhatsApp click'));
   assert(adminHtml.includes('Enquiry submitted'));
   assert(adminHtml.includes('Category view'));
@@ -772,6 +848,11 @@ try {
   assert(adminHtml.includes('<td>/contact</td>'));
   assert(adminHtml.includes('<td>/shop/1</td>'));
   assert.equal((await fetch(base + '/admin/')).status, 403);
+  await page.goto(base + '/admin/');
+  await page.locator('#leads summary').first().click();
+  await page.locator('#leads select').first().selectOption('confirmed');
+  await page.getByRole('button', { name: 'Update enquiry' }).first().click();
+  await page.locator('#leads summary').filter({ hasText: 'confirmed' }).first().waitFor();
   assert.deepEqual(errors, []);
   console.log(
     'Shop test passed: private access, stale writes, mobile navigation, categories, image upload, protected deletion, draft isolation and deletion, publication, search, details, enquiry and conversion counting.',

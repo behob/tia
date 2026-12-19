@@ -1,3 +1,4 @@
+import { toProduct } from './rows';
 import { categoryItems, shopTaxonomy } from './public-rows';
 import { categoryUrl } from './taxonomy';
 import type { Product } from './catalogue';
@@ -9,6 +10,8 @@ export interface RelatedDesigns {
 }
 
 interface ArticleFields {
+  recommendations?: 'auto' | 'manual' | 'off';
+  picks?: string[];
   title: string;
   category: string;
   tags: string[];
@@ -31,6 +34,17 @@ const tokens = (value: string) =>
 // tags) get no block rather than an irrelevant one. Group matches beat
 // category matches; ties go to the larger published collection.
 export async function relatedDesignsForPost(db: D1Database, post: ArticleFields): Promise<RelatedDesigns | null> {
+  if (post.recommendations === 'off') return null;
+  if (post.recommendations === 'manual') {
+    const { results } = await db
+      .prepare(
+        "SELECT category,details FROM json_each(?) j JOIN shop_products p ON p.id=j.value WHERE status='published' ORDER BY j.key LIMIT 4",
+      )
+      .bind(JSON.stringify(post.picks || []))
+      .all<{ category: string; details: string }>();
+    const products = results.map(toProduct);
+    return products.length ? { label: 'Selected designs', href: '/shop/', products } : null;
+  }
   const articleTokens = new Set(
     [post.category, post.title, ...post.tags, ...post.sections.map((section) => section.title)].flatMap(tokens),
   );

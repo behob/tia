@@ -81,3 +81,7 @@ Verify at 390px and 1440px as existing regression baselines, and at affected bre
 ## Proposed direction
 
 Measure production mobile performance and audit contrast/screen-reader behavior before prescribing changes. Any new spacing tokens, colors, motion, layout redesign or empty-state copy must be explicitly scoped, preserve existing designs and update this document. See [tasks](tasks.md); there is no approved rebrand or component-library replacement.
+
+## Saved designs and consultations
+
+Shop cards use a heart toggle. The mood board uses a native modal, labelled design selections and a copyable link. Product pages also have a text save action. Keep single-design forms intact. The contact form offers an optional Dubai date and time inside a disclosure. Only the studio can confirm availability.

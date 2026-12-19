@@ -21,7 +21,8 @@ if (!(await identity(Astro.request, env)))
       <a href="/admin/">← Dashboard</a><strong>TIA Interior <span>/ Blog</span></strong><a
         href="/blog-grid/"
         target="_blank"
-        rel="noopener">View blog ↗</a>
+        rel="noopener">View blog ↗</a
+      >
     </header>
     <main>
       <div class="bar"><h1>Articles</h1><button id="new" class="gold" disabled>+ New article</button></div>
@@ -52,6 +53,18 @@ if (!(await identity(Astro.request, env)))
             <label>Category<input name="category" required maxlength="80" /></label>
             <label>Publication date (UTC)<input name="date" type="date" required /></label>
             <label>Tags, separated by commas<input name="tags" /></label>
+            <label
+              >Related designs<select name="recommendations"
+                ><option value="auto">Automatic match</option><option value="manual">Curated selection</option><option
+                  value="off">Hide recommendations</option
+                ></select
+              ></label
+            >
+            <label
+              >Find a design<input name="picker" list="design-options" placeholder="Search published designs" /></label
+            ><datalist id="design-options"></datalist>
+            <label>Selected IDs, up to four<input name="picks" placeholder="Comma separated, in display order" /></label
+            ><div id="design-preview" aria-live="polite"></div>
           </div>
           <label>Excerpt<textarea name="excerpt" rows="3" required></textarea></label>
           <h3>Images</h3>

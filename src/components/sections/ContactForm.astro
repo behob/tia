@@ -8,6 +8,7 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
 ---
 
 <form id={id} action="/api/mail" method="post" class="form-horizontal" data-enhanced-form>
+  <input type="hidden" name="designs" />
   <input type="text" name="company_name" tabindex="-1" autocomplete="off" aria-hidden="true" class="form-trap" />
   <div class="form-group row">
     <div class="col-md-6">
@@ -68,6 +69,12 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
         required></textarea>
     </div>
   </div>
+  <details class="form-group consultation">
+    <summary>Request a consultation (optional)</summary>
+    <label for={id + '-appointment'}>Preferred date and time in Dubai (UTC+4)</label>
+    <input class="form-control" id={id + '-appointment'} name="appointment" type="datetime-local" />
+    <p>Our studio will contact you to confirm availability.</p>
+  </details>
   <div class="form-group mt-10" data-turnstile-key={siteKey ?? ''}></div>
   <div class="form-group mt-10">
     <button type="submit" class="tl-primary-btn"
@@ -87,8 +94,25 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
       .replace(/\s+/g, ' ')
       .trim()
       .slice(0, max);
+  const designInput = document.querySelector<HTMLInputElement>('#enquiry input[name=designs]');
+  if (designInput)
+    designInput.value = /^TIA-[A-Za-z0-9-]{1,80}$/.test(params.get('ref') || '') ? params.get('ref')!.slice(4) : '';
   const topic = clean(params.get('topic'), 120);
   const message = document.querySelector<HTMLTextAreaElement>('#enquiry-message');
+  document.querySelectorAll<HTMLInputElement>('input[name=appointment]').forEach((input) => {
+    input.min = new Date(Date.now() + 14460000).toISOString().slice(0, 16);
+    input.addEventListener('invalid', () => {
+      input.closest('details')!.open = true;
+    });
+  });
+  const ids = [...new Set((params.get('designs') || '').split(',').filter((v) => /^[a-z0-9-]{1,80}$/.test(v)))].slice(
+    0,
+    12,
+  );
+  if (ids.length && message && designInput && !message.value) {
+    designInput.value = ids.join(',');
+    message.value = 'I would like to discuss these designs:\n' + ids.map((v) => 'TIA-' + v).join('\n') + '\n';
+  }
   if (topic && message && !message.value) {
     const quantity = Number(params.get('quantity'));
     const count = Number.isInteger(quantity) && quantity >= 1 && quantity <= 100 ? ' (quantity ' + quantity + ')' : '';
@@ -105,6 +129,15 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
 <style>
   form {
     scroll-margin-top: 100px;
+  }
+  .consultation summary {
+    cursor: pointer;
+    font-weight: 500;
+    padding: 12px 0;
+  }
+  .consultation p {
+    font-size: 14px;
+    margin-top: 8px;
   }
   .form-trap {
     position: absolute;

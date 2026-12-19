@@ -1,16 +1,6 @@
-import { getImage } from 'astro:assets';
-import background from '../assets/images/bg-img/page-header-bg.webp';
-
-// Keep the original full-width artwork without a second lossy encode.
+// Use the exact Astro-generated crops for SSR too. The compile-only
+// Cloudflare adapter otherwise returns the full source at runtime.
+import mobile from '../assets/images/bg-img/page-header-bg.960.webp';
+import phone from '../assets/images/bg-img/page-header-bg.544.webp';
 export const desktop = '/assets/img/bg-img/page-header-bg.webp';
-// Only the middle of the wide artwork is visible on narrow screens.
-export const mobileHeader = (width: 960 | 544 = 960) =>
-  getImage({
-    src: background,
-    width,
-    height: background.height,
-    fit: 'cover',
-    position: 'center',
-    format: 'webp',
-    quality: 85,
-  });
+export const mobileHeader = (width: 960 | 544 = 960) => (width === 544 ? phone : mobile);

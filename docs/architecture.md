@@ -142,3 +142,9 @@ Verification combines type/lint checks, Node assertion tests, generated HTML/con
 [Tasks](tasks.md) tracks deployed redirect verification and deferred accessibility, integration and content approval. Further script removal and service-detail consolidation remain proposals; no replacement framework, database or CMS has been selected.
 
 The original Antra migration used global jQuery scripts and MailChannels. The site now uses Resend and six content collections. Editorial approval is still outstanding.
+
+## Enquiry and publishing changes
+
+Migration 0006 separates first-party daily design demand from the existing conversion counter. Contact mail uses a retry reference. After Resend accepts delivery, D1 resolves published IDs and inserts one enquiry per reference. The insert trigger counts it once. Email and database writes are independent. Migration 0007 stores canonical paths, aliases and SEO overrides in the catalogue revision transaction. Migration 0008 logs activity via D1 triggers. The dashboard reads these tables only after Access validation. Follow-up edits check origin, request type, revision and status.
+
+SSR page headers use matching build assets and responsive preload hints. Shop API and sitemap validators support conditional GET. Edge HTML transformations can remove an HTML ETag. Preserve immediate revalidation, Turnstile and bot protection. Avoid forcing shared HTML caching to recover a validator.

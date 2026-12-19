@@ -1,3 +1,4 @@
+import { allLandings, conflicts, storeLanding } from './landings';
 import { z } from 'astro/zod';
 import { products } from '../../data/products';
 import { designs } from './designs';
@@ -7,6 +8,14 @@ import { type Catalogue, type Product } from './catalogue';
 const label = z.string().trim().min(1).max(50);
 const field = z.string().trim().max(120);
 const action = z.discriminatedUnion('action', [
+  z.object({
+    action: z.literal('landing'),
+    category: label,
+    collection: field,
+    name: field,
+    title: z.string().trim().max(110),
+    description: z.string().trim().max(250),
+  }),
   z.object({ action: z.literal('category'), name: label, previous: label.optional() }),
   z.object({ action: z.literal('removeCategory'), name: label }),
   z.object({ action: z.literal('deleteImage'), id: z.uuid(), confirmed: z.literal(true) }),
@@ -132,8 +141,38 @@ export async function save(db: D1Database, bucket: R2Bucket, body: unknown, comp
   const guard = 'EXISTS(SELECT 1 FROM shop_state WHERE token=?)';
   let mutation: D1PreparedStatement;
   let images: string[] = [];
-  if (change.action === 'category') {
+  const extra: D1PreparedStatement[] = [];
+  const collision = () => new ShopError('This public URL is already reserved or invalid. Choose a different name.');
+  if (change.action === 'landing') {
+    const rows = await allLandings(db);
+    const row = rows.find((r) => r.category === change.category && r.collection === change.collection);
+    if (!row) throw conflict();
+    row.title = change.title;
+    row.description = change.description;
+    if (row.collection && change.name !== row.collection) {
+      if (!change.name || conflicts(rows, row.category, change.name, row)) throw collision();
+      extra.push(storeLanding(db, row, token, change.name));
+      mutation = db
+        .prepare(
+          "UPDATE shop_products SET details=json_set(details,'$.group',?) WHERE category=? AND design_group=? AND " +
+            guard,
+        )
+        .bind(change.name, row.category, row.collection, token);
+    } else mutation = storeLanding(db, row, token);
+  } else if (change.action === 'category') {
     const { previous, name } = change;
+    const rows = await allLandings(db);
+    if (
+      conflicts(
+        rows,
+        name,
+        '',
+        rows.find((r) => r.category === previous && !r.collection),
+      )
+    )
+      throw collision();
+    if (previous && previous !== name)
+      for (const row of rows.filter((r) => r.category === previous)) extra.push(storeLanding(db, row, token));
     const duplicate = await db
       .prepare('SELECT name FROM shop_categories WHERE name=? COLLATE NOCASE')
       .bind(name)
@@ -165,6 +204,11 @@ export async function save(db: D1Database, bucket: R2Bucket, body: unknown, comp
   } else {
     const p = change.product;
     images = p.images;
+    if (p.group) {
+      const rows = await allLandings(db);
+      const same = rows.find((r) => r.category === p.category && r.collection === p.group);
+      if (!same && conflicts(rows, p.category, p.group)) throw collision();
+    }
     if (!(await db.prepare('SELECT 1 FROM shop_categories WHERE name=? COLLATE BINARY').bind(p.category).first()))
       throw new ShopError('Select a category.');
     if (
@@ -215,6 +259,7 @@ export async function save(db: D1Database, bucket: R2Bucket, body: unknown, comp
       AND (SELECT count(*) FROM shop_media WHERE src IN (SELECT value FROM json_each(?)))=?`,
       )
       .bind(token, revision, JSON.stringify(images), images.length),
+    ...extra,
     mutation,
   ]);
   if (!result.meta.changes) throw conflict();

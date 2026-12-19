@@ -1,4 +1,6 @@
 ---
+import DesignBoard from '../components/sections/DesignBoard.astro';
+import { mobileHeader } from '../lib/pageHeader';
 import OptimizedImage from '../components/ui/OptimizedImage.astro';
 import Layout from '../layouts/Layout.astro';
 import PageHeader from '../components/ui/PageHeader.astro';
@@ -77,6 +79,7 @@ const relatedProducts =
     { name: product.name, href: productUrl(id) },
   ]}
 >
+  <link slot="hero-preload" rel="preload" as="image" href={mobileHeader().src} media="(max-width: 767px)" fetchpriority="high" />
   <div class="item-header">
     <PageHeader
       title={design ? 'Design library' : 'Shop Details'}
@@ -130,7 +133,7 @@ const relatedProducts =
                     )
                   }
                 </span>
-                {design ? <h1 class="title">{product.name}</h1> : <h2 class="title">{product.name}</h2>}
+                {design ? <h1 class="title">{product.name}</h1> : <h2 class="title">{product.name}</h2>}<DesignBoard id={id} />
                 <p class="price">{priceLabel(live?.price ?? null, live?.estimate)}</p>
                 <p class="pricing-desc">{product.description}</p>
                 {

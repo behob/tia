@@ -1,3 +1,4 @@
+import './leads';
 import { compressPair } from '../compress';
 import { thumbnail, uploadId, priceLabel, productUrl, type Product, type Catalogue } from './catalogue';
 
@@ -148,7 +149,7 @@ async function run(task: () => Promise<void>) {
     await task();
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Could not complete this action.';
-    const active = [deletion, category, library, editor].find((d) => d.open);
+    const active = [deletion, category, library, editor, get<HTMLDialogElement>('#landing')].find((d) => d.open);
     if (active) {
       const alert = node('div', message, 'message');
       alert.setAttribute('role', 'alert');
@@ -298,6 +299,7 @@ function list() {
       const actions = row.insertCell();
       add(
         actions,
+        button('SEO', () => void run(() => editLanding(name))),
         button('Rename ' + name, () => openCategory(name), 'edit'),
       );
       if (!items.total)
@@ -348,6 +350,18 @@ function list() {
 }
 function openCategory(name = '') {
   previous = name;
+  const preview = get('#category-preview');
+  preview.textContent = '';
+  if (name)
+    void request<import('./landings').Landing[]>(undefined, '?landings')
+      .then((rows) => {
+        if (previous === name)
+          preview.textContent =
+            'Permanent link ' + (rows.find((r) => r.category === name && !r.collection)?.path || '');
+      })
+      .catch(() => {
+        preview.textContent = 'Link preview unavailable.';
+      });
   sequence++;
   categoryInput.value = name;
   get('#category-title').textContent = name ? 'Rename category' : 'Add category';
@@ -519,7 +533,7 @@ get('#create').onclick = () => {
 get('#more').onclick = () => {
   location.hash = 'products';
 };
-for (const dialog of [editor, library, category, deletion]) {
+for (const dialog of [editor, library, category, deletion, get<HTMLDialogElement>('#landing')]) {
   dialog.oncancel = (e) => {
     if (busy || (dialog === editor && dirty && !confirm('Discard unsaved product changes?'))) e.preventDefault();
   };
@@ -569,3 +583,44 @@ void run(async () => {
   route();
   await load();
 });
+async function editLanding(categoryName: string) {
+  const rows = (await request<import('./landings').Landing[]>(undefined, '?landings')).filter(
+    (r) => r.category === categoryName,
+  );
+  if (!rows.length) throw Error('Reload the catalogue.');
+  const dialog = get<HTMLDialogElement>('#landing'),
+    list = get<HTMLSelectElement>('#landing-select'),
+    group = get<HTMLInputElement>('#collection-name'),
+    title = get<HTMLInputElement>('#seo-title'),
+    description = get<HTMLTextAreaElement>('#seo-description'),
+    link = get<HTMLAnchorElement>('#landing-url');
+  list.replaceChildren(...rows.map((r, i) => new Option(r.collection || categoryName, String(i))));
+  function preview() {
+    const row = rows[Number(list.value)];
+    group.value = row.collection;
+    group.required = !!row.collection;
+    get('#collection-label').hidden = !row.collection;
+    title.value = row.title;
+    description.value = row.description;
+    link.href = link.textContent = row.path;
+  }
+  list.onchange = preview;
+  preview();
+  dialog.querySelector('form')!.onsubmit = (e) => {
+    e.preventDefault();
+    const row = rows[Number(list.value)];
+    void run(async () => {
+      await save({
+        action: 'landing',
+        category: categoryName,
+        collection: row.collection,
+        name: group.value,
+        title: title.value,
+        description: description.value,
+      });
+      dialog.close();
+      notify('Page saved');
+    });
+  };
+  dialog.showModal();
+}

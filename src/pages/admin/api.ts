@@ -1,3 +1,4 @@
+import { allLandings } from '../../lib/shop/landings';
 import { adminPage } from '../../lib/shop/admin-page';
 
 import { flushDeletes } from '../../lib/shop/rows';
@@ -20,6 +21,7 @@ export const ALL: APIRoute = async ({ request }) => {
     if (request.method === 'GET') {
       await flushDeletes(env.SHOP_DB, env.SHOP_MEDIA).catch(() => console.error('Shop media cleanup pending'));
       const params = new URL(request.url).searchParams;
+      if (params.has('landings')) return reply(await allLandings(env.SHOP_DB));
       if (params.has('view')) {
         await ensureReady(env.SHOP_DB);
         return reply(await adminPage(env.SHOP_DB, params));
@@ -41,6 +43,28 @@ export const ALL: APIRoute = async ({ request }) => {
       throw new ShopError('File too large.', 413);
     const bytes = await request.arrayBuffer();
     if (bytes.byteLength > limit) throw new ShopError('File too large.', 413);
+    if (new URL(request.url).searchParams.has('lead')) {
+      if (type !== 'application/json') return reply({ error: 'JSON required.' }, 415);
+      const { reference, revision, status, date } = JSON.parse(new TextDecoder().decode(bytes)) ?? {};
+      if (
+        typeof reference !== 'string' ||
+        !/^[a-f0-9-]{36}$/.test(reference) ||
+        !Number.isSafeInteger(revision) ||
+        !['new', 'contacted', 'confirmed', 'won', 'closed'].includes(status) ||
+        typeof date !== 'string' ||
+        (date !== '' &&
+          (!/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+            !Number.isFinite(Date.parse(date)) ||
+            new Date(date).toISOString().slice(0, 10) !== date))
+      )
+        return reply({ error: 'Invalid update.' }, 400);
+      const updated = await env.SHOP_DB.prepare(
+        'UPDATE enquiries SET status=?,follow_up=?,revision=revision+1 WHERE reference=? AND revision=?',
+      )
+        .bind(status, date || null, reference, revision)
+        .run();
+      return updated.meta.changes ? reply({ ok: true }) : reply({ error: 'Reload the enquiry.' }, 409);
+    }
     if (type === 'image/webp')
       return reply(
         {

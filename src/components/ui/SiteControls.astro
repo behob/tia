@@ -10,6 +10,19 @@ interface Props {}
   // (no cookies or personal data). Counting must never block navigation or
   // form UX, so every failure is swallowed. Pageviews are measured separately
   // by Cloudflare Web Analytics, which has no custom events.
+  function demand(signal: string, value: string) {
+    try {
+      navigator.sendBeacon('/api/demand', JSON.stringify({ signal, value }));
+    } catch {
+      /* optional */
+    }
+  }
+  const product = document.querySelector<HTMLElement>('[data-product]')?.dataset.product;
+  if (product) {
+    demand('view', product);
+    document.querySelector('#item-enquiry')?.addEventListener('submit', () => demand('intent', product));
+  }
+  window.addEventListener('tia:filter', (e) => demand('filter', (e as CustomEvent<string>).detail));
   const conversionEvents = new Set(['enquiry', 'newsletter', 'phone', 'email', 'whatsapp', 'category']);
   window.addEventListener('tia:conversion', (event) => {
     try {
@@ -55,10 +68,15 @@ interface Props {}
           : link.protocol === 'whatsapp:' || link.hostname === 'wa.me' || link.hostname === 'api.whatsapp.com'
             ? 'whatsapp'
             : null;
+    if (product && detail === 'whatsapp') demand('whatsapp', product);
+    const card = link.closest<HTMLElement>('[data-shop-id]')?.dataset.shopId;
+    if (card && link.pathname === '/contact/') demand('intent', card);
+    if (card && link.closest('.related-designs') && link.pathname.startsWith('/shop')) demand('article', card);
     if (detail) window.dispatchEvent(new CustomEvent('tia:conversion', { detail }));
   });
   // Category landing-page views count as category conversions against
   // their own path, matching the paths dispatched by /shop/ filtering.
+  if (/^\/shop\/category\//.test(location.pathname)) demand('landing', location.pathname);
   if (/^\/shop\/category\/[^/]+\/(?:[^/]+\/)?$/.test(location.pathname))
     window.dispatchEvent(new CustomEvent('tia:conversion', { detail: { event: 'category', path: location.pathname } }));
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');

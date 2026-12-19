@@ -47,6 +47,7 @@ function updateCard(card: HTMLElement, p: Product) {
 // category or group counts as a category view of that landing-page path,
 // so enquiries can be compared with category demand in the dashboard.
 function categoryView(path: string) {
+  window.dispatchEvent(new CustomEvent('tia:filter', { detail: path }));
   window.dispatchEvent(new CustomEvent('tia:conversion', { detail: { event: 'category', path } }));
 }
 
@@ -168,8 +169,8 @@ function browse(grid: HTMLElement) {
     e.preventDefault();
     filter();
   };
-  list.addEventListener('change', () => {
-    for (const name of checked()) categoryView(categoryUrl(name));
+  list.addEventListener('change', (e) => {
+    if (e.target instanceof HTMLInputElement && e.target.checked) categoryView(categoryUrl(e.target.value));
     types('');
     filter();
   });

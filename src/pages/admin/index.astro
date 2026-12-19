@@ -1,4 +1,7 @@
 ---
+import Leads from '../../components/sections/Leads.astro';
+import StudioActivity from '../../components/sections/StudioActivity.astro';
+import DemandReport from '../../components/sections/DemandReport.astro';
 import { routeMeta } from '../../data/seo';
 import { env } from 'cloudflare:workers';
 import { identity, protect } from '../../lib/shop/access';
@@ -173,6 +176,7 @@ const icons: Record<string, string> = {
                   </tbody>
                 </table>
               </div>
+              <DemandReport />
               <h3>Top converting pages (last 30 days)</h3>
               {conversions.topPaths.length ? (
                 <div id="conversions-paths">
@@ -204,6 +208,8 @@ const icons: Record<string, string> = {
           )
         }
       </section>
+      <Leads page={Math.max(1, Math.min(100000, parseInt(Astro.url.searchParams.get('leads') || '1', 10) || 1))} />
+      <StudioActivity />
     </main>
     <dialog id="editor" aria-labelledby="editor-title">
       <form id="product">
@@ -278,6 +284,23 @@ const icons: Record<string, string> = {
         </div>
       </form>
     </dialog>
+    <dialog id="landing" aria-labelledby="landing-title">
+      <form>
+        <div class="bar">
+          <h2 id="landing-title">Search appearance</h2><button class="dismiss" type="button">Close</button>
+        </div>
+        <div class="scroll">
+          <label>Collection<select id="landing-select"></select></label>
+          <label id="collection-label">Group name<input id="collection-name" maxlength="120" /></label>
+          <label>Page title<input id="seo-title" maxlength="110" placeholder="Automatic" /></label>
+          <label
+            >Meta description<textarea id="seo-description" maxlength="250" placeholder="Automatic"></textarea></label
+          >
+          <p>Permanent link <a id="landing-url" target="_blank" rel="noopener"></a></p>
+          <p>Group changes apply to every design in the group. Leave SEO fields empty to use automatic copy.</p>
+        </div><div class="actions"><button class="primary">Save page</button></div>
+      </form>
+    </dialog>
     <dialog id="category" aria-labelledby="category-title">
       <form>
         <div class="bar">
@@ -285,9 +308,9 @@ const icons: Record<string, string> = {
             ><svg><use href="#icon-close"></use></svg></button
           >
         </div><div class="scroll">
-          <label>Category name<input required name="category" maxlength="50" placeholder="e.g. Lighting" /></label><p>
-            Categories appear in the shop when they have published products.
-          </p>
+          <small id="category-preview"></small><label
+            >Category name<input required name="category" maxlength="50" placeholder="e.g. Lighting" /></label
+          ><p>Categories appear in the shop when they have published products.</p>
         </div><div class="actions">
           <button type="button" class="dismiss">Cancel</button><button class="primary">Save category</button>
         </div>

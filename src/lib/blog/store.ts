@@ -49,6 +49,16 @@ export async function saveArticle(db: D1Database, body: unknown, headers: Header
     data.sections.length > 40
   )
     return error('Complete the article fields and use valid category and tag names.');
+  if (data.recommendations === 'manual') {
+    const ids = data.picks ?? [];
+    const found = await db
+      .prepare(
+        "SELECT count(*) AS n FROM shop_products WHERE status='published' AND id IN (SELECT value FROM json_each(?))",
+      )
+      .bind(JSON.stringify(ids))
+      .first<number>('n');
+    if (!ids.length || found !== ids.length) return error('Choose one to four distinct published designs.');
+  }
   const existing = await db.prepare('SELECT content FROM blog_posts WHERE slug=?').bind(slug).first<string>('content');
   if (
     !existing &&

@@ -1,4 +1,6 @@
 ---
+import DesignBoard from './DesignBoard.astro';
+import { mobileHeader } from '../../lib/pageHeader';
 import Layout from '../../layouts/Layout.astro';
 import PageHeader from '../ui/PageHeader.astro';
 import ProductCard from '../cards/ProductCard.astro';
@@ -32,6 +34,7 @@ const lastShown = firstShown + data.products.length - 1;
   nextPath={data.nextPath}
   ogImage={data.products[0]?.images[0]}
 >
+  <link slot="hero-preload" rel="preload" as="image" href={mobileHeader().src} media="(max-width: 767px)" fetchpriority="high" />
   <PageHeader
     title={data.heading}
     headingTag="p"
@@ -55,7 +58,7 @@ const lastShown = firstShown + data.products.length - 1;
           ))
         }
       </nav>
-      <h1>{data.heading}</h1>
+      <h1>{data.heading}</h1><DesignBoard />
       <p class="intro">{data.intro}</p>
       <p class="meta">
         {data.total} designs{data.rangeLabel && <> · {data.rangeLabel}</>} · Estimates are indicative; final pricing is confirmed

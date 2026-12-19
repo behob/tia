@@ -1,9 +1,10 @@
+import { landings, pathFor } from '../lib/shop/landings';
 import { env } from 'cloudflare:workers';
 import type { APIRoute } from 'astro';
 import { ensureReady } from '../lib/shop/store';
 import { shopSitemap, publicRevision } from '../lib/shop/public-rows';
 import { productUrl } from '../lib/shop/catalogue';
-import { MIN_INDEXABLE_DESIGNS, categoryUrl } from '../lib/shop/taxonomy';
+import { MIN_INDEXABLE_DESIGNS } from '../lib/shop/taxonomy';
 import { PUBLIC_CACHE, shopEtag, notModified } from '../lib/shop/http-cache';
 
 export const prerender = false;
@@ -25,10 +26,11 @@ export const GET: APIRoute = async ({ site, request }) => {
     // the indexability threshold (they serve noindex,follow instead).
     const categoryTotals = new Map<string, number>();
     for (const row of taxonomy) categoryTotals.set(row.category, (categoryTotals.get(row.category) ?? 0) + row.total);
+    const saved = await landings(env.SHOP_DB);
     const landing = [
       ...[...categoryTotals]
         .filter(([, total]) => total >= MIN_INDEXABLE_DESIGNS)
-        .map(([category]) => categoryUrl(category)),
+        .map(([category]) => pathFor(saved, category)),
       ...taxonomy
         .filter(
           (row) =>
@@ -41,7 +43,7 @@ export const GET: APIRoute = async ({ site, request }) => {
               row.total === categoryTotals.get(row.category)
             ),
         )
-        .map((row) => categoryUrl(row.category, row.group)),
+        .map((row) => pathFor(saved, row.category, row.group)),
     ];
     for (const path of landing.reverse()) links.unshift('<url><loc>' + new URL(path, site).href + '</loc></url>');
     links.unshift('<url><loc>' + new URL('/shop/directory/', site).href + '</loc></url>');

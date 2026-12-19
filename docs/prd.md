@@ -53,3 +53,7 @@ Technical release measures: the relevant checks and full release verification pa
 **TBD:** qualified-enquiry/conversion targets, traffic baseline, performance/SLO targets, supported-browser policy, content approval owner and cadence, final business claims, retention/privacy policy, newsletter consent history/double opt-in and unsubscribe ownership, and the fate of directly accessible demo pages. No analytics events or legal policies are implied by this document.
 
 Related: [architecture](architecture.md), [design](design.md), [tasks](tasks.md), [handoff](memory.md).
+
+## Studio enquiry workflow
+
+Visitors can keep up to twelve saved designs per browser, share a selection by link and request a joint quote. No user account or checkout. A future Dubai consultation preference is optional. Confirmation requires direct studio contact. Keep names, phone numbers, email and free text in email only. D1 may retain a random reference, published design IDs, dates, status and concurrency revision. Keep aggregate activity separate from customer records.

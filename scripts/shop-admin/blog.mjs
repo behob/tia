@@ -106,6 +106,15 @@ export async function checkBlog(browser, base, headers) {
   assert(linked.includes('related-designs'));
   assert(linked.includes('href="/shop/category/bathroom/bathroom-vanity/"'));
   assert(linked.includes('/shop/p/'));
+  const curate = async (recommendations, picks = []) => {
+    const current = (await read()).find((p) => p.slug === fresh.slug);
+    return post({ ...current, data: { ...current.data, recommendations, picks } });
+  };
+  assert.equal((await curate('manual', ['missing-design'])).status, 400);
+  assert.equal((await curate('manual', ['1'])).status, 200);
+  assert((await (await fetch(base + '/blog/' + fresh.slug + '/')).text()).includes('Selected designs'));
+  assert.equal((await curate('off')).status, 200);
+  assert(!(await (await fetch(base + '/blog/' + fresh.slug + '/')).text()).includes('id="related-designs-title"'));
   console.log(
     'Blog migration, private editing, uploads, conflicts, publication, search, teasers and archive checks passed.',
   );

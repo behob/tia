@@ -20,6 +20,11 @@ export const blogSchema = z.object({
   gallery: z.array(imagePath),
   quote: z.object({ text: z.string().min(1), author: z.string().min(1) }).optional(),
   conclusion: z.object({ title: z.string().min(1), text: z.string().min(1) }).optional(),
+  recommendations: z.enum(['auto', 'manual', 'off']).optional(),
+  picks: z
+    .array(z.string().regex(/^[a-z0-9-]{1,80}$/))
+    .max(4)
+    .optional(),
   tags: z.array(z.string().min(1)),
   aliases: z.array(z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)).default([]),
   comments: z

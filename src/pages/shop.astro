@@ -1,4 +1,6 @@
 ---
+import DesignBoard from '../components/sections/DesignBoard.astro';
+import { mobileHeader } from '../lib/pageHeader';
 import { env } from 'cloudflare:workers';
 import ProductCard from '../components/cards/ProductCard.astro';
 import { products } from '../data/products';
@@ -53,11 +55,12 @@ const pages = shop ? Math.ceil(shop.total / PAGE_SIZE) : 0;
   title="Interior Design Shop Dubai | TIA Interior"
   description="Explore made-to-measure interiors, furniture, feature walls and joinery in Dubai. Compare supply and installation estimates and request a tailored quote."
 >
+  <link slot="hero-preload" rel="preload" as="image" href={mobileHeader().src} media="(max-width: 767px)" fetchpriority="high" />
   <PageHeader title="Shop" currentPage="Shop" />
   <section class="shop-grid">
     <div class="container container-2">
       <header class="collection-intro">
-        <div><span>Dubai · Made to measure</span><h2>Design library</h2></div>
+        <div><span>Dubai · Made to measure</span><h2>Design library</h2><DesignBoard /></div>
         <p>
           Explore designs by room or detail. Estimates cover supply and installation for the scope shown on each design.
           We confirm the price after reviewing your measurements and finishes.
