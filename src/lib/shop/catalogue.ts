@@ -33,7 +33,12 @@ export interface Catalogue {
   media: string[];
 }
 export const uploadId = (src: string) => /^\/api\/shop\/([a-f0-9-]{36})\.webp$/.exec(src)?.[1];
-export const thumbnail = (src: string) => (src.startsWith('/designs/') ? src.replace('.webp', '-sm.webp') : src);
+export const thumbnail = (src: string) => {
+  if (src.startsWith('/designs/')) return src.replace('.webp', '-sm.webp');
+  // Admin uploads may carry a generated -sm variant; the image endpoint
+  // falls back to the full file when none was stored.
+  return uploadId(src) ? src.replace(/\.webp$/, '-sm.webp') : src;
+};
 export const priceLabel = (value: number | null, estimate = false) =>
   value === null
     ? 'Price on request'

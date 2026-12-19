@@ -4,7 +4,7 @@ import { flushDeletes } from '../../lib/shop/rows';
 import { env } from 'cloudflare:workers';
 import type { APIRoute } from 'astro';
 import { identity, protect } from '../../lib/shop/access';
-import { catalogue, ensureReady, imageResponse, save, ShopError, upload } from '../../lib/shop/store';
+import { catalogue, ensureReady, imageResponse, save, saveThumbnail, ShopError, upload } from '../../lib/shop/store';
 
 export const prerender = false;
 export const ALL: APIRoute = async ({ request }) => {
@@ -13,9 +13,10 @@ export const ALL: APIRoute = async ({ request }) => {
   const reply = (body: unknown, status = 200) => Response.json(body, { status, headers });
   if (!(await identity(request, env))) return reply({ error: 'Sign in again to manage the shop.' }, 403);
   try {
-    const id = new URL(request.url).searchParams.get('image');
+    const params = new URL(request.url).searchParams;
+    const id = params.get('image');
     if (request.method === 'GET' && id && /^[a-f0-9-]{36}$/.test(id))
-      return await imageResponse(env.SHOP_DB, env.SHOP_MEDIA, id, headers, true);
+      return await imageResponse(env.SHOP_DB, env.SHOP_MEDIA, id, headers, true, params.has('thumb'));
     if (request.method === 'GET') {
       await flushDeletes(env.SHOP_DB, env.SHOP_MEDIA).catch(() => console.error('Shop media cleanup pending'));
       const params = new URL(request.url).searchParams;

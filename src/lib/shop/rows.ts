@@ -59,7 +59,15 @@ export async function flushDeletes(db: D1Database, bucket: R2Bucket) {
     .all<{ object_key: string }>();
   if (!results.length) return;
   const keys = results.map((r) => r.object_key);
-  await bucket.delete(keys);
+  // Uploads may also have a generated -sm thumbnail object; deleting a
+  // non-existent key is a no-op for uploads that predate thumbnails.
+  const expanded = [
+    ...keys,
+    ...keys
+      .filter((key) => /^uploads\/[a-f0-9-]{36}\.webp$/.test(key))
+      .map((key) => key.replace(/\.webp$/, '-sm.webp')),
+  ];
+  await bucket.delete(expanded);
   await db
     .prepare('DELETE FROM shop_pending_deletes WHERE object_key IN (SELECT value FROM json_each(?))')
     .bind(JSON.stringify(keys))

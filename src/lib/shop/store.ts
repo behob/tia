@@ -295,7 +295,34 @@ export async function upload(db: D1Database, bucket: R2Bucket, bytes: ArrayBuffe
   return mediaPath(id);
 }
 
-export async function imageResponse(db: D1Database, bucket: R2Bucket, id: string, headers: Headers, admin = false) {
+const thumbnailKey = (key: string) => key.replace(/\.webp$/, '-sm.webp');
+
+// Store the optional card thumbnail for an existing upload. The full image
+// remains authoritative; serving falls back to it when no thumbnail exists.
+export async function saveThumbnail(db: D1Database, bucket: R2Bucket, id: string, bytes: ArrayBuffer) {
+  const { width, height } = webpDimensions(bytes);
+  if (Math.max(width, height) > 720) throw new ShopError('Thumbnail image too large.');
+  const row = await db
+    .prepare('SELECT object_key FROM shop_media WHERE src=? AND object_key IS NOT NULL')
+    .bind(mediaPath(id))
+    .first<{ object_key: string }>();
+  if (!row) throw new ShopError('Upload not found.', 404);
+  const key = thumbnailKey(row.object_key);
+  await bucket.put(key, bytes, {
+    sha256: await crypto.subtle.digest('SHA-256', bytes),
+    httpMetadata: { contentType: 'image/webp' },
+  });
+  return mediaPath(id).replace(/\.webp$/, '-sm.webp');
+}
+
+export async function imageResponse(
+  db: D1Database,
+  bucket: R2Bucket,
+  id: string,
+  headers: Headers,
+  admin = false,
+  thumb = false,
+) {
   const row = await db
     .prepare(
       `SELECT object_key FROM shop_media m WHERE src=? AND object_key IS NOT NULL
@@ -304,7 +331,8 @@ export async function imageResponse(db: D1Database, bucket: R2Bucket, id: string
     )
     .bind(mediaPath(id), Number(admin))
     .first<{ object_key: string }>();
-  const file = row && (await bucket.get(row.object_key));
+  let file = row ? await bucket.get(thumb ? thumbnailKey(row.object_key) : row.object_key) : null;
+  if (thumb && !file && row) file = await bucket.get(row.object_key);
   if (!file) return new Response(null, { status: 404, headers });
   headers.set('Content-Type', 'image/webp');
   headers.set('Content-Security-Policy', "default-src 'none'; sandbox");

@@ -13,10 +13,12 @@ export const GET: APIRoute = async ({ params, url, request }) => {
   });
   const missing = () => new Response(null, { status: 404, headers });
   try {
-    if (file !== 'catalogue' && !/^[a-f0-9-]{36}\.webp$/.test(file)) return missing();
+    const imageMatch = /^([a-f0-9-]{36})(-sm)?\.webp$/.exec(file);
+    if (file !== 'catalogue' && !imageMatch) return missing();
     // Uploaded images stay private and uncacheable; only the public
     // catalogue JSON revalidates.
-    if (file !== 'catalogue') return await imageResponse(env.SHOP_DB, env.SHOP_MEDIA, file.slice(0, -5), headers);
+    if (file !== 'catalogue')
+      return await imageResponse(env.SHOP_DB, env.SHOP_MEDIA, imageMatch![1], headers, false, !!imageMatch![2]);
     await ensureReady(env.SHOP_DB);
     const item = url.searchParams.get('item');
     const cards = url.searchParams.has('cards');
