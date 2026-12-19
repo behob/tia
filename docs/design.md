@@ -4,6 +4,8 @@ Inspected 20 September 2026. **Confirmed direction:** preserve the purchased Ant
 
 ## Shop workspace
 
+Product photos keep their aspect ratio and determine the gallery height. Below 992px, product details follow the gallery with a 32px gap. Wider screens show the photo and details side by side.
+
 The private [shop workspace](shop-admin.md) uses the dark TIA rail, a cropped studio interior, Cal Sans headings, Golos Text controls and gold primary actions. On narrow screens the sidebar collapses, product rows stack and the editor scrolls between its title and save controls. Use the existing enquiry flow on storefront pages and show AED only when the editor supplies a price.
 
 The shop pairs a category rail with search, design type, pricing order and twelve results per page. On small screens the categories collapse and the grid uses two columns. Detail pages show the uncropped design and distinguish an installation estimate from a confirmed quote. The library is linked as Designs from the main nav, footer, mobile menu, a homepage section and contextual sector-page category links. Cards carry a text Enquire link; detail pages add a WhatsApp enquiry CTA and, on small screens, a sticky Enquire/WhatsApp bar.

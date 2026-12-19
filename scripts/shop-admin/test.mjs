@@ -324,6 +324,19 @@ try {
   await visitor.screenshot({ path: '.astro/design-mobile.jpg' });
   assert((await visitor.locator('.product-inner .price').innerText()).includes('AED'));
   assert((await visitor.locator('h1').innerText()).toLowerCase().includes('vanity'));
+  // Offline media fixtures can be square. Exercise a tall design on stacked and split layouts.
+  const photo = visitor.locator('.product-details-img img');
+  await photo.evaluate((img) => (img.style.aspectRatio = '9 / 16'));
+  for (const width of [390, 820, 1440]) {
+    await visitor.setViewportSize({ width, height: 1000 });
+    const image = await photo.boundingBox();
+    const gallery = await visitor.locator('#shop-gallery').boundingBox();
+    const info = await visitor.locator('.product-info').boundingBox();
+    assert(gallery.y >= image.y + image.height - 1, 'Gallery overlaps photo at ' + width);
+    if (width < 992) assert(info.y > gallery.y + gallery.height, 'Details overlap gallery at ' + width);
+    else assert(info.x >= image.x + image.width, 'Details overlap photo at ' + width);
+  }
+  await visitor.setViewportSize({ width: 390, height: 844 });
   await visitor.goto(base + '/shop/');
   await visitor.locator('#product-pages:visible').waitFor();
   await visitor.setViewportSize({ width: 1440, height: 1000 });
