@@ -1,6 +1,8 @@
 ---
+import { env } from 'cloudflare:workers';
 import BlogSingleLayout from '../../layouts/BlogSingleLayout.astro';
 import { getBlogPosts, type BlogPost } from '../../data/blog';
+import { relatedDesignsForPost, type RelatedDesigns } from '../../lib/shop/related-designs';
 
 export async function getStaticPaths() {
   const posts = await getBlogPosts();
@@ -19,6 +21,16 @@ const post = Astro.isPrerendered
   : (await getBlogPosts(false)).find((p) => p.slug === slug || p.aliases.includes(slug!));
 if (!post) return new Response('Article not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
 if (post.slug !== slug) return Astro.redirect(post.href, 301);
+// Related shop designs are a live-D1 enhancement only; snapshot/prerendered
+// articles and any storage failure simply omit the block.
+let related: RelatedDesigns | null = null;
+if (!Astro.isPrerendered) {
+  try {
+    related = await relatedDesignsForPost(env.SHOP_DB, post);
+  } catch {
+    related = null;
+  }
+}
 ---
 
-<BlogSingleLayout post={post} />
+<BlogSingleLayout post={post} related={related} />

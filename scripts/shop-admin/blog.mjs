@@ -97,6 +97,15 @@ export async function checkBlog(browser, base, headers) {
   await admin.getByText('Draft saved.').waitFor();
   assert.equal((await fetch(base + draft.data.image)).status, 404);
   await admin.close();
+  // Shop linking: retagging an article to a shop category/group surfaces
+  // the related-designs block on its public page.
+  const fresh = (await read()).find((p) => p.slug === entries[0].slug);
+  const edited = { ...fresh, data: { ...fresh.data, category: 'Bathroom', tags: ['Bathroom Vanity'] } };
+  assert.equal((await post(edited)).status, 200);
+  const linked = await (await fetch(base + '/blog/' + fresh.slug + '/')).text();
+  assert(linked.includes('related-designs'));
+  assert(linked.includes('href="/shop/category/bathroom/bathroom-vanity/"'));
+  assert(linked.includes('/shop/p/'));
   console.log(
     'Blog migration, private editing, uploads, conflicts, publication, search, teasers and archive checks passed.',
   );

@@ -6,6 +6,8 @@ Enter the author, date, category, excerpt and introduction. Add tags separated b
 
 Select **Draft** or **Published** and click **Save article**. A future publication date makes an article visible at midnight UTC on that date. Return it to Draft to withdraw it. Saving edits to an already published article updates the public version immediately. If another editor saved first, copy your changes before reloading.
 
+Public articles can link readers across to the shop: when an article's category, tags, title or section titles fully match a shop category or group name (every word of the shop name must appear, stemming plurals), a “Designs to inspire you” block with up to four published designs and a link to the category page appears below the tags. Group matches win over category matches. The original fifteen posts share one generic category and tags, so most show no block until their category or tags are aligned with shop taxonomy (for example category `Bathroom`, tag `Bathroom Vanity`).
+
 ## Storage and recovery
 
 Apply migration 0003_blog.sql to SHOP_DB before deploying. For development use `npx wrangler d1 migrations apply SHOP_DB --local`. Follow the [backup procedure](shop-admin.md) for remote changes. The migration seeds blog_posts and blog_media without overwriting existing records. Keep the JSON collection for offline checks. Never deploy the snapshot build.
