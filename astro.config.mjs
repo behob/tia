@@ -23,7 +23,9 @@ export default defineConfig({
         'astro:route:setup': ({ route }) => {
           // The offline audit server needs prerendered snapshots of the initial collection.
           if (
-            /pages\/(?:blog\/|blog-\[blogView\]\/|blog-(grid|list|standard)\.astro|search\.astro)/.test(route.component)
+            /pages\/(?:blog\/|blog-\[blogView\]\/|blog-(grid|list|standard)\.astro|search\.astro|shop\.astro)/.test(
+              route.component,
+            )
           ) {
             route.prerender = process.env.npm_lifecycle_event === 'build:snapshot';
           }

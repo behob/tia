@@ -59,6 +59,7 @@ function browse(grid: HTMLElement) {
   const status = grid.querySelector<HTMLElement>('[role=status]')!;
   const original = [...results.querySelectorAll<HTMLElement>('[data-category]')];
   const template = original[0];
+  const serverRendered = results.dataset.serverRendered === '1';
   const params = new URLSearchParams(location.search);
   const selected = new Set(params.getAll('category'));
   const size = 12;
@@ -88,6 +89,10 @@ function browse(grid: HTMLElement) {
     const match = (name: string, category: string) =>
       (!cats.length || cats.includes(category)) && matchesSearch(name, query);
     if (!products.length) {
+      // The server-rendered default first page is already correct; leave
+      // its cards, count and pager untouched until the catalogue arrives.
+      // Filtered or deep-linked views keep the interim filtering below.
+      if (serverRendered && !cats.length && !query && page === 1) return;
       // Deep links to design categories match none of the static legacy
       // cards; keep them visible until the catalogue arrives instead of
       // flashing an empty grid.

@@ -1,10 +1,52 @@
 ---
+import { env } from 'cloudflare:workers';
 import ProductCard from '../components/cards/ProductCard.astro';
 import { products } from '../data/products';
 import Layout from '../layouts/Layout.astro';
 import PageHeader from '../components/ui/PageHeader.astro';
 import { categoryUrl } from '../lib/shop/taxonomy';
-const categories = [...new Set(products.map((p) => p.data.category))];
+import { catalogueFirstPage, shopTaxonomy } from '../lib/shop/public-rows';
+import { ensureReady } from '../lib/shop/store';
+import { PUBLIC_CACHE, shopEtag, notModified } from '../lib/shop/http-cache';
+export const prerender = false;
+
+// Server-render the first catalogue page so the count, first cards and
+// their images are correct on first paint and without JavaScript. Any
+// storage failure (or an empty catalogue) falls back to the static
+// original collection below; the client enhancement then swaps in the
+// live catalogue exactly as before.
+const PAGE_SIZE = 12;
+const security = {
+  'Strict-Transport-Security': 'max-age=86400',
+  'Content-Security-Policy': "base-uri 'self'; object-src 'none'; frame-ancestors 'self'; form-action 'self'",
+};
+let shop: Awaited<ReturnType<typeof catalogueFirstPage>> | null = null;
+let categories: { name: string; count?: number }[] = [...new Set(products.map((p) => p.data.category))].map((name) => ({
+  name,
+}));
+try {
+  // Snapshot builds prerender this page for the offline audits; keep them
+  // deterministic by rendering the static collection there (as with the
+  // blog snapshot routes) instead of whatever the local D1 happens to hold.
+  if (import.meta.env.MODE === 'snapshot') throw new Error('Snapshot build.');
+  await ensureReady(env.SHOP_DB);
+  const first = await catalogueFirstPage(env.SHOP_DB, PAGE_SIZE);
+  if (first.total > 0) {
+    const cached = notModified(Astro.request, shopEtag('shop-page', first.revision), security);
+    if (cached) return cached;
+    shop = first;
+    const taxonomy = await shopTaxonomy(env.SHOP_DB);
+    const counts = new Map<string, number>();
+    for (const row of taxonomy.rows) counts.set(row.category, (counts.get(row.category) ?? 0) + row.total);
+    categories = [...counts].sort(([a], [b]) => a.localeCompare(b)).map(([name, count]) => ({ name, count }));
+  }
+} catch {
+  shop = null;
+}
+Astro.response.headers.set('Cache-Control', PUBLIC_CACHE);
+if (shop) Astro.response.headers.set('ETag', shopEtag('shop-page', shop.revision));
+for (const [name, value] of Object.entries(security)) Astro.response.headers.set(name, value);
+const pages = shop ? Math.ceil(shop.total / PAGE_SIZE) : 0;
 ---
 
 <Layout
@@ -48,11 +90,12 @@ const categories = [...new Set(products.map((p) => p.data.category))];
                   <li>
                     <div class="category-row">
                       <label>
-                        <input type="checkbox" id={`cat-${i}`} aria-label={'Filter by ' + cat} value={cat} />
+                        <input type="checkbox" id={`cat-${i}`} aria-label={'Filter by ' + cat.name} value={cat.name} />
                       </label>
-                      <a class="category-link" href={categoryUrl(cat)}>
-                        {cat}
+                      <a class="category-link" href={categoryUrl(cat.name)}>
+                        {cat.name}
                       </a>
+                      {cat.count !== undefined && <small>{cat.count}</small>}
                     </div>
                   </li>
                 ))
@@ -63,19 +106,29 @@ const categories = [...new Set(products.map((p) => p.data.category))];
         </aside>
         <div class="results">
           <div class="top-grid-content">
-            <span role="status">{products.length} items</span><a href="/contact/#enquiry">Request a quote ↗</a>
+            <span role="status">
+              {shop ? `1–${Math.min(PAGE_SIZE, shop.total)} of ${shop.total} items` : `${products.length} items`}
+            </span><a href="/contact/#enquiry">Request a quote ↗</a>
           </div>
-          <div class="collection-grid">
+          <div class="collection-grid" data-server-rendered={shop ? '1' : undefined}>
             {
-              products.map((item) => (
-                <div data-category={item.data.category} data-name={item.data.name}>
-                  <ProductCard item={item} />
-                </div>
-              ))
+              shop
+                ? shop.products.map((item, i) => (
+                    <div data-category={item.category} data-name={item.name}>
+                      <ProductCard item={item} eager={i === 0} />
+                    </div>
+                  ))
+                : products.map((item) => (
+                    <div data-category={item.data.category} data-name={item.data.name}>
+                      <ProductCard item={item} />
+                    </div>
+                  ))
             }
           </div>
-          <nav aria-label="Product pages" hidden id="product-pages">
-            <button type="button">Previous</button><span></span><button type="button">Next</button>
+          <nav aria-label="Product pages" hidden={shop ? pages < 2 : true} id="product-pages">
+            <button type="button" disabled={shop ? true : undefined}>Previous</button><span
+              >{shop && pages > 1 ? `1 / ${pages}` : ''}</span
+            ><button type="button" disabled={shop ? pages < 2 : undefined}>Next</button>
           </nav>
           <p class="mt-30"><a href="/shop/directory/">View the full design directory</a></p>
         </div>

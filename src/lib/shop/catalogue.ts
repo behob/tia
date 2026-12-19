@@ -14,6 +14,18 @@ export interface Product {
   price: number | null;
   status: 'draft' | 'published';
 }
+// Compact catalogue card: the fields the cards=1 index and server-rendered
+// grids need, without the full product details.
+export interface ShopCard {
+  id: string;
+  name: string;
+  category: string;
+  group?: string;
+  estimate?: boolean;
+  alt: string;
+  price: number | null;
+  images: string[];
+}
 export interface Catalogue {
   revision: number;
   categories: string[];

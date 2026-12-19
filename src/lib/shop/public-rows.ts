@@ -1,5 +1,5 @@
 import { toProduct } from './rows';
-import type { Product } from './catalogue';
+import type { Product, ShopCard } from './catalogue';
 
 // Cheap revalidation pre-check: current revision, but only when the given
 // product (if any) is published. Returns null for drafts/missing items so
@@ -62,6 +62,49 @@ export async function publicCatalogue(db: D1Database, id: string | null, cards: 
           images: [cover],
         }))
       : (items.results as { category: string; details: string }[]).map(toProduct),
+  };
+}
+
+// First page of the published catalogue in catalogue (position) order,
+// with the published total and revision. Used to server-render the first
+// /shop/ grid; the client then enhances with the full compact index.
+export async function catalogueFirstPage(db: D1Database, limit: number) {
+  const [state, items, totals] = await db.batch<Record<string, unknown>>([
+    db.prepare('SELECT revision FROM shop_state WHERE id=1'),
+    db
+      .prepare(
+        `SELECT id,name,category,design_group,price,json_extract(details,'$.alt') AS alt,
+                json_extract(details,'$.estimate') AS estimate,json_extract(details,'$.images[0]') AS cover
+         FROM shop_products WHERE status='published' ORDER BY position LIMIT ?1`,
+      )
+      .bind(limit),
+    db.prepare("SELECT count(*) AS total FROM shop_products WHERE status='published'"),
+  ]);
+  if (!state.results.length) throw new Error('Shop catalogue is not initialised.');
+  return {
+    revision: Number(state.results[0].revision),
+    total: Number(totals.results[0].total),
+    products: (
+      items.results as {
+        id: string;
+        name: string;
+        category: string;
+        design_group: string | null;
+        price: number | null;
+        alt?: string;
+        estimate: number | null;
+        cover: string;
+      }[]
+    ).map(({ id, name, category, design_group, price, alt, estimate, cover }): ShopCard => ({
+      id,
+      name,
+      category,
+      group: design_group ?? undefined,
+      price,
+      alt: alt ?? '',
+      estimate: estimate == null ? undefined : Boolean(estimate),
+      images: [cover],
+    })),
   };
 }
 

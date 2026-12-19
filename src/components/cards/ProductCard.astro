@@ -1,11 +1,12 @@
 ---
 import type { CollectionEntry } from 'astro:content';
 import OptimizedImage from '../ui/OptimizedImage.astro';
-import { enquiryHref, priceLabel, productUrl, thumbnail, type Product } from '../../lib/shop/catalogue';
+import { enquiryHref, priceLabel, productUrl, thumbnail, type Product, type ShopCard } from '../../lib/shop/catalogue';
 interface Props {
-  item: CollectionEntry<'products'> | Product;
+  item: CollectionEntry<'products'> | Product | ShopCard;
+  eager?: boolean;
 }
-const { item } = Astro.props;
+const { item, eager } = Astro.props;
 const live = 'images' in item ? item : undefined;
 const { name, category, image } = 'data' in item ? item.data : { ...item, image: item.images[0] };
 const enquiry = enquiryHref(live ?? { id: item.id, name, price: null });
@@ -17,7 +18,14 @@ const enquiry = enquiryHref(live ?? { id: item.id, name, price: null });
     <a class="product-photo" href={productUrl(item.id)} aria-label={name}>
       {
         live ? (
-          <img src={thumbnail(image)} alt={live.alt || name} width="360" height="450" loading="lazy" />
+          <img
+            src={thumbnail(image)}
+            alt={live.alt || name}
+            width="360"
+            height="450"
+            loading={eager ? 'eager' : 'lazy'}
+            fetchpriority={eager ? 'high' : undefined}
+          />
         ) : (
           <OptimizedImage
             sizes="(max-width: 767px) 100vw, (max-width: 1199px) 50vw, (max-width: 1440px) 25vw, 350px"
