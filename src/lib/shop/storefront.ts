@@ -9,6 +9,7 @@ import {
   specs,
   type Product,
 } from './catalogue';
+import { categoryUrl } from './taxonomy';
 
 function replaceImage(img: HTMLImageElement, p: Product) {
   img.alt = p.alt || p.name;
@@ -192,15 +193,25 @@ function browse(grid: HTMLElement) {
         .sort(([a], [b]) => a.localeCompare(b))
         .map(([name, count]) => {
           const li = document.createElement('li'),
+            row = document.createElement('div'),
             label = document.createElement('label'),
             box = document.createElement('input'),
+            link = document.createElement('a'),
             badge = document.createElement('small');
+          row.className = 'category-row';
           box.type = 'checkbox';
           box.value = name;
           box.checked = selected.has(name);
+          box.setAttribute('aria-label', 'Filter by ' + name);
+          // The name navigates to the category landing page; the
+          // checkbox keeps filtering in place on /shop/.
+          link.href = categoryUrl(name);
+          link.textContent = name;
+          link.className = 'category-link';
           badge.textContent = String(count);
-          label.replaceChildren(box, name, badge);
-          li.appendChild(label);
+          label.replaceChildren(box);
+          row.replaceChildren(label, link, badge);
+          li.appendChild(row);
           const children = groups.get(name);
           if (children) {
             const branch = document.createElement('details');
@@ -210,6 +221,8 @@ function browse(grid: HTMLElement) {
             branch.open = box.checked;
             box.addEventListener('change', () => (branch.open = box.checked));
             for (const [group, total] of [...children].sort(([a], [b]) => a.localeCompare(b))) {
+              const groupRow = document.createElement('div');
+              groupRow.className = 'group-row';
               const button = document.createElement('button');
               button.type = 'button';
               button.dataset.group = group;
@@ -223,7 +236,13 @@ function browse(grid: HTMLElement) {
                 types(active ? '' : group);
                 filter();
               };
-              branch.appendChild(button);
+              const pageLink = document.createElement('a');
+              pageLink.href = categoryUrl(name, group);
+              pageLink.className = 'group-link';
+              pageLink.textContent = 'View';
+              pageLink.setAttribute('aria-label', 'View ' + group + ' designs');
+              groupRow.replaceChildren(button, pageLink);
+              branch.appendChild(groupRow);
             }
             li.appendChild(branch);
           }

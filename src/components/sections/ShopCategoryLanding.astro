@@ -1,0 +1,284 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import PageHeader from '../ui/PageHeader.astro';
+import ProductCard from '../cards/ProductCard.astro';
+import type { CategoryPageData } from '../../lib/shop/category-page';
+
+interface Props {
+  data: CategoryPageData;
+}
+const { data } = Astro.props;
+const pageHref = (n: number) => {
+  const base = data.canonicalPath.split('?')[0];
+  return n > 1 ? base + '?page=' + n : base;
+};
+// Windowed page numbers around the current page, always including the
+// first and last page.
+const windowPages = [...new Set([1, data.page - 1, data.page, data.page + 1, data.pages])]
+  .filter((n) => n >= 1 && n <= data.pages)
+  .sort((a, b) => a - b);
+const firstShown = (data.page - 1) * 24 + 1;
+const lastShown = firstShown + data.products.length - 1;
+---
+
+<Layout
+  title={data.title}
+  description={data.description}
+  canonical={new URL(data.canonicalPath, Astro.site).href}
+  robots={data.robots}
+  jsonLd={data.jsonLd}
+  breadcrumb={data.breadcrumb}
+  prevPath={data.prevPath}
+  nextPath={data.nextPath}
+  ogImage={data.products[0]?.images[0]}
+>
+  <PageHeader
+    title={data.heading}
+    headingTag="p"
+    currentPage={data.group ?? data.category}
+    parentLabel="Designs"
+    parentHref="/shop/"
+  />
+  <section class="category-landing">
+    <div class="container container-2">
+      <nav class="crumbs" aria-label="Breadcrumb">
+        {
+          data.breadcrumb.map((crumb, index) => (
+            <>
+              {index > 0 && <span aria-hidden="true">/</span>}
+              {index === data.breadcrumb.length - 1 ? (
+                <span aria-current="page">{crumb.name}</span>
+              ) : (
+                <a href={crumb.href}>{crumb.name}</a>
+              )}
+            </>
+          ))
+        }
+      </nav>
+      <h1>{data.heading}</h1>
+      <p class="intro">{data.intro}</p>
+      <p class="meta">
+        {data.total} designs{data.rangeLabel && <> · {data.rangeLabel}</>} · Estimates are indicative; final pricing is confirmed
+        after measurements and material selection.
+      </p>
+      {
+        data.subcategories.length > 0 && (
+          <nav class="subcategories" aria-label={data.category + ' subcategories'}>
+            <ul>
+              <li>
+                <a href={data.breadcrumb[2].href} aria-current={!data.group ? 'page' : undefined}>
+                  All {data.category}
+                </a>
+              </li>
+              {data.subcategories.map((sub) => (
+                <li>
+                  <a href={sub.href} aria-current={sub.current ? 'page' : undefined}>
+                    {sub.name} <small>({sub.total})</small>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )
+      }
+      <p class="showing" role="status">Showing {firstShown}–{lastShown} of {data.total} designs</p>
+      <div class="collection-grid">
+        {
+          data.products.map((product) => (
+            <div data-category={product.category}>
+              <ProductCard item={product} />
+            </div>
+          ))
+        }
+      </div>
+      {
+        data.pages > 1 && (
+          <nav class="pagination" aria-label={data.heading + ' pages'}>
+            {data.prevPath ? (
+              <a href={data.prevPath} rel="prev">
+                Previous
+              </a>
+            ) : (
+              <span aria-disabled="true">Previous</span>
+            )}
+            {windowPages.map((n, index) => (
+              <>
+                {index > 0 && windowPages[index - 1] < n - 1 && <span aria-hidden="true">…</span>}
+                {n === data.page ? (
+                  <span aria-current="page">{n}</span>
+                ) : (
+                  <a href={pageHref(n)} aria-label={'Page ' + n}>
+                    {n}
+                  </a>
+                )}
+              </>
+            ))}
+            {data.nextPath ? (
+              <a href={data.nextPath} rel="next">
+                Next
+              </a>
+            ) : (
+              <span aria-disabled="true">Next</span>
+            )}
+          </nav>
+        )
+      }
+      <p class="browse-all">
+        <a href="/shop/">Browse the full design library</a> · <a href="/contact/#enquiry">Request a quote</a>
+      </p>
+    </div>
+  </section>
+</Layout>
+<style>
+  .category-landing {
+    padding: 56px 0 110px;
+    --line: #dcd8d0;
+    --bronze: #80572c;
+  }
+  .crumbs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 14px;
+    color: #716a61;
+    margin-bottom: 18px;
+  }
+  .crumbs a {
+    color: var(--bronze);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .category-landing h1 {
+    font-size: clamp(36px, 5vw, 64px);
+    line-height: 1.1;
+    font-weight: 500;
+    margin: 0 0 16px;
+  }
+  .intro {
+    max-width: 760px;
+    line-height: 1.65;
+    margin: 0 0 14px;
+  }
+  .meta {
+    color: #574a3c;
+    margin: 0 0 28px;
+  }
+  .subcategories ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    list-style: none;
+    margin: 0 0 30px;
+    padding: 0;
+  }
+  .subcategories a {
+    display: inline-block;
+    padding: 8px 16px;
+    border: 1px solid #ab8655;
+    border-radius: 100px;
+    color: #76522d;
+    font-weight: 500;
+    font-size: 15px;
+  }
+  .subcategories a:hover,
+  .subcategories a:focus-visible,
+  .subcategories a[aria-current='page'] {
+    background: #76522d;
+    color: #fff;
+  }
+  .subcategories small {
+    font-variant-numeric: tabular-nums;
+  }
+  .showing {
+    margin: 0 0 20px;
+    font-size: 15px;
+  }
+  .collection-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 32px 20px;
+  }
+  .collection-grid :global(.shop-item .shop-thumb) {
+    height: auto;
+    aspect-ratio: 4/5;
+    border-radius: 12px;
+  }
+  .collection-grid :global(.shop-item .shop-thumb img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+  }
+  .collection-grid :global(.shop-item .shop-content) {
+    padding: 16px 0 0;
+    text-align: left;
+    margin: 0;
+  }
+  .collection-grid :global(.shop-item .title) {
+    font-size: 22px;
+    line-height: 1.2;
+    margin: 5px 0;
+    overflow-wrap: anywhere;
+  }
+  .collection-grid :global(.shop-item .price) {
+    font-size: 15px;
+    color: #574a3c;
+  }
+  .collection-grid :global(.shop-thumb > a) {
+    display: block;
+  }
+  .pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 44px;
+    border-top: 1px solid var(--line);
+    padding-top: 24px;
+  }
+  .pagination a,
+  .pagination span {
+    padding: 9px 15px;
+    border-radius: 5px;
+    font-size: 15px;
+  }
+  .pagination a {
+    background: #222;
+    color: #fff;
+  }
+  .pagination span[aria-current='page'] {
+    background: #f6f2eb;
+    color: var(--bronze);
+    font-weight: 600;
+  }
+  .pagination span[aria-disabled='true'] {
+    opacity: 0.4;
+  }
+  .browse-all {
+    margin-top: 36px;
+  }
+  .browse-all a {
+    color: var(--bronze);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  @media (max-width: 1100px) {
+    .collection-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 850px) {
+    .category-landing {
+      padding: 40px 0 70px;
+    }
+    .collection-grid {
+      gap: 24px 12px;
+    }
+    .collection-grid :global(.shop-item .title) {
+      font-size: 18px;
+    }
+    .collection-grid :global(.shop-item .price) {
+      font-size: 13px;
+    }
+  }
+</style>

@@ -32,6 +32,37 @@ const htmlFiles = existsSync(distDir)
   : [];
 const routes = new Set(htmlFiles.map(routeFromHtml));
 if (existsSync('src/pages/shop/directory.astro')) routes.add('/shop/directory');
+// Shop category landing pages are server-rendered from D1, so they have
+// no built HTML. Allow exactly the slug routes declared in the taxonomy
+// map, plus derived slugs for the original furniture categories.
+if (existsSync('src/pages/shop/category/[category].astro')) {
+  const taxonomy = readFileSync('src/lib/shop/taxonomy.ts', 'utf8');
+  const slugValues = (block) => [...block.matchAll(/:\s*'([a-z0-9-]+)'/g)].map((m) => m[1]);
+  const categoryBlock = taxonomy.split('export const SUBCATEGORY_SLUGS')[0];
+  for (const slug of slugValues(categoryBlock)) routes.add('/shop/category/' + slug);
+  // Subcategory routes: pair each group slug with its parent category slug
+  // by walking the nested map in source order.
+  const parentSlugs = {};
+  for (const [, quoted, bare, slug] of categoryBlock.matchAll(/(?:'([^']+)'|(\w+)):\s*'([a-z0-9-]+)'/g))
+    parentSlugs[quoted ?? bare] = slug;
+  const subBlock = taxonomy.split('export const SUBCATEGORY_SLUGS')[1] ?? '';
+  for (const [, quoted, bare, body] of subBlock.matchAll(/(?:'([^']+)'|(\w+)): \{([^}]*)\}/g)) {
+    const parentSlug = parentSlugs[quoted ?? bare];
+    if (!parentSlug) continue;
+    for (const slug of slugValues(body)) routes.add('/shop/category/' + parentSlug + '/' + slug);
+  }
+  const slugify = (name) =>
+    name
+      .toLowerCase()
+      .replace(/&/g, ' ')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+  for (const file of readdirSync('src/content/products')) {
+    if (!file.endsWith('.json')) continue;
+    const product = JSON.parse(readFileSync(join('src/content/products', file), 'utf8'));
+    if (product.category) routes.add('/shop/category/' + slugify(product.category));
+  }
+}
 const publicFiles = new Set();
 
 function walkPublic(dir, base = dir) {

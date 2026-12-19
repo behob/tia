@@ -149,10 +149,29 @@ try {
   assert.equal((await fetch(base + '/designs/00000000000000.webp')).status, 404);
   const sitemapResponse = await fetch(base + '/shop-sitemap.xml');
   const sitemap = await sitemapResponse.text();
-  // Every published product (designs + nine originals) plus /shop/ and the directory.
-  assert.equal(sitemap.split('<loc>').length - 1, total + 2);
-  for (const path of ['/shop/', '/shop/directory/', '/shop/1/', '/shop-details/', '/shop/p/' + imported[0].id + '/'])
+  // Every published product (designs + nine originals), /shop/, the
+  // directory, and the indexable category/subcategory landing pages
+  // (15 categories + 39 groups; the thin original furniture categories
+  // and the four lone-subcategory duplicates stay out).
+  assert.equal(sitemap.split('<loc>').length - 1, total + 2 + 15 + 39);
+  for (const path of [
+    '/shop/',
+    '/shop/directory/',
+    '/shop/1/',
+    '/shop-details/',
+    '/shop/p/' + imported[0].id + '/',
+    '/shop/category/walls/',
+    '/shop/category/walls/tv-walls/',
+    '/shop/category/bathroom/bathroom-vanity/',
+  ])
     assert(sitemap.includes('https://tiadecors.com' + path), path);
+  for (const path of [
+    '/shop/category/sofas/',
+    '/shop/category/chairs/',
+    '/shop/category/tables/',
+    '/shop/category/storage/',
+  ])
+    assert(!sitemap.includes('https://tiadecors.com' + path), path);
   const directory = await fetch(base + '/shop/directory/');
   assert.equal(directory.status, 200);
   assert((await directory.text()).includes(imported[0].id));
@@ -188,6 +207,75 @@ try {
   const head = await conditional('/api/shop/catalogue', cacheChecks[0][1].headers.get('etag'), 'HEAD');
   assert.equal(head.status, 304);
   assert.equal((await fetch(base + '/api/shop/catalogue', { method: 'HEAD' })).status, 200);
+  // Category and subcategory landing pages: server-rendered cards, count,
+  // schema, canonical, pagination and revalidation caching.
+  const walls = await fetch(base + '/shop/category/walls/');
+  assert.equal(walls.status, 200);
+  assert.equal(walls.headers.get('cache-control'), 'public, max-age=0, must-revalidate');
+  const wallsHtml = await walls.text();
+  assert(wallsHtml.includes('Feature wall designs in Dubai'));
+  assert.match(wallsHtml, /<h1[ >]/);
+  assert(wallsHtml.includes('389 designs'));
+  assert(wallsHtml.includes('rel="canonical" href="https://tiadecors.com/shop/category/walls/"'));
+  assert(wallsHtml.includes('"@type":"ItemList"'));
+  assert(wallsHtml.includes('"@type":"BreadcrumbList"'));
+  assert(wallsHtml.includes('/shop/category/walls/tv-walls/'));
+  assert.equal((wallsHtml.match(/data-shop-id=/g) || []).length, 24);
+  assert(!wallsHtml.includes('noindex'));
+  const wallsEtag = walls.headers.get('etag');
+  assert.match(wallsEtag, /^W\/"shop-cat-walls-p1-r\d+-v\d+"$/);
+  assert.equal((await conditional('/shop/category/walls/', wallsEtag)).status, 304);
+  assert.equal((await conditional('/shop/category/walls/', '*')).status, 304);
+  const wallsPage2 = await fetch(base + '/shop/category/walls/?page=2');
+  assert.equal(wallsPage2.status, 200);
+  const wallsPage2Html = await wallsPage2.text();
+  assert(wallsPage2Html.includes('Showing 25–48 of 389 designs'));
+  assert(wallsPage2Html.includes('rel="canonical" href="https://tiadecors.com/shop/category/walls/?page=2"'));
+  assert(wallsPage2Html.includes('rel="prev"'));
+  assert(wallsPage2Html.includes('rel="next"'));
+  assert.notEqual(wallsPage2.headers.get('etag'), wallsEtag);
+  const wallsLast = await fetch(base + '/shop/category/walls/?page=17');
+  assert.equal(wallsLast.status, 200);
+  assert((await wallsLast.text()).includes('Showing 385–389 of 389 designs'));
+  for (const path of [
+    '/shop/category/walls/?page=18',
+    '/shop/category/walls/?page=0',
+    '/shop/category/walls/?page=abc',
+    '/shop/category/no-such-category/',
+    '/shop/category/walls/no-such-group/',
+    '/shop/category/bathroom/tv-walls/',
+  ]) {
+    const missing = await fetch(base + path, { headers: { 'if-none-match': '*' } });
+    assert.equal(missing.status, 404, path);
+    assert.equal(missing.headers.get('cache-control'), 'no-store', path);
+    assert.equal(missing.headers.get('etag'), null, path);
+  }
+  const pageOne = await fetch(base + '/shop/category/walls/?page=1', { redirect: 'manual' });
+  assert.equal(pageOne.status, 301);
+  assert.equal(pageOne.headers.get('location'), '/shop/category/walls/');
+  const vanityPage = await fetch(base + '/shop/category/bathroom/bathroom-vanity/');
+  assert.equal(vanityPage.status, 200);
+  const vanityHtml = await vanityPage.text();
+  assert(vanityHtml.includes('Bathroom Vanity designs in Dubai'));
+  assert(vanityHtml.includes('48 designs'));
+  assert(vanityHtml.includes('/shop/category/bathroom/powder-room/'));
+  assert.equal(
+    (await conditional('/shop/category/bathroom/bathroom-vanity/', vanityPage.headers.get('etag'))).status,
+    304,
+  );
+  // Thin original furniture categories render but stay out of the index.
+  const sofas = await fetch(base + '/shop/category/sofas/');
+  assert.equal(sofas.status, 200);
+  assert((await sofas.text()).includes('noindex, follow'));
+  const cornerDuplicate = await fetch(base + '/shop/category/corner/corner/');
+  assert.equal(cornerDuplicate.status, 200);
+  assert((await cornerDuplicate.text()).includes('noindex, follow'));
+  // Homepage, sector and directory links point at landing pages.
+  const homeHtml = await (await fetch(base + '/')).text();
+  assert(homeHtml.includes('href="/shop/category/walls/"'));
+  assert(!homeHtml.includes('/shop/?category='));
+  const directoryHtml = await (await fetch(base + '/shop/directory/')).text();
+  assert(directoryHtml.includes('href="/shop/category/bathroom/"'));
   browser = await chromium.launch();
   await checkBlog(browser, base, headers);
   const page = await browser.newPage({ extraHTTPHeaders: headers, viewport: { width: 1440, height: 1070 } });
@@ -303,6 +391,11 @@ try {
   assert.equal(await visitor.locator('[data-category]').count(), 12);
   await visitor.getByRole('button', { name: 'Next', exact: true }).click();
   assert(new URL(visitor.url()).searchParams.get('page') === '2');
+  assert.equal(await visitor.locator('.sidebar-list a.category-link[href="/shop/category/bathroom/"]').count(), 1);
+  assert.equal(
+    await visitor.locator('.sidebar-list a.group-link[href="/shop/category/bathroom/bathroom-vanity/"]').count(),
+    1,
+  );
   await visitor.getByRole('checkbox', { name: /Bathroom/ }).check();
   await visitor.getByRole('button', { name: /Bathroom Vanity/ }).click();
   assert.equal(await visitor.locator('#design-type').inputValue(), 'Bathroom Vanity');
@@ -561,6 +654,24 @@ try {
   );
   assert.equal((await conditional('/shop/p/' + digitProduct.id + '/', digitEtag)).status, 404);
   assert(!(await (await fetch(base + '/shop-sitemap.xml')).text()).includes(digitProduct.id));
+  // A category with only drafts has no landing page and never answers 304.
+  assert.equal(
+    (await post({ revision: (await read()).revision, change: { action: 'category', name: 'Draft only' } })).status,
+    200,
+  );
+  assert.equal(
+    (
+      await post({
+        revision: (await read()).revision,
+        change: { action: 'product', product: { ...galleryDraft, id: '', category: 'Draft only', images: [] } },
+      })
+    ).status,
+    200,
+  );
+  const draftOnly = await fetch(base + '/shop/category/draft-only/', { headers: { 'if-none-match': '*' } });
+  assert.equal(draftOnly.status, 404);
+  assert.equal(draftOnly.headers.get('etag'), null);
+  assert(!(await (await fetch(base + '/shop-sitemap.xml')).text()).includes('/shop/category/draft-only/'));
   assert.deepEqual(errors, []);
   console.log(
     'Shop test passed: private access, stale writes, mobile navigation, categories, image upload, protected deletion, draft isolation and deletion, publication, search, details and enquiry.',

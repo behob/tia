@@ -1,0 +1,25 @@
+---
+import { env } from 'cloudflare:workers';
+import ShopCategoryLanding from '../../../../components/sections/ShopCategoryLanding.astro';
+import { loadCategoryPage, PUBLIC_CACHE } from '../../../../lib/shop/category-page';
+export const prerender = false;
+let data;
+try {
+  const result = await loadCategoryPage(
+    env.SHOP_DB,
+    Astro.request,
+    Astro.url,
+    Astro.site,
+    Astro.params.category,
+    Astro.params.subcategory,
+  );
+  if (result instanceof Response) return result;
+  data = result;
+} catch {
+  return new Response('Shop temporarily unavailable.', { status: 503, headers: { 'Cache-Control': 'no-store' } });
+}
+Astro.response.headers.set('Cache-Control', PUBLIC_CACHE);
+Astro.response.headers.set('ETag', data.etag);
+---
+
+<ShopCategoryLanding data={data} />

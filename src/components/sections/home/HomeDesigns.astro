@@ -1,22 +1,23 @@
 ---
 import OptimizedImage from '../../ui/OptimizedImage.astro';
+import { categoryUrl } from '../../../lib/shop/taxonomy';
 interface Props {}
 const categories = [
   {
     label: 'Walls',
-    href: '/shop/?category=Walls',
+    href: categoryUrl('Walls'),
     image: '/assets/img/project/project-img-10.webp',
     alt: 'Minimal contemporary living room',
   },
   {
     label: 'Bedroom',
-    href: '/shop/?category=Bedroom',
+    href: categoryUrl('Bedroom'),
     image: '/assets/img/project/project-img-12.webp',
     alt: 'Warm modern bedroom with built-in storage',
   },
   {
     label: 'Kitchen',
-    href: '/shop/?category=Kitchen',
+    href: categoryUrl('Kitchen'),
     image: '/assets/img/project/project-img-8.webp',
     alt: 'Modern monochrome kitchen',
   },

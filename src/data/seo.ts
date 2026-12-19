@@ -28,6 +28,9 @@ interface JsonLdInput {
   description: string;
   canonicalURL: string;
   ogImageURL: string;
+  // Explicit trail for deep routes (e.g. shop categories); replaces the
+  // default Home > page breadcrumb when supplied.
+  breadcrumb?: { name: string; href: string }[];
 }
 
 export const defaultPageMeta = {
@@ -299,24 +302,31 @@ export function createPageJsonLd(meta: PageMeta, input: JsonLdInput) {
   const breadcrumb = {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
-    itemListElement: [
-      {
-        '@type': 'ListItem',
-        position: 1,
-        name: 'Home',
-        item: siteUrl,
-      },
-      ...(path === '/'
-        ? []
-        : [
-            {
-              '@type': 'ListItem',
-              position: 2,
-              name: input.title.replace(` - ${site.name}`, ''),
-              item: input.canonicalURL,
-            },
-          ]),
-    ],
+    itemListElement: input.breadcrumb
+      ? input.breadcrumb.map((crumb, index) => ({
+          '@type': 'ListItem',
+          position: index + 1,
+          name: crumb.name,
+          item: new URL(crumb.href, siteUrl).href,
+        }))
+      : [
+          {
+            '@type': 'ListItem',
+            position: 1,
+            name: 'Home',
+            item: siteUrl,
+          },
+          ...(path === '/'
+            ? []
+            : [
+                {
+                  '@type': 'ListItem',
+                  position: 2,
+                  name: input.title.replace(` - ${site.name}`, ''),
+                  item: input.canonicalURL,
+                },
+              ]),
+        ],
   };
 
   const schemaType = meta.schemaType ?? 'home';
