@@ -1,4 +1,5 @@
 ---
+import { categoryUrl } from '../../lib/shop/taxonomy';
 interface Props {
   sectorTitle: string;
   categories: string[];
@@ -20,7 +21,7 @@ const { sectorTitle, categories } = Astro.props;
       {
         categories.map((category) => (
           <li>
-            <a href={'/shop/?category=' + encodeURIComponent(category)}>{category} designs</a>
+            <a href={categoryUrl(category)}>{category} designs</a>
           </li>
         ))
       }

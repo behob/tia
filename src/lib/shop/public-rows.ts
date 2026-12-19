@@ -87,13 +87,92 @@ export async function directory(db: D1Database) {
 }
 
 export async function shopSitemap(db: D1Database) {
-  const [state, items] = await db.batch<Record<string, unknown>>([
+  const [state, items, taxonomy] = await db.batch<Record<string, unknown>>([
     db.prepare('SELECT revision FROM shop_state WHERE id=1'),
     db.prepare("SELECT id FROM shop_products WHERE status='published' ORDER BY position"),
+    db.prepare(
+      `SELECT category, design_group AS grp, count(*) AS total
+       FROM shop_products WHERE status='published'
+       GROUP BY category, design_group`,
+    ),
   ]);
   if (!state.results.length) throw new Error('Shop catalogue is not initialised.');
   return {
     revision: Number(state.results[0].revision),
     ids: (items.results as { id: string }[]).map((row) => row.id),
+    taxonomy: (taxonomy.results as { category: string; grp: string | null; total: number }[]).map((row) => ({
+      category: row.category,
+      group: row.grp,
+      total: Number(row.total),
+    })),
+  };
+}
+
+export interface TaxonomyRow {
+  category: string;
+  group: string | null;
+  total: number;
+  minPrice: number | null;
+  maxPrice: number | null;
+}
+
+// Published category/group counts and price ranges in one grouped query,
+// with the catalogue revision. Landing pages resolve slugs against this,
+// and the sitemap derives its category URLs (and noindex threshold) from
+// the same rows, so both always agree with what is published.
+export async function shopTaxonomy(db: D1Database) {
+  const [state, items] = await db.batch<Record<string, unknown>>([
+    db.prepare('SELECT revision FROM shop_state WHERE id=1'),
+    db.prepare(
+      `SELECT category, design_group AS grp, count(*) AS total,
+              min(price) AS min_price, max(price) AS max_price
+       FROM shop_products WHERE status='published'
+       GROUP BY category, design_group`,
+    ),
+  ]);
+  if (!state.results.length) throw new Error('Shop catalogue is not initialised.');
+  return {
+    revision: Number(state.results[0].revision),
+    rows: (
+      items.results as {
+        category: string;
+        grp: string | null;
+        total: number;
+        min_price: number | null;
+        max_price: number | null;
+      }[]
+    ).map((row): TaxonomyRow => ({
+      category: row.category,
+      group: row.grp,
+      total: Number(row.total),
+      minPrice: row.min_price === null ? null : Number(row.min_price),
+      maxPrice: row.max_price === null ? null : Number(row.max_price),
+    })),
+  };
+}
+
+// One page of published products for a category (and optional group),
+// in catalogue order, with the revision the page was read at.
+export async function categoryItems(
+  db: D1Database,
+  category: string,
+  group: string | null,
+  limit: number,
+  offset: number,
+) {
+  const [state, items] = await db.batch<Record<string, unknown>>([
+    db.prepare('SELECT revision FROM shop_state WHERE id=1'),
+    db
+      .prepare(
+        `SELECT category,details FROM shop_products
+         WHERE status='published' AND category=?1 AND (?2 IS NULL OR design_group=?2)
+         ORDER BY position LIMIT ?3 OFFSET ?4`,
+      )
+      .bind(category, group, limit, offset),
+  ]);
+  if (!state.results.length) throw new Error('Shop catalogue is not initialised.');
+  return {
+    revision: Number(state.results[0].revision),
+    products: (items.results as { category: string; details: string }[]).map(toProduct),
   };
 }

@@ -25,6 +25,9 @@ interface Props {
   canonical?: string;
   robots?: string;
   jsonLd?: unknown | unknown[];
+  breadcrumb?: { name: string; href: string }[];
+  prevPath?: string | null;
+  nextPath?: string | null;
 }
 
 const {
@@ -35,6 +38,9 @@ const {
   canonical,
   robots: robotsProp,
   jsonLd: pageJsonLd = [],
+  breadcrumb,
+  prevPath,
+  nextPath,
 } = Astro.props;
 
 const currentPath = Astro.url.pathname;
@@ -64,6 +70,7 @@ const routeJsonLd = createPageJsonLd(resolvedMeta, {
   description,
   canonicalURL,
   ogImageURL,
+  breadcrumb,
 });
 const customJsonLd = Array.isArray(pageJsonLd) ? pageJsonLd : [pageJsonLd];
 
@@ -82,6 +89,8 @@ const jsonLd = [...siteJsonLd, ...routeJsonLd, ...customJsonLd.filter(Boolean)];
     <meta name="description" content={description} />
     <meta name="robots" content={robots} />
     <link rel="canonical" href={canonicalURL} />
+    {prevPath && <link rel="prev" href={new URL(prevPath, siteURL).href} />}
+    {nextPath && <link rel="next" href={new URL(nextPath, siteURL).href} />}
     <link rel="alternate" href={canonicalURL} hreflang="en-ae" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="theme-color" content="#101010" />

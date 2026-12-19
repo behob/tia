@@ -13,6 +13,7 @@ import {
   type Product,
 } from '../lib/shop/catalogue';
 import { site } from '../data/site';
+import { categoryUrl } from '../lib/shop/taxonomy';
 import type { CollectionEntry } from 'astro:content';
 import { products } from '../data/products';
 import ProductCard from '../components/cards/ProductCard.astro';
@@ -68,6 +69,13 @@ const relatedProducts =
   description={meta}
   ogImage={product.image}
   jsonLd={schema}
+  breadcrumb={[
+    { name: 'Home', href: '/' },
+    { name: 'Designs', href: '/shop/' },
+    { name: product.category, href: categoryUrl(product.category) },
+    ...(live?.group ? [{ name: live.group, href: categoryUrl(product.category, live.group) }] : []),
+    { name: product.name, href: productUrl(id) },
+  ]}
 >
   <div class="item-header">
     <PageHeader
@@ -111,7 +119,17 @@ const relatedProducts =
           <div class="product-details">
             <div class="product-info">
               <div class="product-inner">
-                <span class="category">{product.category}</span>
+                <span class="category">
+                  <a href={categoryUrl(product.category)}>{product.category}</a>
+                  {
+                    live?.group && (
+                      <>
+                        {' / '}
+                        <a href={categoryUrl(product.category, live.group)}>{live.group}</a>
+                      </>
+                    )
+                  }
+                </span>
                 {design ? <h1 class="title">{product.name}</h1> : <h2 class="title">{product.name}</h2>}
                 <p class="price">{priceLabel(live?.price ?? null, live?.estimate)}</p>
                 <p class="pricing-desc">{product.description}</p>
@@ -159,7 +177,20 @@ const relatedProducts =
                   <li><a href={enquiry}>Ask about availability</a></li>
                   <li><a href="/shop/">Browse the collection</a></li>
                 </ul>
-                <ul class="product-list"><li>Category: {product.category}</li><li>Reference: TIA-{id}</li></ul>
+                <ul class="product-list">
+                  <li>
+                    Category: <a href={categoryUrl(product.category)}>{product.category}</a>
+                    {
+                      live?.group && (
+                        <>
+                          {' / '}
+                          <a href={categoryUrl(product.category, live.group)}>{live.group}</a>
+                        </>
+                      )
+                    }
+                  </li>
+                  <li>Reference: TIA-{id}</li>
+                </ul>
               </div>
             </div>
           </div>
@@ -241,6 +272,12 @@ const relatedProducts =
   </div>
   <div class="sticky-enquire-spacer" aria-hidden="true"></div>
   <style>
+    .product-info .category a,
+    .product-list a {
+      color: inherit;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
     .product-layout {
       row-gap: 32px;
     }

@@ -3,6 +3,7 @@ import type { APIRoute } from 'astro';
 import { ensureReady } from '../lib/shop/store';
 import { shopSitemap, publicRevision } from '../lib/shop/public-rows';
 import { productUrl } from '../lib/shop/catalogue';
+import { MIN_INDEXABLE_DESIGNS, categoryUrl } from '../lib/shop/taxonomy';
 import { PUBLIC_CACHE, shopEtag, notModified } from '../lib/shop/http-cache';
 
 export const prerender = false;
@@ -16,10 +17,33 @@ export const GET: APIRoute = async ({ site, request }) => {
         if (cached) return cached;
       }
     }
-    const { revision, ids } = await shopSitemap(env.SHOP_DB);
+    const { revision, ids, taxonomy } = await shopSitemap(env.SHOP_DB);
     // Every published product belongs here, including the original numeric
     // items and slugs that start with a digit (e.g. 3d-wall-panel-…).
     const links = ids.map((id) => '<url><loc>' + new URL(productUrl(id), site).href + '</loc></url>');
+    // Category and subcategory landing pages, excluding thin ones below
+    // the indexability threshold (they serve noindex,follow instead).
+    const categoryTotals = new Map<string, number>();
+    for (const row of taxonomy) categoryTotals.set(row.category, (categoryTotals.get(row.category) ?? 0) + row.total);
+    const landing = [
+      ...[...categoryTotals]
+        .filter(([, total]) => total >= MIN_INDEXABLE_DESIGNS)
+        .map(([category]) => categoryUrl(category)),
+      ...taxonomy
+        .filter(
+          (row) =>
+            row.group &&
+            row.total >= MIN_INDEXABLE_DESIGNS &&
+            // Skip a lone subcategory covering its whole category: it
+            // duplicates the category page and serves noindex.
+            !(
+              taxonomy.filter((other) => other.category === row.category && other.group).length === 1 &&
+              row.total === categoryTotals.get(row.category)
+            ),
+        )
+        .map((row) => categoryUrl(row.category, row.group)),
+    ];
+    for (const path of landing.reverse()) links.unshift('<url><loc>' + new URL(path, site).href + '</loc></url>');
     links.unshift('<url><loc>' + new URL('/shop/directory/', site).href + '</loc></url>');
     links.unshift('<url><loc>' + new URL('/shop/', site).href + '</loc></url>');
     return new Response(

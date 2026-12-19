@@ -3,6 +3,7 @@ import ProductCard from '../components/cards/ProductCard.astro';
 import { products } from '../data/products';
 import Layout from '../layouts/Layout.astro';
 import PageHeader from '../components/ui/PageHeader.astro';
+import { categoryUrl } from '../lib/shop/taxonomy';
 const categories = [...new Set(products.map((p) => p.data.category))];
 ---
 
@@ -45,10 +46,14 @@ const categories = [...new Set(products.map((p) => p.data.category))];
               {
                 categories.map((cat, i) => (
                   <li>
-                    <label>
-                      <input type="checkbox" id={`cat-${i}`} aria-label={cat} value={cat} />
-                      {cat}
-                    </label>
+                    <div class="category-row">
+                      <label>
+                        <input type="checkbox" id={`cat-${i}`} aria-label={'Filter by ' + cat} value={cat} />
+                      </label>
+                      <a class="category-link" href={categoryUrl(cat)}>
+                        {cat}
+                      </a>
+                    </div>
                   </li>
                 ))
               }
@@ -198,6 +203,10 @@ const categories = [...new Set(products.map((p) => p.data.category))];
     color: var(--bronze);
     font-weight: 500;
   }
+  .sidebar-list :global(li:has(> .category-row input:checked) > .category-row .category-link) {
+    color: var(--bronze);
+    font-weight: 500;
+  }
   .sidebar-list :global(summary) {
     display: grid;
     place-items: center;
@@ -254,6 +263,46 @@ const categories = [...new Set(products.map((p) => p.data.category))];
   .sidebar-list :global(small) {
     font-variant-numeric: tabular-nums;
     font-size: 12px;
+  }
+  .sidebar-list :global(.category-row) {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 40px;
+  }
+  .sidebar-list :global(.category-row label) {
+    min-height: 0;
+    padding: 0;
+  }
+  .sidebar-list :global(.category-link) {
+    flex: 1;
+    color: inherit;
+    font-size: 15px;
+    line-height: 1.4;
+    padding-block: 6px;
+    overflow-wrap: anywhere;
+  }
+  .sidebar-list :global(.category-link:hover),
+  .sidebar-list :global(.category-link:focus-visible) {
+    color: var(--bronze);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .sidebar-list :global(.group-row) {
+    display: flex;
+    align-items: center;
+  }
+  .sidebar-list :global(.group-row button) {
+    flex: 1;
+    width: auto;
+  }
+  .sidebar-list :global(.group-link) {
+    flex: none;
+    padding: 10px 8px;
+    color: var(--bronze);
+    font-size: 13px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
   #clear-products,
   .top-grid-content a {
