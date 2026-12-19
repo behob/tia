@@ -672,9 +672,46 @@ try {
   assert.equal(draftOnly.status, 404);
   assert.equal(draftOnly.headers.get('etag'), null);
   assert(!(await (await fetch(base + '/shop-sitemap.xml')).text()).includes('/shop/category/draft-only/'));
+  // First-party conversion counter: strict beacon validation, WhatsApp and
+  // enquiry beacons from the browser, totals only behind Access.
+  const conversion = base + '/api/conversion';
+  const beacon = (body, origin = base, contentType = 'text/plain') =>
+    fetch(conversion, {
+      method: 'POST',
+      headers: { ...(origin ? { origin } : {}), 'content-type': contentType },
+      body: typeof body === 'string' ? body : JSON.stringify(body),
+    });
+  assert.equal((await fetch(conversion)).status, 405);
+  assert.equal((await beacon({ event: 'phone', path: '/contact/' }, 'https://example.test')).status, 403);
+  assert.equal((await beacon({ event: 'phone', path: '/contact/' }, null)).status, 403);
+  assert.equal((await beacon({ event: 'purchase', path: '/contact/' })).status, 400);
+  assert.equal((await beacon({ event: 'phone', path: '/contact/?ref=secret' })).status, 400);
+  assert.equal((await beacon({ event: 'phone', path: '/admin/' })).status, 400);
+  assert.equal((await beacon({ event: 'phone', path: 'https://example.test/' })).status, 400);
+  assert.equal((await beacon({ event: 'phone', path: '/contact/', extra: 1 })).status, 400);
+  assert.equal((await beacon('not json')).status, 400);
+  assert.equal((await beacon({ event: 'phone', path: '/contact/' }, base, 'text/html')).status, 415);
+  assert.equal((await beacon({ event: 'phone', path: '/contact/' })).status, 204);
+  assert.equal((await beacon({ event: 'phone', path: '/contact' })).status, 204);
+  await visitor.context().route('https://wa.me/**', (route) => route.abort());
+  await visitor.goto(base + '/shop/1/');
+  const whatsappBeacon = visitor.waitForRequest((req) => req.url() === conversion && req.method() === 'POST');
+  await visitor.locator('.whatsapp-cta').first().click();
+  assert.deepEqual(JSON.parse((await whatsappBeacon).postData()), { event: 'whatsapp', path: '/shop/1/' });
+  const enquiryBeacon = visitor.waitForRequest((req) => req.url() === conversion && req.method() === 'POST');
+  await visitor.evaluate(() => window.dispatchEvent(new CustomEvent('tia:conversion', { detail: 'enquiry' })));
+  assert.deepEqual(JSON.parse((await enquiryBeacon).postData()), { event: 'enquiry', path: '/shop/1/' });
+  await delay(300);
+  const adminHtml = await (await fetch(base + '/admin/', { headers })).text();
+  assert(adminHtml.includes('id="conversions"'));
+  assert(adminHtml.includes('WhatsApp click'));
+  assert(adminHtml.includes('Enquiry submitted'));
+  assert(adminHtml.includes('<td>/contact</td>'));
+  assert(adminHtml.includes('<td>/shop/1</td>'));
+  assert.equal((await fetch(base + '/admin/')).status, 403);
   assert.deepEqual(errors, []);
   console.log(
-    'Shop test passed: private access, stale writes, mobile navigation, categories, image upload, protected deletion, draft isolation and deletion, publication, search, details and enquiry.',
+    'Shop test passed: private access, stale writes, mobile navigation, categories, image upload, protected deletion, draft isolation and deletion, publication, search, details, enquiry and conversion counting.',
   );
 } finally {
   await browser?.close();
