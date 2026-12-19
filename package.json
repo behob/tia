@@ -14,7 +14,8 @@
   "dependencies": {
     "@astrojs/cloudflare": "^14.4.11",
     "@astrojs/sitemap": "^3.7.8",
-    "astro": "^7.5.2"
+    "astro": "^7.5.2",
+    "jose": "^6.3.1"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
@@ -67,7 +68,8 @@
     "audit:images": "node scripts/audit-image-output.mjs",
     "audit:release": "node scripts/audit-release.mjs",
     "test:release": "node scripts/test-release.mjs",
-    "build:release": "npm run audit:release && npm run build:legacy && npm run build && npm run audit:release -- --built"
+    "build:release": "npm run audit:release && npm run build:legacy && npm run build && npm run audit:release -- --built",
+    "test:shop": "node scripts/shop-admin/test.mjs"
   },
   "type": "module"
 }

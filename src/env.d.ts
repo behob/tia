@@ -8,6 +8,9 @@ declare namespace App {
 
 declare namespace Cloudflare {
   interface Env {
+    SHOP_ACCESS_TEAM?: string;
+    SHOP_ACCESS_AUD?: string;
+    SHOP_TEST_PUBLIC_KEY?: string;
     CONTACT_EMAIL?: string;
     SENDER_EMAIL?: string;
     RESEND_API_KEY?: string;

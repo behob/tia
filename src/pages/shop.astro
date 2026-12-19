@@ -86,12 +86,13 @@ import PageHeader from '../components/ui/PageHeader.astro';
   </section>
 
   <script>
+    import '../lib/shop/storefront';
     const form = document.querySelector<HTMLFormElement>('.shop-grid .search-form')!;
     const field = form.querySelector('input')!;
-    const boxes = document.querySelectorAll<HTMLInputElement>('.shop-grid input[type=checkbox]');
+    const boxes = () => document.querySelectorAll<HTMLInputElement>('.shop-grid input[type=checkbox]');
     function filter() {
       const query = field.value.trim().toLowerCase();
-      const selected = Array.from(boxes)
+      const selected = Array.from(boxes())
         .filter((box) => box.checked)
         .map((box) => box.value);
       let count = 0;
@@ -111,7 +112,8 @@ import PageHeader from '../components/ui/PageHeader.astro';
       filter();
     });
     field.addEventListener('input', filter);
-    boxes.forEach((box) => box.addEventListener('change', filter));
+    document.querySelector('.shop-grid .sidebar-list')!.addEventListener('change', filter);
+    document.addEventListener('shop-ready', filter);
     filter();
   </script>
 </Layout>

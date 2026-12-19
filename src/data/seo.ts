@@ -146,6 +146,12 @@ export const routeMeta = {
     description: 'Browse our gallery of stunning interior design projects.',
     schemaType: 'portfolio',
   },
+  '/admin': {
+    title: 'Shop administration · TIA Interior',
+    description: 'Private product and category management for TIA Interior.',
+    robots: 'noindex, nofollow',
+    schemaType: 'utility',
+  },
   '/shop': {
     title: 'Shop - TIA Interior',
     description: 'Browse our curated collection of furniture and decor.',

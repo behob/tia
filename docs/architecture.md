@@ -1,6 +1,10 @@
 # Project architecture
 
-Updated 18 December 2026. Current implementation is described below. See [requirements](prd.md) and [working rules](rules.md).
+Updated 19 December 2026. Current implementation is described below. See [requirements](prd.md) and [working rules](rules.md).
+
+## Hosted shop
+
+The [shop dashboard](shop-admin.md) uses an on-demand Astro page and same-origin API under /admin. The Worker verifies the Access issuer, audience, signature, expiry and application identity on every private request. A single revision-checked D1 update covers category changes and their product references. Images have independent IDs and binary storage. An authenticated upload is private until referenced by a published product. Public endpoints read only published items and their images. The original Astro collection remains the initial catalogue and the static fallback. New detail URLs render on demand.
 
 ## About and sector delivery
 
@@ -68,7 +72,7 @@ Keep the Cloudflare adapter on the [14.x line](https://github.com/withastro/astr
 
 | Path                                                | Responsibility                                                                                                                                                                   |
 | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/pages/`                                        | File-based routes; collection-driven article/project/team/sector pages; legacy compatibility and remaining template pages. `api/` contains two server endpoints.                 |
+| `src/pages/`                                        | File-based routes; collection-driven article/project/team/sector pages; legacy compatibility and remaining template pages. Form handlers and public shop data live in `api/`. Private shop routes live in `admin/`.                 |
 | `src/layouts/`                                      | `Layout` supplies HTML shell, metadata, shared controls and asset loading. `BlogArchiveLayout`, `BlogSingleLayout`, `SectorLayout` compose content.                              |
 | `src/components/`                                   | `layout/` navigation/footer; `cards/` records; `sections/` reusable content/forms; `sections/sectors/` preserved sector sections; `ui/` controls/images; `seo/` asset selection. |
 | `src/content/`, `src/content.config.ts`             | JSON source records and collection schemas. Filenames supply persistent collection IDs.                                                                                          |

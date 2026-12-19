@@ -4,6 +4,10 @@ Updated 19 December 2026. Status vocabulary: `todo`, `in_progress`, `blocked`, `
 
 The December modernization and breadcrumb releases passed public checks. See [local verification](astro-modernization.md).
 
+## Shop administration
+
+- SHOP-001 · in_progress · [Hosted shop administration](shop-admin.md). Verify the Access policy, migration, production sign-in and an approved publication before marking live activation complete.
+
 ## Secure DNS paint measurements
 
 - Added [standard and controlled mobile runs](performance-baseline.md#secure-dns-and-simulated-paint-timing-19-december-2026) for Home and Design. All 20 controlled scores reached 99–100. The standard target remains open with 12 of 20 visits at 99–100. Keep reporting both samples separately.

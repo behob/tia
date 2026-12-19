@@ -20,7 +20,7 @@ export default defineConfig({
     sitemap({
       filter: (url) =>
         !redirects.has(new URL(url).pathname) &&
-        !/^\/(?:index-[2-9]|blog-(?:list|standard|single|details)|search|404|error-page|coming-soon)(?:\/|$)/.test(
+        !/^\/(?:admin|index-[2-9]|blog-(?:list|standard|single|details)|search|404|error-page|coming-soon)(?:\/|$)/.test(
           new URL(url).pathname,
         ),
     }),
@@ -29,6 +29,6 @@ export default defineConfig({
     imageService: 'compile',
   }),
   output: 'static',
-  // The only on-demand routes are stateless form handlers.
+  // The forms and Access-protected shop do not require Astro sessions.
   session: false,
 });

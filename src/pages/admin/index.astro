@@ -1,0 +1,217 @@
+---
+import { routeMeta } from '../../data/seo';
+import { env } from 'cloudflare:workers';
+import { identity, protect } from '../../lib/shop/access';
+import '../../assets/shop-admin.css';
+export const prerender = false;
+const email = await identity(Astro.request, env);
+protect(Astro.response.headers);
+if (!email)
+  return new Response('Private shop administration. Sign in through Cloudflare Access.', {
+    status: 403,
+    headers: Astro.response.headers,
+  });
+const nav = [
+  ['overview', 'Overview'],
+  ['products', 'Products'],
+  ['categories', 'Categories'],
+  ['media', 'Media library'],
+];
+const icons: Record<string, string> = {
+  overview: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+  products: 'M12 2 3 7v10l9 5 9-5V7L12 2Zm0 20V12l9-5M3 7l9 5M7.5 4.5l9 5V14',
+  categories: 'M3 4h7l2 3h9v13H3V4Zm0 6h18',
+  media: 'M3 4h18v16H3z M3 17l6-6 4 4 3-3 5 5 M16 8h.1',
+  add: 'M12 4v16M4 12h16',
+  arrow: 'M6 18 18 6M6 6h12v12',
+  edit: 'M4 16 16 4l4 4L8 20H4v-4Zm9-9 4 4',
+  close: 'M5 5l14 14M19 5 5 19',
+  search: 'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 6 6',
+  logout: 'M10 4H4v16h6m-1-8h12m-5-5 5 5-5 5',
+  upload: 'M12 16V3m-5 5 5-5 5 5M4 15v6h16v-6',
+  check: 'M4 13l5 5L20 6',
+  menu: 'M3 5h18M3 12h18M3 19h18',
+  draft: 'M5 3h10l4 4v14H5z M9 11h6m-6 5h4',
+};
+---
+
+<!doctype html>
+<html lang="en">
+  <head
+    ><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><meta
+      name="robots"
+      content={routeMeta['/admin'].robots}
+    />
+    <title>{routeMeta['/admin'].title}</title><link rel="stylesheet" href="/assets/css/brand-fonts.css" /></head
+  >
+  <body>
+    <svg width="0" height="0" aria-hidden="true" class="sprite"
+      >{
+        Object.entries(icons).map(([name, path]) => (
+          <symbol id={'icon-' + name} viewBox="0 0 24 24">
+            <path d={path} />
+          </symbol>
+        ))
+      }</svg
+    >
+    <aside id="sidebar">
+      <div class="brand">
+        <img src="/assets/img/logo/tia.svg" alt="TIA Interior" width="124" height="29" /><button
+          class="mobile"
+          id="hide-nav"
+          aria-label="Close navigation"><svg><use href="#icon-close"></use></svg></button
+        >
+      </div>
+      <nav aria-label="Shop management">
+        <small>Workspace</small>{
+          nav.map(([key, label]) => (
+            <a href={'#' + key}>
+              <svg>
+                <use href={'#icon-' + key} />
+              </svg>
+              {label}
+            </a>
+          ))
+        }
+      </nav>
+      <div class="user">
+        <b>{email.charAt(0).toUpperCase()}</b><div><strong>Shop admin</strong><span title={email}>{email}</span></div><a
+          href="/cdn-cgi/access/logout"
+          aria-label="Sign out"><svg><use href="#icon-logout"></use></svg></a
+        >
+      </div>
+    </aside>
+    <button id="shade" hidden aria-label="Dismiss navigation"></button>
+    <header>
+      <button class="mobile" id="show-nav" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar"
+        ><svg><use href="#icon-menu"></use></svg></button
+      ><span>Shop admin</span><span class="sep">/</span><strong id="crumb">Overview</strong><a
+        href="/shop/"
+        target="_blank"
+        rel="noopener">View shop <svg><use href="#icon-arrow"></use></svg></a
+      >
+    </header>
+    <main>
+      <div id="hero">
+        <div><small>TIA Interior &nbsp; / &nbsp; Shop</small><h1>Shop overview</h1></div><button
+          id="create"
+          class="primary"><svg><use href="#icon-add"></use></svg><span>Add product</span></button
+        >
+      </div>
+      <div id="stats"></div>
+      <div id="error" role="alert" hidden></div>
+      <section id="panel">
+        <div class="tools">
+          <h2>Product catalogue</h2><label class="search"
+            ><svg><use href="#icon-search"></use></svg><input
+              type="search"
+              placeholder="Search products"
+              aria-label="Search products"
+            /></label
+          ><select id="filter" aria-label="Filter by category"></select><select id="state" aria-label="Filter by status"
+            ><option value="">All statuses</option><option value="published">Published</option><option value="draft"
+              >Draft</option
+            ></select
+          >
+        </div>
+        <div id="results" aria-live="polite">Loading catalogue…</div>
+        <footer>
+          <span id="count"></span><button id="more">View all products <svg><use href="#icon-arrow"></use></svg></button>
+        </footer>
+      </section>
+    </main>
+    <dialog id="editor" aria-labelledby="editor-title">
+      <form id="product">
+        <div class="bar">
+          <h2 id="editor-title">Add product</h2><button type="button" class="dismiss" aria-label="Close editor"
+            ><svg><use href="#icon-close"></use></svg></button
+          >
+        </div>
+        <div class="scroll">
+          <h3>Product details</h3>
+          <label>Product name<input name="name" required maxlength="80" placeholder="e.g. Linen lounge chair" /></label>
+          <div class="pair">
+            <label>Category<select name="category" required></select></label><label
+              >Price (AED)<input
+                type="number"
+                name="price"
+                min="0.01"
+                max="99999999"
+                step="0.01"
+                placeholder="Price on request"
+              /></label
+            >
+          </div>
+          <button type="button" id="inline-category">+ Add category</button>
+          <label
+            >Description<textarea
+              name="description"
+              rows="4"
+              maxlength="1500"
+              placeholder="Describe the piece, its design and how it can be used."></textarea></label
+          >
+          <h3>Product images</h3><p>The first image is the cover. Choose up to six photographs.</p>
+          <div id="chosen"></div>
+          <div class="uploads">
+            <button type="button" id="upload"><svg><use href="#icon-upload"></use></svg>Upload images</button><button
+              type="button"
+              id="pick">Choose from library</button
+            >
+          </div>
+          <label
+            >Cover image description<input
+              name="alt"
+              maxlength="120"
+              placeholder="Defaults to the product name"
+            /></label
+          >
+          <h3>Specifications</h3>
+          <div class="pair">
+            <label>Material<input name="material" maxlength="120" placeholder="Solid oak" /></label><label
+              >Finish<input name="finish" maxlength="120" placeholder="Natural satin" /></label
+            >
+          </div>
+          <label>Dimensions<input name="dimensions" maxlength="120" placeholder="W 80 × D 90 × H 75 cm" /></label>
+          <label
+            >Status<select name="status"
+              ><option value="draft">Draft</option><option value="published">Published</option></select
+            ></label
+          >
+        </div>
+        <div class="actions">
+          <button id="discard" type="button">Delete draft</button><button class="dismiss" type="button">Cancel</button
+          ><button class="primary">Save product</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="category" aria-labelledby="category-title">
+      <form>
+        <div class="bar">
+          <h2 id="category-title">Add category</h2><button type="button" class="dismiss" aria-label="Close"
+            ><svg><use href="#icon-close"></use></svg></button
+          >
+        </div><div class="scroll">
+          <label>Category name<input required name="category" maxlength="50" placeholder="e.g. Lighting" /></label><p>
+            Categories appear in the shop when they have published products.
+          </p>
+        </div><div class="actions">
+          <button type="button" class="dismiss">Cancel</button><button class="primary">Save category</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="library" aria-labelledby="library-title">
+      <div class="bar">
+        <h2 id="library-title">Select images</h2><button class="dismiss" aria-label="Close library"
+          ><svg><use href="#icon-close"></use></svg></button
+        >
+      </div><div id="options" class="scroll gallery"></div><div class="actions">
+        <button class="primary dismiss">Done</button>
+      </div>
+    </dialog>
+    <input hidden id="files" type="file" multiple accept="image/webp,image/jpeg,image/png" />
+    <div role="status" id="toast" hidden></div>
+    <script>
+      import '../../lib/shop/admin';
+    </script>
+  </body>
+</html>

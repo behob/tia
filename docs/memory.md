@@ -1,6 +1,8 @@
 # Project memory
 
-Last updated: 18 December 2026. Read [rules](rules.md), [PRD](prd.md) and relevant source before changes. This is a handoff, not a substitute for inspection.
+Last updated: 19 December 2026. Read [rules](rules.md), [PRD](prd.md) and relevant source before changes. This is a handoff, not a substitute for inspection.
+
+The hosted [shop dashboard](shop-admin.md) requires Cloudflare Access and a dedicated D1 binding. Production setup is pending. Keep the original product URLs and enquiry flow.
 
 Blog taxonomy archives share the compact Home Bootstrap subset. About and Spaces use a second generated subset. See [sector delivery](architecture.md#about-and-sector-delivery) for bundle selection and deferred animations.
 

@@ -1,0 +1,472 @@
+import { priceLabel, productUrl, type Product, type Catalogue } from './catalogue';
+
+const get = <T = HTMLElement>(selector: string) => document.querySelector(selector) as T;
+function node<K extends keyof HTMLElementTagNameMap>(tag: K, text = '', className = '') {
+  const el = document.createElement(tag);
+  el.className = className;
+  el.textContent = text;
+  return el;
+}
+function add(parent: Node, ...nodes: Node[]) {
+  for (const child of nodes) parent.appendChild(child);
+}
+function icon(name: string) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  const use = document.createElementNS(svg.namespaceURI, 'use');
+  use.setAttribute('href', '#icon-' + name);
+  svg.setAttribute('aria-hidden', 'true');
+  add(svg, use);
+  return svg;
+}
+function button(label: string, fn: () => void, symbol = '') {
+  const el = node('button', symbol ? '' : label, symbol ? 'icon' : '');
+  el.type = 'button';
+  el.onclick = fn;
+  if (symbol) {
+    el.title = label;
+    el.setAttribute('aria-label', label);
+    add(el, icon(symbol));
+  }
+  return el;
+}
+function photo(src: string, alt = '') {
+  const img = node('img');
+  img.alt = alt;
+  img.loading = 'lazy';
+  img.src = src.startsWith('/api/') ? '/admin/api?image=' + src.split('/').pop()!.split('.')[0] : src;
+  return img;
+}
+const results = get('#results'),
+  editor = get<HTMLDialogElement>('#editor'),
+  category = get<HTMLDialogElement>('#category'),
+  library = get<HTMLDialogElement>('#library');
+const filter = get<HTMLSelectElement>('#filter'),
+  state = get<HTMLSelectElement>('#state'),
+  search = get<HTMLInputElement>('.search input'),
+  files = get<HTMLInputElement>('#files');
+const form = get<HTMLFormElement>('#product');
+const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement;
+const categoryInput = get<HTMLInputElement>('#category input');
+const titles: Record<string, string> = {
+  overview: 'Overview',
+  products: 'Products',
+  categories: 'Categories',
+  media: 'Media library',
+};
+let data: Catalogue;
+let page = 'overview',
+  previous = '',
+  editing = '',
+  selected: string[] = [],
+  busy = false,
+  dirty = false;
+let timer = 0;
+function notify(message: string) {
+  const toast = get('#toast');
+  toast.textContent = message;
+  toast.hidden = false;
+  clearTimeout(timer);
+  timer = window.setTimeout(() => (toast.hidden = true), 3500);
+}
+async function request<T = Catalogue>(body?: Blob | string): Promise<T> {
+  const res = await fetch(
+    '/admin/api',
+    body
+      ? {
+          method: 'POST',
+          body,
+          headers: {
+            'X-Shop-Admin': '1',
+            'Content-Type': typeof body === 'string' ? 'application/json' : 'image/webp',
+          },
+        }
+      : {},
+  );
+  if (!res.headers.get('content-type')?.includes('application/json')) throw Error('Session expired. Sign in again.');
+  const json = await res.json();
+  if (!res.ok) throw Error((json as { error?: string }).error || 'Could not save changes.');
+  return json as T;
+}
+async function run(task: () => Promise<void>) {
+  if (busy) return;
+  busy = true;
+  get('#error').hidden = true;
+  document.querySelectorAll('.message').forEach((el) => el.remove());
+  document.querySelectorAll<HTMLButtonElement>('button').forEach((b) => {
+    if (!b.disabled) {
+      b.disabled = true;
+      b.dataset.busy = '1';
+    }
+  });
+  try {
+    await task();
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Could not complete this action.';
+    const active = [category, library, editor].find((d) => d.open);
+    if (active) active.querySelector('.actions')!.insertAdjacentElement('beforebegin', node('div', message, 'message'));
+    else {
+      get('#error').textContent = message;
+      get('#error').hidden = false;
+    }
+  } finally {
+    busy = false;
+    document.querySelectorAll<HTMLButtonElement>('button[data-busy]').forEach((b) => {
+      b.disabled = false;
+      delete b.dataset.busy;
+    });
+  }
+}
+async function save(change: unknown) {
+  data = await request(JSON.stringify({ revision: data.revision, change }));
+  draw();
+}
+function options(select: HTMLSelectElement, first: string, value: string) {
+  select.replaceChildren(new Option(first, ''), ...data.categories.map((c) => new Option(c, c)));
+  select.value = data.categories.includes(value) ? value : '';
+}
+function draw() {
+  const { products, categories, media } = data;
+  const published = products.filter((p) => p.status === 'published').length;
+  const stats = get('#stats');
+  stats.replaceChildren();
+  for (const [label, value, symbol, target, status] of [
+    ['Total products', products.length, 'products', 'products', ''],
+    ['Published', published, 'check', 'products', 'published'],
+    ['Drafts', products.length - published, 'draft', 'products', 'draft'],
+    ['Categories', categories.length, 'categories', 'categories', ''],
+  ] as const) {
+    const btn = button(label, () => {
+      navigate(target);
+      state.value = status;
+      list();
+    });
+    add(btn, icon(symbol), node('span', String(value), 'value'));
+    add(stats, btn);
+  }
+  options(filter, 'All categories', filter.value);
+  get('#create').querySelector('span')!.textContent =
+    page === 'categories' ? 'Add category' : page === 'media' ? 'Upload images' : 'Add product';
+  get('.tools h2').textContent =
+    page === 'categories'
+      ? 'All categories'
+      : page === 'media'
+        ? 'All images'
+        : page === 'overview'
+          ? 'Product catalogue'
+          : 'All products';
+  get('h1').textContent = page === 'overview' ? 'Shop overview' : titles[page];
+  get('#crumb').textContent = titles[page];
+  document.querySelectorAll('nav a').forEach((a) => {
+    if (a.getAttribute('href') === '#' + page) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  });
+  filter.hidden = state.hidden = page === 'categories' || page === 'media';
+  get('.search').hidden = page === 'media';
+  search.placeholder = page === 'categories' ? 'Search categories' : 'Search products';
+  search.setAttribute('aria-label', search.placeholder);
+  get('#more').hidden = page !== 'overview';
+  if (page === 'media') {
+    const grid = node('div', '', 'gallery');
+    for (const src of media) {
+      const names = products.filter((p) => p.images.includes(src)).map((p) => p.name);
+      const btn = button('', () => openEditor(undefined, src));
+      btn.title = 'Create product with this image';
+      add(btn, photo(src), node('span', names.join(', ') || 'Available · Add product'));
+      add(grid, btn);
+    }
+    results.replaceChildren(grid);
+    get('#count').textContent = media.length + ' images';
+  } else list();
+}
+function list() {
+  if (!data || page === 'media') return;
+  const cats = page === 'categories',
+    query = search.value.trim().toLowerCase();
+  const table = node('table'),
+    head = table.createTHead().insertRow(),
+    body = table.createTBody();
+  for (const text of cats
+    ? ['Category', 'Products', 'Published', 'Actions']
+    : ['Product', 'Category', 'Price', 'Status', 'Actions'])
+    add(head, node('th', text));
+  const matches = data.products.filter(
+    (p) =>
+      (!filter.value || p.category === filter.value) &&
+      (!state.value || p.status === state.value) &&
+      [p.name, p.category, 'TIA-' + p.id].some((v) => v.toLowerCase().includes(query)),
+  );
+  if (cats) {
+    for (const name of data.categories.filter((c) => c.toLowerCase().includes(query))) {
+      const items = data.products.filter((p) => p.category === name),
+        row = body.insertRow();
+      const btn = button(name, () => {
+        navigate('products');
+        filter.value = name;
+        list();
+      });
+      btn.className = 'item';
+      const image = items.find((p) => p.images.length)?.images[0];
+      btn.insertBefore(image ? photo(image) : icon('categories'), btn.firstChild);
+      add(row.insertCell(), btn);
+      row.insertCell().textContent = items.length + ' products';
+      row.insertCell().textContent = items.filter((p) => p.status === 'published').length + ' published';
+      const actions = row.insertCell();
+      add(
+        actions,
+        button('Rename ' + name, () => openCategory(name), 'edit'),
+      );
+      if (!items.length)
+        add(
+          actions,
+          button(
+            'Delete ' + name,
+            () => {
+              if (confirm('Delete ' + name + '?')) void run(() => save({ action: 'removeCategory', name }));
+            },
+            'close',
+          ),
+        );
+    }
+  } else
+    for (const p of page === 'overview' ? matches.slice(0, 5) : matches) {
+      const row = body.insertRow(),
+        btn = button('', () => openEditor(p));
+      btn.className = 'item';
+      const title = node('span', p.name);
+      add(title, node('span', 'TIA-' + p.id));
+      add(btn, p.images.length ? photo(p.images[0]) : node('span', '', 'empty-image'), title);
+      add(row.insertCell(), btn);
+      row.insertCell().textContent = p.category;
+      row.insertCell().textContent = priceLabel(p.price);
+      add(row.insertCell(), node('span', p.status === 'draft' ? 'Draft' : 'Published', 'pill ' + p.status));
+      const actions = row.insertCell();
+      if (p.status === 'published') {
+        const view = node('a', '', 'icon');
+        view.href = productUrl(p.id);
+        view.target = '_blank';
+        view.rel = 'noopener';
+        view.title = 'View ' + p.name + ' in shop';
+        view.setAttribute('aria-label', view.title);
+        add(view, icon('arrow'));
+        add(actions, view);
+      }
+      add(
+        actions,
+        button('Edit ' + p.name, () => openEditor(p), 'edit'),
+      );
+    }
+  const count = body.rows.length;
+  get('#count').textContent = cats ? count + ' categories' : 'Showing ' + count + ' of ' + matches.length + ' products';
+  results.replaceChildren(count ? table : node('div', 'No matches. Try a different search or filter.', 'empty'));
+}
+function openCategory(name = '') {
+  previous = name;
+  categoryInput.value = name;
+  get('#category-title').textContent = name ? 'Rename category' : 'Add category';
+  category.showModal();
+  categoryInput.focus();
+}
+get<HTMLFormElement>('#category form').onsubmit = (e) => {
+  e.preventDefault();
+  void run(async () => {
+    const name = categoryInput.value.trim();
+    await save({ action: 'category', name, previous: previous || undefined });
+    if (editor.open) {
+      options(get('#product select[name=category]'), 'Select category', name);
+      dirty = true;
+    }
+    category.close();
+    if (!editor.open) notify('Category saved');
+  });
+};
+function thumbnails() {
+  const chosen = get('#chosen');
+  chosen.replaceChildren();
+  selected.forEach((src, i) => {
+    const box = node('div');
+    add(
+      box,
+      photo(src, 'Product image ' + (i + 1)),
+      i
+        ? button('Set cover', () => {
+            selected.unshift(...selected.splice(i, 1));
+            dirty = true;
+            thumbnails();
+          })
+        : node('strong', 'Cover'),
+      button(
+        'Remove image ' + (i + 1),
+        () => {
+          selected.splice(i, 1);
+          dirty = true;
+          thumbnails();
+        },
+        'close',
+      ),
+    );
+    add(chosen, box);
+  });
+}
+function openEditor(p?: Product, src?: string) {
+  form.reset();
+  editing = p?.id || '';
+  selected = p ? [...p.images] : src ? [src] : [];
+  dirty = !!src;
+  get('#editor-title').textContent = p ? 'Edit product' : 'Add product';
+  options(get('#product select[name=category]'), 'Select category', p?.category || filter.value);
+  if (p)
+    for (const key of ['name', 'price', 'description', 'alt', 'material', 'dimensions', 'finish', 'status'] as const)
+      field(key).value = String(p[key] ?? '');
+  field('status').disabled = /^\d+$/.test(editing);
+  get('#discard').hidden = p?.status !== 'draft';
+  thumbnails();
+  editor.showModal();
+  get('#product .scroll').scrollTop = 0;
+  field('name').focus();
+}
+form.oninput = () => (dirty = true);
+form.onsubmit = (e) => {
+  e.preventDefault();
+  void run(async () => {
+    const product = {
+      ...Object.fromEntries(new FormData(form)),
+      id: editing,
+      status: field('status').value,
+      price: field('price').value ? Number(field('price').value) : null,
+      images: selected,
+    };
+    await save({ action: 'product', product });
+    dirty = false;
+    editor.close();
+    notify(product.status === 'published' ? 'Published to the shop' : 'Draft saved');
+  });
+};
+get('#discard').onclick = () => {
+  if (confirm('Permanently delete this draft?'))
+    void run(async () => {
+      await save({ action: 'discard', id: editing });
+      dirty = false;
+      editor.close();
+      notify('Draft deleted');
+    });
+};
+get('#pick').onclick = () => {
+  const grid = get('#options');
+  grid.replaceChildren();
+  data.media.forEach((src, i) => {
+    const btn = button('', () => {
+      if (selected.includes(src)) selected.splice(selected.indexOf(src), 1);
+      else if (selected.length < 6) selected.push(src);
+      else {
+        get('#library-title').textContent = 'Six images selected. Remove one to add another.';
+        return;
+      }
+      dirty = true;
+      btn.setAttribute('aria-pressed', String(selected.includes(src)));
+      thumbnails();
+      get('#library-title').textContent = 'Select images';
+    });
+    btn.setAttribute('aria-pressed', String(selected.includes(src)));
+    add(btn, photo(src, 'Image ' + (i + 1)));
+    add(grid, btn);
+  });
+  get('#library-title').textContent = 'Select images';
+  library.showModal();
+};
+async function compress(file: File) {
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 12000000)
+    throw Error('Choose JPEG, PNG or WebP files under 12 MB each.');
+  const image = await createImageBitmap(file);
+  const scale = Math.min(1, 1600 / Math.max(image.width, image.height)),
+    canvas = node('canvas');
+  canvas.width = Math.max(1, Math.round(image.width * scale));
+  canvas.height = Math.max(1, Math.round(image.height * scale));
+  const ctx = canvas.getContext('2d', { alpha: false })!;
+  ctx.fillStyle = 'white';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+  image.close();
+  for (const quality of [0.87, 0.75, 0.6]) {
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/webp', quality));
+    if (blob?.type === 'image/webp' && blob.size <= 1000000) return blob;
+  }
+  throw Error('Use a smaller image or a browser that supports WebP export.');
+}
+files.onchange = () =>
+  void run(async () => {
+    const incoming = Array.from(files.files ?? []);
+    files.value = '';
+    if (incoming.length + (editor.open ? selected.length : 0) > 6) throw Error('Choose up to six images.');
+    for (const file of incoming) {
+      const { src } = await request<{ src: string }>(await compress(file));
+      data.media.unshift(src);
+      if (editor.open) {
+        selected.push(src);
+        dirty = true;
+        thumbnails();
+      } else draw();
+    }
+    if (!editor.open) notify('Images uploaded');
+  });
+get('#upload').onclick = () => files.click();
+get('#inline-category').onclick = () => openCategory();
+get('#create').onclick = () => {
+  if (data) {
+    if (page === 'categories') openCategory();
+    else if (page === 'media') files.click();
+    else openEditor();
+  }
+};
+get('#more').onclick = () => {
+  location.hash = 'products';
+};
+for (const dialog of [editor, library, category]) {
+  dialog.oncancel = (e) => {
+    if (busy || (dialog === editor && dirty && !confirm('Discard unsaved product changes?'))) e.preventDefault();
+  };
+  dialog.onclose = () => {
+    dialog.querySelector('.message')?.remove();
+    if (dialog === editor) dirty = false;
+  };
+  dialog.querySelectorAll<HTMLButtonElement>('.dismiss').forEach((btn) => (btn.onclick = () => dialog.requestClose()));
+}
+window.onbeforeunload = (e) => {
+  if (dirty) {
+    e.preventDefault();
+  }
+};
+function menu(show: boolean) {
+  get('aside').classList.toggle('open', show);
+  get('#shade').hidden = !show;
+  get('#show-nav').setAttribute('aria-expanded', String(show));
+  get('main').inert = get('header').inert = show;
+  if (show) get('#hide-nav').focus();
+  else get('#show-nav').focus();
+}
+matchMedia('(min-width: 951px)').addEventListener('change', (event) => {
+  if (event.matches && !get('#shade').hidden) menu(false);
+});
+get('#show-nav').onclick = () => menu(true);
+get('#hide-nav').onclick = get('#shade').onclick = () => menu(false);
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !get('#shade').hidden) menu(false);
+});
+get('nav').onclick = () => {
+  if (!get('#shade').hidden) menu(false);
+};
+function navigate(key: string) {
+  history.pushState(null, '', '#' + key);
+  route();
+}
+function route() {
+  const key = location.hash.slice(1);
+  page = Object.hasOwn(titles, key) ? key : 'overview';
+  filter.value = state.value = search.value = '';
+  if (data) draw();
+}
+window.onhashchange = route;
+search.oninput = filter.onchange = state.onchange = list;
+void run(async () => {
+  data = await request();
+  route();
+});

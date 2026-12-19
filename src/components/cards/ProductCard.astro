@@ -8,7 +8,7 @@ interface Props {
 const { item } = Astro.props;
 ---
 
-<div class="shop-item">
+<div class="shop-item" data-shop-id={item.id}>
   <div class="shop-thumb">
     <div class="overlay"></div>
     <OptimizedImage

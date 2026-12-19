@@ -1,0 +1,34 @@
+import { env } from 'cloudflare:workers';
+import type { APIRoute } from 'astro';
+import { identity, protect } from '../../lib/shop/access';
+import { catalogue, imageResponse, save, ShopError, upload } from '../../lib/shop/store';
+
+export const prerender = false;
+export const ALL: APIRoute = async ({ request }) => {
+  const headers = new Headers();
+  protect(headers);
+  const reply = (body: unknown, status = 200) => Response.json(body, { status, headers });
+  if (!(await identity(request, env))) return reply({ error: 'Sign in again to manage the shop.' }, 403);
+  try {
+    const id = new URL(request.url).searchParams.get('image');
+    if (request.method === 'GET' && id && /^[a-f0-9-]{36}$/.test(id))
+      return await imageResponse(env.SHOP_DB, id, headers);
+    if (request.method === 'GET') return reply(await catalogue(env.SHOP_DB, true));
+    if (request.method !== 'POST') return reply({ error: 'Unsupported method.' }, 405);
+    if (request.headers.get('origin') !== new URL(request.url).origin || request.headers.get('x-shop-admin') !== '1')
+      return reply({ error: 'Invalid origin.' }, 403);
+    const type = request.headers.get('content-type');
+    if (type !== 'application/json' && type !== 'image/webp') return reply({ error: 'Unsupported content.' }, 415);
+    const limit = type === 'image/webp' ? 1000000 : 20000;
+    if (!request.headers.has('content-length') || Number(request.headers.get('content-length')) > limit)
+      throw new ShopError('File too large.', 413);
+    const bytes = await request.arrayBuffer();
+    if (bytes.byteLength > limit) throw new ShopError('File too large.', 413);
+    if (type === 'image/webp') return reply({ src: await upload(env.SHOP_DB, bytes) }, 201);
+    return reply(await save(env.SHOP_DB, JSON.parse(new TextDecoder().decode(bytes))));
+  } catch (error) {
+    if (error instanceof SyntaxError) return reply({ error: 'Invalid data.' }, 400);
+    if (error instanceof ShopError) return reply({ error: error.message }, error.status);
+    return reply({ error: 'Catalogue unavailable. Check the shop database and migrations.' }, 503);
+  }
+};
