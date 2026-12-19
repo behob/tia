@@ -12,7 +12,7 @@
 // endpoint; the endpoint's same-origin, enum and size checks keep casual
 // abuse out, and the numbers should be read as directional, not audited.
 
-export const CONVERSION_EVENTS = ['enquiry', 'newsletter', 'phone', 'email', 'whatsapp'] as const;
+export const CONVERSION_EVENTS = ['enquiry', 'newsletter', 'phone', 'email', 'whatsapp', 'category'] as const;
 export type ConversionEvent = (typeof CONVERSION_EVENTS)[number];
 
 const MAX_PATH_LENGTH = 160;
@@ -27,7 +27,7 @@ function ensureTable(db: D1Database): Promise<void> {
         db.prepare(
           `CREATE TABLE IF NOT EXISTS conversion_counts (
             day TEXT NOT NULL,
-            event TEXT NOT NULL CHECK(event IN ('enquiry','newsletter','phone','email','whatsapp')),
+            event TEXT NOT NULL CHECK(event IN ('enquiry','newsletter','phone','email','whatsapp','category')),
             path TEXT NOT NULL,
             count INTEGER NOT NULL DEFAULT 0,
             PRIMARY KEY (day, event, path)

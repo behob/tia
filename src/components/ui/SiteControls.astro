@@ -10,12 +10,26 @@ interface Props {}
   // (no cookies or personal data). Counting must never block navigation or
   // form UX, so every failure is swallowed. Pageviews are measured separately
   // by Cloudflare Web Analytics, which has no custom events.
-  const conversionEvents = new Set(['enquiry', 'newsletter', 'phone', 'email', 'whatsapp']);
+  const conversionEvents = new Set(['enquiry', 'newsletter', 'phone', 'email', 'whatsapp', 'category']);
   window.addEventListener('tia:conversion', (event) => {
     try {
       const detail = (event as CustomEvent).detail;
-      if (typeof detail !== 'string' || !conversionEvents.has(detail)) return;
-      const body = JSON.stringify({ event: detail, path: location.pathname });
+      // String details are the click/submit events on the current page.
+      // Object details may only carry a shop category path, used for
+      // category attribution; the server re-validates both fields.
+      const parsed =
+        typeof detail === 'string'
+          ? { event: detail, path: location.pathname }
+          : detail && typeof detail === 'object'
+            ? detail
+            : null;
+      if (!parsed || typeof parsed.event !== 'string' || !conversionEvents.has(parsed.event)) return;
+      if (
+        parsed.event === 'category' &&
+        (typeof parsed.path !== 'string' || !parsed.path.startsWith('/shop/category/'))
+      )
+        return;
+      const body = JSON.stringify({ event: parsed.event, path: parsed.path });
       const beaconed =
         typeof navigator.sendBeacon === 'function' &&
         navigator.sendBeacon('/api/conversion', new Blob([body], { type: 'text/plain' }));
@@ -43,6 +57,10 @@ interface Props {}
             : null;
     if (detail) window.dispatchEvent(new CustomEvent('tia:conversion', { detail }));
   });
+  // Category landing-page views count as category conversions against
+  // their own path, matching the paths dispatched by /shop/ filtering.
+  if (/^\/shop\/category\/[^/]+\/(?:[^/]+\/)?$/.test(location.pathname))
+    window.dispatchEvent(new CustomEvent('tia:conversion', { detail: { event: 'category', path: location.pathname } }));
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const panels = [
     { id: 'popup-search-box', selector: '.dl-search-icon', close: '.search-close', className: 'toggled' },

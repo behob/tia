@@ -693,6 +693,7 @@ try {
   assert.equal((await beacon({ event: 'phone', path: '/contact/' }, base, 'text/html')).status, 415);
   assert.equal((await beacon({ event: 'phone', path: '/contact/' })).status, 204);
   assert.equal((await beacon({ event: 'phone', path: '/contact' })).status, 204);
+  assert.equal((await beacon({ event: 'category', path: '/shop/category/walls/' })).status, 204);
   await visitor.context().route('https://wa.me/**', (route) => route.abort());
   await visitor.goto(base + '/shop/1/');
   const whatsappBeacon = visitor.waitForRequest((req) => req.url() === conversion && req.method() === 'POST');
@@ -701,11 +702,23 @@ try {
   const enquiryBeacon = visitor.waitForRequest((req) => req.url() === conversion && req.method() === 'POST');
   await visitor.evaluate(() => window.dispatchEvent(new CustomEvent('tia:conversion', { detail: 'enquiry' })));
   assert.deepEqual(JSON.parse((await enquiryBeacon).postData()), { event: 'enquiry', path: '/shop/1/' });
+  const categoryBeacon = visitor.waitForRequest((req) => req.url() === conversion && req.method() === 'POST');
+  await visitor.goto(base + '/shop/category/walls/');
+  assert.deepEqual(JSON.parse((await categoryBeacon).postData()), { event: 'category', path: '/shop/category/walls/' });
+  const filterBeacon = visitor.waitForRequest((req) => req.url() === conversion && req.method() === 'POST');
+  await visitor.goto(base + '/shop/');
+  await visitor.locator('.sidebar-list input[value="Bathroom"]').check();
+  assert.deepEqual(JSON.parse((await filterBeacon).postData()), {
+    event: 'category',
+    path: '/shop/category/bathroom/',
+  });
   await delay(300);
   const adminHtml = await (await fetch(base + '/admin/', { headers })).text();
   assert(adminHtml.includes('id="conversions"'));
   assert(adminHtml.includes('WhatsApp click'));
   assert(adminHtml.includes('Enquiry submitted'));
+  assert(adminHtml.includes('Category view'));
+  assert(adminHtml.includes('<td>/shop/category/walls</td>'));
   assert(adminHtml.includes('<td>/contact</td>'));
   assert(adminHtml.includes('<td>/shop/1</td>'));
   assert.equal((await fetch(base + '/admin/')).status, 403);

@@ -43,6 +43,13 @@ function updateCard(card: HTMLElement, p: Product) {
   zoom.setAttribute('aria-label', 'Enlarge ' + p.name);
 }
 
+// Category attribution for the first-party counter: filtering /shop/ by a
+// category or group counts as a category view of that landing-page path,
+// so enquiries can be compared with category demand in the dashboard.
+function categoryView(path: string) {
+  window.dispatchEvent(new CustomEvent('tia:conversion', { detail: { event: 'category', path } }));
+}
+
 function browse(grid: HTMLElement) {
   const field = grid.querySelector<HTMLInputElement>('input[type=search]')!;
   const list = grid.querySelector('.sidebar-list')!;
@@ -162,6 +169,7 @@ function browse(grid: HTMLElement) {
     filter();
   };
   list.addEventListener('change', () => {
+    for (const name of checked()) categoryView(categoryUrl(name));
     types('');
     filter();
   });
@@ -238,6 +246,7 @@ function browse(grid: HTMLElement) {
               button.onclick = () => {
                 const active = button.getAttribute('aria-pressed') === 'true';
                 list.querySelectorAll('input').forEach((input) => (input.checked = input === box));
+                if (!active) categoryView(categoryUrl(name, group));
                 types(active ? '' : group);
                 filter();
               };
