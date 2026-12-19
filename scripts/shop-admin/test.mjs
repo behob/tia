@@ -329,9 +329,13 @@ try {
   await photo.evaluate((img) => (img.style.aspectRatio = '9 / 16'));
   for (const width of [390, 820, 1440]) {
     await visitor.setViewportSize({ width, height: 1000 });
-    const image = await photo.boundingBox();
-    const gallery = await visitor.locator('#shop-gallery').boundingBox();
-    const info = await visitor.locator('.product-info').boundingBox();
+    const [image, gallery, info] = await visitor.evaluate(async () => {
+      await document.fonts.ready;
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      return ['.product-details-img img', '#shop-gallery', '.product-info'].map((selector) =>
+        document.querySelector(selector).getBoundingClientRect().toJSON(),
+      );
+    });
     assert(gallery.y >= image.y + image.height - 1, 'Gallery overlaps photo at ' + width);
     if (width < 992) assert(info.y > gallery.y + gallery.height, 'Details overlap gallery at ' + width);
     else assert(info.x >= image.x + image.width, 'Details overlap photo at ' + width);
