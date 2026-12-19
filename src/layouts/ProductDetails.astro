@@ -7,6 +7,7 @@ import { priceLabel, specs, type Product } from '../lib/shop/catalogue';
 import type { CollectionEntry } from 'astro:content';
 import { products } from '../data/products';
 import ProductCard from '../components/cards/ProductCard.astro';
+import { imageSizes } from '../lib/shop/designs';
 interface Props {
   item?: CollectionEntry<'products'>;
   live?: Product;
@@ -14,6 +15,21 @@ interface Props {
 const { item, live } = Astro.props;
 const id = live?.id ?? item!.id;
 const product = live ? { ...live, image: live.images[0] } : item!.data;
+const size = imageSizes.get(product.image);
+const design = live?.estimate;
+const meta = live ? live.description.slice(0, 155) : product.description;
+const schema = live
+  ? {
+      '@context': 'https://schema.org',
+      '@type': 'Product',
+      name: live.name,
+      description: live.description,
+      sku: 'TIA-' + id,
+      category: live.category,
+      image: live.images.map((src) => new URL(src, Astro.site).href),
+      url: new URL(Astro.url.pathname, Astro.site).href,
+    }
+  : undefined;
 const enquiry = '/contact/?topic=' + encodeURIComponent(product.name) + '#enquiry';
 const tabs = [
   { id: 'description', label: 'Description', text: product.description },
@@ -32,8 +48,21 @@ const tabs = [
 const relatedProducts = products.filter((other) => other.id !== id).slice(0, 4);
 ---
 
-<Layout title={product.name + ' - TIA Interior'} description={product.description} ogImage={product.image}>
-  <PageHeader title="Shop Details" currentPage={product.name} />
+<Layout
+  title={product.name + (design ? ' Dubai | TIA Interior' : ' - TIA Interior')}
+  description={meta}
+  ogImage={product.image}
+  jsonLd={schema}
+>
+  <div class="item-header">
+    <PageHeader
+      title={design ? 'Design library' : 'Shop Details'}
+      headingTag={design ? 'p' : 'h1'}
+      currentPage={product.name}
+      parentLabel="Shop"
+      parentHref="/shop/"
+    />
+  </div>
   <section class="shop-section single pt-100 pb-100" data-product={id}>
     <div class="container container-2">
       <div class="row">
@@ -44,9 +73,10 @@ const relatedProducts = products.filter((other) => other.id !== id).slice(0, 4);
                 <img
                   src={product.image}
                   alt={live.alt || product.name}
-                  width="800"
-                  height="700"
-                  style="width:100%;height:auto"
+                  width={size?.width ?? 800}
+                  height={size?.height ?? 700}
+                  fetchpriority="high"
+                  style="width:100%;height:auto;max-height:82vh;object-fit:contain;background:#f6f3ef"
                 />
               ) : (
                 <OptimizedImage src={product.image} alt={product.name} loading="eager" />
@@ -68,9 +98,25 @@ const relatedProducts = products.filter((other) => other.id !== id).slice(0, 4);
             <div class="product-info">
               <div class="product-inner">
                 <span class="category">{product.category}</span>
-                <h2 class="title">{product.name}</h2>
-                <h4 class="price">{priceLabel(live?.price ?? null)}</h4>
+                {design ? <h1 class="title">{product.name}</h1> : <h2 class="title">{product.name}</h2>}
+                <p class="price">{priceLabel(live?.price ?? null, live?.estimate)}</p>
                 <p class="pricing-desc">{product.description}</p>
+                {
+                  live?.scope && (
+                    <div class="design-scope">
+                      <>
+                        <strong>Scope of work</strong>
+                        <p>{live.scope}</p>
+                      </>
+                      {design && (
+                        <small>
+                          Indicative AED estimate per design. Final pricing depends on measurements, materials and site
+                          conditions.
+                        </small>
+                      )}
+                    </div>
+                  )
+                }
                 <h4 class="quantity-title">Quantity:</h4>
                 <div class="product-btn">
                   <form id="item-enquiry" action="/contact/#enquiry">
@@ -153,6 +199,34 @@ const relatedProducts = products.filter((other) => other.id !== id).slice(0, 4);
   </section>
 
   <style>
+    .item-header :global(.page-header .page-header-content .title) {
+      font: 400 clamp(36px, 9vw, 80px)/1.1 var(--tl-ff-heading);
+    }
+    .item-header :global(.inner-page) {
+      overflow-wrap: anywhere;
+    }
+    .product-info .product-inner .price {
+      font: 500 clamp(24px, 3vw, 36px)/1.2 var(--tl-ff-heading);
+      color: #76522d;
+    }
+    .design-scope {
+      padding: 20px;
+      border-left: 3px solid #ab8655;
+      background: #f7f4ef;
+      margin-bottom: 24px;
+      color: #362f29;
+    }
+    .design-scope p {
+      margin: 6px 0;
+      line-height: 1.5;
+    }
+    .product-inner .title,
+    .product-list {
+      overflow-wrap: anywhere;
+    }
+    .shop-inner :global(.shop-thumb img) {
+      object-fit: cover;
+    }
     #shop-gallery {
       display: flex;
       gap: 10px;

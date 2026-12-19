@@ -110,7 +110,11 @@ export const routeMeta = {
     description: 'Read our latest interior design articles and insights.',
     schemaType: 'blog',
   },
-  '/privacy': { title: 'Privacy - TIA Interior', description: 'How TIA Interior handles enquiries and newsletter subscriptions.', schemaType: 'utility' },
+  '/privacy': {
+    title: 'Privacy - TIA Interior',
+    description: 'How TIA Interior handles enquiries and newsletter subscriptions.',
+    schemaType: 'utility',
+  },
   '/contact': {
     title: 'Contact Us - TIA Interior',
     description: "Get in touch with TIA Interior. Let's discuss your next luxury interior design project in Dubai.",
@@ -153,8 +157,15 @@ export const routeMeta = {
     schemaType: 'utility',
   },
   '/shop': {
-    title: 'Shop - TIA Interior',
-    description: 'Browse our curated collection of furniture and decor.',
+    title: 'Interior Design Shop Dubai | TIA Interior',
+    description:
+      'Explore made-to-measure interiors, furniture, feature walls and joinery in Dubai. Compare supply and installation estimates and request a tailored quote.',
+    schemaType: 'product',
+  },
+  '/shop/directory': {
+    title: 'Interior design directory | TIA Interior Dubai',
+    description:
+      'Browse TIA Interior designs by category, including joinery, bedrooms, architectural details and fitted furniture.',
     schemaType: 'product',
   },
   '/shop-details': {
@@ -319,7 +330,7 @@ export function createPageJsonLd(meta: PageMeta, input: JsonLdInput) {
       hasOfferCatalog: {
         '@type': 'OfferCatalog',
         name: 'Interior design services',
-        itemListElement: serviceDetails.map(({title: name}) => ({
+        itemListElement: serviceDetails.map(({ title: name }) => ({
           '@type': 'Offer',
           itemOffered: {
             '@type': 'Service',

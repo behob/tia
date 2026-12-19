@@ -1,5 +1,6 @@
 import { z } from 'astro/zod';
 import { products } from '../../data/products';
+import { designs } from './designs';
 import { uploadId, type Catalogue, type Product } from './catalogue';
 
 const label = z.string().trim().min(1).max(50);
@@ -15,6 +16,9 @@ const action = z.discriminatedUnion('action', [
       id: z.string().max(60),
       name: z.string().trim().min(1).max(80),
       category: label,
+      group: field.optional(),
+      estimate: z.boolean().optional(),
+      scope: z.string().trim().max(400).optional(),
       description: z.string().trim().max(1500),
       images: z.array(z.string().max(160)).max(6),
       alt: field,
@@ -39,21 +43,33 @@ const seed: Product[] = products.map(({ id, data }) => ({
   price: null,
   status: 'published',
 }));
-const originals = seed.map((p) => p.images[0]);
+const originals = [...seed, ...designs].map((p) => p.images[0]);
 export const mediaPath = (id: string) => '/api/shop/' + id + '.webp';
 export async function catalogue(db: D1Database, admin = false): Promise<Catalogue> {
   const row = await db
     .prepare('SELECT revision,content FROM shop_catalogue WHERE id=1')
     .first<{ revision: number; content: string }>();
-  const data: Pick<Catalogue, 'products' | 'categories'> = row
+  const data: Pick<Catalogue, 'products' | 'categories'> & { libraryImported?: boolean } = row
     ? JSON.parse(row.content)
     : { products: structuredClone(seed), categories: [...new Set(seed.map((p) => p.category))] };
+  // Existing catalogues already contain the original nine items. Merge only until
+  // the first successful edit, so unpublished or deleted designs never reappear.
+  if (!data.libraryImported) {
+    const existing = new Set(data.products.map((p) => p.id));
+    const additions = designs.filter((p) => !existing.has(p.id));
+    data.products = [
+      ...data.products.filter((p) => !/^\d+$/.test(p.id)),
+      ...(admin ? structuredClone(additions) : additions),
+      ...data.products.filter((p) => /^\d+$/.test(p.id)),
+    ];
+    data.categories = [...new Set([...data.categories, ...additions.map((p) => p.category)])];
+  }
   const media = admin
     ? (await db.prepare('SELECT id FROM shop_images ORDER BY uploaded DESC').all<{ id: string }>()).results
         .map((m) => mediaPath(m.id))
         .concat(originals)
     : [];
-  return { ...data, revision: row?.revision ?? 0, media };
+  return { products: data.products, categories: data.categories, revision: row?.revision ?? 0, media };
 }
 
 export class ShopError extends Error {
@@ -129,7 +145,7 @@ export async function save(db: D1Database, body: unknown) {
       items.unshift(p);
     }
   }
-  const content = JSON.stringify({ categories, products: items });
+  const content = JSON.stringify({ categories, products: items, libraryImported: true });
   if (new TextEncoder().encode(content).length > 1500000)
     throw new ShopError('Catalogue storage limit reached. Contact the site administrator.');
   // Check references in the same statement as the write. An upload may have been

@@ -2,6 +2,9 @@ export interface Product {
   id: string;
   name: string;
   category: string;
+  group?: string;
+  estimate?: boolean;
+  scope?: string;
   description: string;
   images: string[];
   alt: string;
@@ -18,8 +21,11 @@ export interface Catalogue {
   media: string[];
 }
 export const uploadId = (src: string) => /^\/api\/shop\/([a-f0-9-]{36})\.webp$/.exec(src)?.[1];
-export const priceLabel = (value: number | null) =>
-  value === null ? 'Price on request' : 'AED ' + value.toLocaleString('en-AE', { maximumFractionDigits: 2 });
+export const thumbnail = (src: string) => (src.startsWith('/designs/') ? src.replace('.webp', '-sm.webp') : src);
+export const priceLabel = (value: number | null, estimate = false) =>
+  value === null
+    ? 'Price on request'
+    : (estimate ? 'Est. AED ' : 'AED ') + value.toLocaleString('en-AE', { maximumFractionDigits: 2 });
 export const productUrl = (id: string) =>
   /^\d+$/.test(id) ? (id === '2' ? '/shop-details/' : '/shop/' + id + '/') : '/shop/p/' + id + '/';
 export const specs = (p: Product) =>

@@ -130,7 +130,7 @@ const jsonLd = [...siteJsonLd, ...routeJsonLd, ...customJsonLd.filter(Boolean)];
     <StylesheetLinks inlineBootstrap={Boolean(inlineTheme)} />
     {inlineTheme ? <style is:inline data-theme-css set:html={inlineTheme} /> : <ThemeStyles />}
 
-    <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd).replaceAll('<', '\\u003c')} />
   </head>
 
   <body>

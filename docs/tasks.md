@@ -8,7 +8,8 @@ The December modernization and breadcrumb releases passed public checks. See [lo
 
 - SHOP-001 · in_progress · [Hosted shop administration](shop-admin.md). Remote D1 schema, migration ledger, deployed binding and public catalogue verified. Access sign-in and the private draft workflow verified in production. An approved live publication remains untested.
 - SHOP-002 · done · Confirmed deletion of unused uploads, with draft, published, gallery and concurrent edit protection verified in isolated D1 and Chromium. Live upload and deletion verified.
-- SHOP-003 · done · Shared themed confirmation for draft and image deletion verified locally in Chromium. Draft dialog awaits deployment.
+- SHOP-003 · done · Shared themed confirmation for draft and image deletion verified locally in Chromium. Draft dialog verified live.
+- SHOP-004 · Design library import, supply and installation estimates, responsive browsing and public design directory. Verify publication against the 1,395 imported designs and nine originals.
 
 ## Secure DNS paint measurements
 

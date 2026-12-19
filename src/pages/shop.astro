@@ -1,119 +1,325 @@
 ---
 import ProductCard from '../components/cards/ProductCard.astro';
-import { products, productHref } from '../data/products';
-const categories = [...new Set(products.map((p) => p.data.category))];
-import OptimizedImage from '../components/ui/OptimizedImage.astro';
+import { products } from '../data/products';
 import Layout from '../layouts/Layout.astro';
 import PageHeader from '../components/ui/PageHeader.astro';
+const categories = [...new Set(products.map((p) => p.data.category))];
 ---
 
-<Layout title="Shop - TIA Interior" description="Browse our curated collection of furniture and decor.">
+<Layout
+  title="Interior Design Shop Dubai | TIA Interior"
+  description="Explore made-to-measure interiors, furniture, feature walls and joinery in Dubai. Compare supply and installation estimates and request a tailored quote."
+>
   <PageHeader title="Shop" currentPage="Shop" />
-
-  <section class="shop-grid pt-100 pb-100">
+  <section class="shop-grid">
     <div class="container container-2">
-      <div class="row">
-        <div class="col-lg-3 col-md-12">
-          <div class="shop-sidebar">
-            <h3 class="sidebar-header">Search</h3>
-            <form role="search" class="search-form">
-              <input type="search" aria-label="Search products" class="form-control" placeholder="Search..." />
-              <button class="search-btn" type="submit" aria-label="Search products"
-                ><i class="fa-regular fa-magnifying-glass"></i></button
-              >
-            </form>
-          </div>
-          <div class="shop-sidebar">
-            <h3 class="sidebar-header">Categories</h3>
+      <header class="collection-intro">
+        <div><span>Dubai · Made to measure</span><h2>Design library</h2></div>
+        <p>
+          Explore designs by room or detail. Estimates cover supply and installation for the scope shown on each design.
+          We confirm the price after reviewing your measurements and finishes.
+        </p>
+      </header>
+      <div class="tools">
+        <form role="search" class="search-form">
+          <input
+            type="search"
+            aria-label="Search products"
+            placeholder="Search by design, room or reference"
+            maxlength="90"
+          />
+          <button type="submit" aria-label="Search products"><i class="fa-regular fa-magnifying-glass"></i></button>
+        </form>
+        <select aria-label="Design type" id="design-type"><option value="">All design types</option></select>
+        <select aria-label="Sort products" id="order"
+          ><option value="">Featured first</option><option value="low">Price · Low to high</option><option value="high"
+            >Price · High to low</option
+          ><option value="name">Name · A to Z</option></select
+        >
+      </div>
+      <div class="browse">
+        <aside aria-label="Shop categories">
+          <details open>
+            <summary>Categories</summary>
             <ul class="sidebar-list">
               {
                 categories.map((cat, i) => (
                   <li>
-                    <input type="checkbox" id={`cat-${i}`} name={`cat-${i}`} value={cat} />
-                    <label for={`cat-${i}`}> {cat}</label>
+                    <label>
+                      <input type="checkbox" id={`cat-${i}`} aria-label={cat} value={cat} />
+                      {cat}
+                    </label>
                   </li>
                 ))
               }
             </ul>
+          </details>
+          <button id="clear-products" type="button">Clear filters</button>
+        </aside>
+        <div class="results">
+          <div class="top-grid-content">
+            <span role="status">{products.length} items</span><a href="/contact/#enquiry">Request a quote ↗</a>
           </div>
-          <div class="shop-sidebar sticky-widget">
-            <h3 class="sidebar-header">Featured items</h3>
-            <div class="sidebar-items">
-              {
-                products.slice(0, 4).map((item) => (
-                  <div class="sidebar-item">
-                    <div class="item-img">
-                      <OptimizedImage src={item.data.image} alt={item.data.name} loading="lazy" />
-                    </div>
-                    <div class="content">
-                      <h4 class="title">
-                        <a href={productHref(item.id)}>{item.data.name}</a>
-                      </h4>
-                      <span>{item.data.category}</span>
-                    </div>
-                  </div>
-                ))
-              }
-            </div>
-          </div>
-        </div>
-        <div class="col-lg-9 col-md-12">
-          <div class="shop-grid-left">
-            <div class="top-grid-content">
-              <span role="status">{products.length} items</span>
-            </div>
-            <div class="tab-content" id="nav-tabContent">
-              <div class="tab-pane fade show active" id="nav-home">
-                <div class="row gy-4">
-                  {
-                    products.map((item) => (
-                      <div
-                        class="col-xl-4 col-lg-6 col-md-6"
-                        data-category={item.data.category}
-                        data-name={item.data.name}
-                      >
-                        <ProductCard item={item} />
-                      </div>
-                    ))
-                  }
+          <div class="collection-grid">
+            {
+              products.map((item) => (
+                <div data-category={item.data.category} data-name={item.data.name}>
+                  <ProductCard item={item} />
                 </div>
-              </div>
-            </div>
+              ))
+            }
           </div>
+          <nav aria-label="Product pages" hidden id="product-pages">
+            <button type="button">Previous</button><span></span><button type="button">Next</button>
+          </nav>
+          <p class="mt-30"><a href="/shop/directory/">View the full design directory</a></p>
         </div>
       </div>
     </div>
   </section>
-
   <script>
     import '../lib/shop/storefront';
-    const form = document.querySelector<HTMLFormElement>('.shop-grid .search-form')!;
-    const field = form.querySelector('input')!;
-    const boxes = () => document.querySelectorAll<HTMLInputElement>('.shop-grid input[type=checkbox]');
-    function filter() {
-      const query = field.value.trim().toLowerCase();
-      const selected = Array.from(boxes())
-        .filter((box) => box.checked)
-        .map((box) => box.value);
-      let count = 0;
-      document.querySelectorAll<HTMLElement>('.shop-grid [data-category]').forEach((card) => {
-        const category = card.dataset.category!;
-        card.hidden =
-          (selected.length > 0 && !selected.includes(category)) ||
-          !(card.dataset.name + ' ' + category).toLowerCase().includes(query);
-        if (!card.hidden) count++;
-      });
-      document.querySelector('.top-grid-content [role=status]')!.textContent = count
-        ? count + (count === 1 ? ' item' : ' items')
-        : 'No matching items. Try another search or category.';
-    }
-    form.addEventListener('submit', (event) => {
-      event.preventDefault();
-      filter();
-    });
-    field.addEventListener('input', filter);
-    document.querySelector('.shop-grid .sidebar-list')!.addEventListener('change', filter);
-    document.addEventListener('shop-ready', filter);
-    filter();
   </script>
 </Layout>
+<style>
+  .shop-grid {
+    padding: 68px 0 110px;
+    --line: #dcd8d0;
+    --bronze: #80572c;
+  }
+  .collection-intro,
+  .tools,
+  .top-grid-content,
+  #product-pages {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+  }
+  .collection-intro span,
+  .shop-grid :global(.design-label) {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--bronze);
+    font-weight: 500;
+  }
+  .collection-intro h2 {
+    font-size: clamp(40px, 5vw, 72px);
+    line-height: 1.08;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    margin: 8px 0 0;
+  }
+  .collection-intro p {
+    max-width: 540px;
+    margin: 0;
+    line-height: 1.65;
+  }
+  .tools {
+    margin: 36px 0;
+    border-block: 1px solid var(--line);
+    padding: 20px 0;
+  }
+  .tools select,
+  .search-form {
+    background: white;
+    color: #232323;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    height: 50px;
+    font: inherit;
+    min-width: 0;
+    padding: 0 14px;
+  }
+  .search-form {
+    flex: 1;
+    display: flex;
+  }
+  .search-form input {
+    background: none;
+    border: 0;
+    width: 100%;
+    min-width: 0;
+    color: #222;
+  }
+  .shop-grid button {
+    color: inherit;
+    background: transparent;
+    border: 0;
+  }
+  .browse {
+    display: grid;
+    grid-template-columns: 225px minmax(0, 1fr);
+    gap: 42px;
+  }
+  aside summary {
+    font: 500 22px var(--tl-ff-heading);
+    cursor: pointer;
+    margin-bottom: 16px;
+  }
+  .sidebar-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .sidebar-list :global(label) {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    font-size: 15px;
+    padding: 6px 0;
+    line-height: 1.4;
+  }
+  .sidebar-list :global(input) {
+    accent-color: var(--bronze);
+    width: 17px;
+    height: 17px;
+    flex: none;
+  }
+  .sidebar-list :global(small) {
+    margin-left: auto;
+    color: #716a61;
+  }
+  #clear-products,
+  .top-grid-content a {
+    font-size: 14px;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    color: var(--bronze);
+  }
+  #clear-products {
+    margin-top: 18px;
+    padding: 0;
+  }
+  .top-grid-content {
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    font-size: 15px;
+  }
+  .collection-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 32px 20px;
+  }
+  .collection-grid :global(.shop-item .shop-thumb) {
+    height: auto;
+    aspect-ratio: 4/5;
+    border-radius: 12px;
+  }
+  .collection-grid :global(.shop-item .shop-thumb img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+  }
+  .collection-grid :global(.shop-item .shop-content) {
+    padding: 16px 0 0;
+    text-align: left;
+    margin: 0;
+  }
+  .collection-grid :global(.shop-item .title) {
+    font-size: 22px;
+    line-height: 1.2;
+    margin: 5px 0;
+    overflow-wrap: anywhere;
+  }
+  .collection-grid :global(.shop-item .price) {
+    font-size: 15px;
+    color: #574a3c;
+  }
+  .collection-grid :global(.shop-thumb > a) {
+    display: block;
+  }
+  #product-pages {
+    margin-top: 44px;
+    border-top: 1px solid var(--line);
+    padding-top: 24px;
+  }
+  #product-pages[hidden] {
+    display: none;
+  }
+  #product-pages button {
+    padding: 10px 18px;
+    background: #222;
+    color: white;
+    border-radius: 5px;
+  }
+  #product-pages button:disabled {
+    opacity: 0.4;
+  }
+  @media (max-width: 1100px) {
+    .browse {
+      gap: 24px;
+      grid-template-columns: 200px minmax(0, 1fr);
+    }
+    .collection-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 850px) {
+    .shop-grid {
+      padding: 42px 0 70px;
+    }
+    .collection-intro,
+    .browse {
+      display: grid;
+      grid-template-columns: 1fr;
+    }
+    .tools {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin: 22px 0;
+    }
+    .search-form {
+      grid-column: 1/-1;
+    }
+    .tools select {
+      font-size: 14px;
+      padding: 0 6px;
+    }
+    .sidebar-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0 16px;
+    }
+    aside summary {
+      margin: 0;
+    }
+    #clear-products {
+      margin-top: 10px;
+    }
+    .collection-grid {
+      gap: 24px 12px;
+    }
+    .collection-grid :global(.shop-item .title) {
+      font-size: 18px;
+    }
+    .collection-grid :global(.shop-item .price) {
+      font-size: 13px;
+    }
+    .shop-grid :global(.design-label) {
+      font-size: 10px;
+      letter-spacing: 0.05em;
+    }
+    .collection-grid :global(.shop-item .shop-thumb .shop-list) {
+      gap: 4px;
+    }
+    .collection-grid :global(.shop-item .shop-thumb .shop-list a) {
+      width: 36px;
+      height: 36px;
+    }
+    .top-grid-content {
+      gap: 8px;
+    }
+    #product-pages {
+      gap: 4px;
+      font-size: 14px;
+    }
+    #product-pages button {
+      padding: 10px;
+    }
+  }
+</style>

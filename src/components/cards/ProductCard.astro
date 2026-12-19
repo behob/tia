@@ -11,12 +11,14 @@ const { item } = Astro.props;
 <div class="shop-item" data-shop-id={item.id}>
   <div class="shop-thumb">
     <div class="overlay"></div>
-    <OptimizedImage
-      sizes="(max-width: 767px) 100vw, (max-width: 1199px) 50vw, (max-width: 1440px) 25vw, 350px"
-      src={item.data.image}
-      alt={item.data.name}
-      loading="lazy"
-    />
+    <a class="product-photo" href={productHref(item.id)} aria-label={item.data.name}>
+      <OptimizedImage
+        sizes="(max-width: 767px) 100vw, (max-width: 1199px) 50vw, (max-width: 1440px) 25vw, 350px"
+        src={item.data.image}
+        alt={item.data.name}
+        loading="lazy"
+      />
+    </a>
     <ul class="shop-list">
       <li>
         <a
@@ -32,11 +34,19 @@ const { item } = Astro.props;
     </ul>
   </div>
   <div class="shop-content">
+    <span class="design-label">{item.data.category}</span>
     <h3 class="title"><a href={productHref(item.id)}>{item.data.name}</a></h3>
     <span class="price">Price on request</span>
   </div>
 </div>
 <style>
+  .shop-thumb .overlay {
+    pointer-events: none;
+  }
+  .product-photo {
+    display: block;
+    height: 100%;
+  }
   .shop-item .shop-thumb .shop-list {
     visibility: visible;
     pointer-events: none;

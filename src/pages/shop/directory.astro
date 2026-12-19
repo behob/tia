@@ -1,0 +1,60 @@
+---
+import { env } from 'cloudflare:workers';
+import Layout from '../../layouts/Layout.astro';
+import PageHeader from '../../components/ui/PageHeader.astro';
+import { catalogue } from '../../lib/shop/store';
+import { productUrl, priceLabel } from '../../lib/shop/catalogue';
+export const prerender = false;
+const { products, categories } = await catalogue(env.SHOP_DB);
+const visible = products.filter((p) => p.status === 'published');
+Astro.response.headers.set('Cache-Control', 'no-store');
+---
+
+<Layout
+  title="Interior design directory | TIA Interior Dubai"
+  description="Browse TIA Interior designs by category, including joinery, bedrooms, architectural details and fitted furniture."
+>
+  <PageHeader title="Design directory" currentPage="Directory" parentLabel="Shop" parentHref="/shop/" />
+  <div class="container pt-100 pb-100">
+    {
+      categories.map((cat) => {
+        const items = visible.filter((p) => p.category === cat);
+        return (
+          items.length > 0 && (
+            <details>
+              <>
+                <summary>
+                  {cat} ({items.length})
+                </summary>
+                <ul>
+                  {items.map((item) => (
+                    <li>
+                      <a href={productUrl(item.id)}>{item.name}</a> · {priceLabel(item.price, item.estimate)}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            </details>
+          )
+        );
+      })
+    }
+  </div>
+</Layout>
+<style>
+  details {
+    padding: 18px;
+    border-bottom: 1px solid #ccc;
+  }
+  summary {
+    font: 500 24px var(--tl-ff-heading);
+    cursor: pointer;
+  }
+  ul {
+    padding: 18px;
+    line-height: 2;
+  }
+  a {
+    text-decoration: underline;
+  }
+</style>

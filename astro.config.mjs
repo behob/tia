@@ -20,6 +20,7 @@ export default defineConfig({
     sitemap({
       filter: (url) =>
         !redirects.has(new URL(url).pathname) &&
+        new URL(url).pathname.replace(/\/$/, '') !== '/shop/directory' &&
         !/^\/(?:admin|index-[2-9]|blog-(?:list|standard|single|details)|search|404|error-page|coming-soon)(?:\/|$)/.test(
           new URL(url).pathname,
         ),

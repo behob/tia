@@ -6,6 +6,8 @@ Inspected 20 September 2026. **Confirmed direction:** preserve the purchased Ant
 
 The private [shop workspace](shop-admin.md) uses the dark TIA rail, a cropped studio interior, Cal Sans headings, Golos Text controls and gold primary actions. On narrow screens the sidebar collapses, product rows stack and the editor scrolls between its title and save controls. Use the existing enquiry flow on storefront pages and show AED only when the editor supplies a price.
 
+The shop pairs a category rail with search, design type, pricing order and twelve results per page. On small screens the categories collapse and the grid uses two columns. Detail pages show the uncropped design and distinguish an installation estimate from a confirmed quote.
+
 Unused uploads have a separate Delete image button beneath the thumbnail. Image and draft deletion share a themed confirmation dialog with initial focus on Cancel. Show the selected photo for uploads or the saved name and optional cover for drafts. Cancel and Escape return to the triggering button. Product image selection and removal remain separate from library deletion.
 
 ## December component updates

@@ -31,6 +31,7 @@ const htmlFiles = existsSync(distDir)
   ? walkHtml(distDir).filter((file) => !routeFromHtml(file).startsWith('/gallary-'))
   : [];
 const routes = new Set(htmlFiles.map(routeFromHtml));
+if (existsSync('src/pages/shop/directory.astro')) routes.add('/shop/directory');
 const publicFiles = new Set();
 
 function walkPublic(dir, base = dir) {

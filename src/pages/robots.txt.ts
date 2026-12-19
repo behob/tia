@@ -9,6 +9,7 @@ export const GET: APIRoute = ({ site }) =>
       'Disallow: /error-page',
       '',
       `Sitemap: ${new URL('/sitemap-index.xml', site)}`,
+      `Sitemap: ${new URL('/shop-sitemap.xml', site)}`,
       '',
     ].join('\n'),
     {

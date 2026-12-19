@@ -23,10 +23,18 @@ On 19 December 2026 the TIA account's new D1 database `tia-shop` was created wit
 - Enter a unique product name, category, description, material, finish, dimensions and optional AED price. Leave the price blank to accept price enquiries. Drafts need only a name and category. Publishing requires a cover and description. Save as Published to update the shop on the next page load. Refresh before editing if another editor has saved changes. There is no checkout or payment processing.
 - The original nine items retain their public URLs and cannot be unpublished. Their Astro records seed D1 on the first catalogue save. Future edits go through the dashboard. Original static pages use JavaScript to load updates, keeping the build-time catalogue for visitors without scripts or if storage is unavailable. New products get server-rendered detail pages under `/shop/p/`. Their URLs are linked from the enhanced catalogue and are outside the build-time sitemap. Returning a new product to Draft hides its detail page. Only drafts can be deleted. Choose **Delete draft** in the editor, check the saved name and cover if present, then confirm **Delete draft**. Deletion is permanent and keeps the images in the library. **Cancel** or Escape returns to the editor with unsaved changes intact.
 
+## Design library
+
+The first import includes 1,401 source images plus ten stills from the TV wall reel. Sixteen duplicate images were consolidated. The 1,395 designs retain 15 source categories and 43 groups. Use the five-digit design number to locate a listing. Names describe visual motifs, not manufacturer models. The original files and private Drive identifiers are not shipped.
+
+Each reference has a full and a small WebP under /designs/. These bundled images are public, even if a listing later becomes a draft. Use private dashboard uploads for unpublished work. The dashboard lets editors update the design type, pricing mode, estimate and scope. For a firm quote, verify dimensions, finishes, access, labour and exclusions with the customer. The planning allowances are editorial estimates in AED, not supplier quotes. The initial pricing uses a base per design type and a rounded 18% complexity allowance on selected ornamental and curved motifs.
+
+A deployment merges the catalogue in src/data/designs.json with the original records and existing dashboard products. The first successful admin catalogue edit persists the merged snapshot. After that, edit through the dashboard. Do not reset D1 or remove the marker to reimport. The directory at /shop/directory/ and /shop-sitemap.xml follow publication status. The initial catalogue uses about 0.96 MB of the 1.5 MB application limit. Move to per-product storage before another bulk import.
+
 ## Local verification
 
 Run `npm run build` then `npm run test:shop`. The test uses an isolated local D1 directory and ephemeral signing keys on loopback. It writes screenshots to `.astro/` and removes its test database. It never uses production Access credentials, sends email or writes remote data.
 
-The small-catalogue design uses a versioned JSON record with a 1.5 MB application limit and separate D1 image rows. Concurrent writes require matching revisions. For a larger library, plan separate object storage and paginated queries.
+The dashboard uses a versioned JSON record with a 1.5 MB application limit and separate D1 image rows. Concurrent writes require matching revisions. For a larger library, plan separate object storage and paginated queries.
 
 See [Access JWT validation](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/) and [D1 migrations](https://developers.cloudflare.com/d1/reference/migrations/).

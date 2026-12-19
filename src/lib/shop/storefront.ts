@@ -1,4 +1,4 @@
-import { priceLabel, productUrl, specs, type Product } from './catalogue';
+import { thumbnail, priceLabel, productUrl, specs, type Product } from './catalogue';
 
 function replaceImage(img: HTMLImageElement, p: Product) {
   img.alt = p.alt || p.name;
@@ -13,64 +13,176 @@ function link(el: HTMLAnchorElement, p: Product) {
 }
 function updateCard(card: HTMLElement, p: Product) {
   card.dataset.shopId = p.id;
-  replaceImage(card.querySelector('img')!, p);
+  replaceImage(card.querySelector('img')!, { ...p, images: [thumbnail(p.images[0])] });
+  const anchor = card.querySelector<HTMLAnchorElement>('.product-photo')!;
+  anchor.href = productUrl(p.id);
+  anchor.setAttribute('aria-label', p.name);
+  card.querySelector('.design-label')!.textContent = p.group || p.category;
   link(card.querySelector('.title a')!, p);
-  card.querySelector('.price')!.textContent = priceLabel(p.price);
+  card.querySelector('.price')!.textContent = priceLabel(p.price, p.estimate);
   const [enquiry, zoom] = card.querySelectorAll<HTMLAnchorElement>('.shop-list a');
   enquiry.href = '/contact/?topic=' + encodeURIComponent(p.name) + '#enquiry';
   enquiry.setAttribute('aria-label', 'Enquire about ' + p.name);
   zoom.href = p.images[0];
   zoom.setAttribute('aria-label', 'Enlarge ' + p.name);
 }
-function catalogue(products: Product[]) {
-  const grid = document.querySelector<HTMLElement>('.shop-grid')!;
-  const template = grid.querySelector<HTMLElement>('[data-category]')!;
-  const list = grid.querySelector('.sidebar-list')!;
-  const checked = new Set([...list.querySelectorAll<HTMLInputElement>('input:checked')].map((i) => i.value));
-  const filters = Array.from(new Set(products.map((p) => p.category)), (name, i) => {
-    const li = document.createElement('li'),
-      box = document.createElement('input'),
-      label = document.createElement('label');
-    box.id = 'cat-' + i;
-    box.type = 'checkbox';
-    box.value = name;
-    box.checked = checked.has(name);
-    label.htmlFor = box.id;
-    label.textContent = ' ' + name;
-    li.replaceChildren(box, label);
-    return li;
-  });
-  const cards = products.map((p) => {
-    const el = template.cloneNode(true) as HTMLElement;
-    el.dataset.category = p.category;
-    el.dataset.name = p.name;
-    updateCard(el.querySelector('.shop-item')!, p);
-    return el;
-  });
-  const featured = grid.querySelector('.sidebar-items')!;
-  const items = products.slice(0, 4).map((p) => {
-    const el = featured.firstElementChild!.cloneNode(true) as HTMLElement;
-    replaceImage(el.querySelector('img')!, p);
-    link(el.querySelector('a')!, p);
-    el.querySelector('.content span')!.textContent = p.category;
-    return el;
-  });
-  list.replaceChildren(...filters);
-  featured.replaceChildren(...items);
-  template.parentElement!.replaceChildren(...cards);
-  document.dispatchEvent(new Event('shop-ready'));
-}
 
+function browse(grid: HTMLElement) {
+  const field = grid.querySelector<HTMLInputElement>('input[type=search]')!;
+  const list = grid.querySelector('.sidebar-list')!;
+  function select(selector: string): HTMLSelectElement {
+    const control = grid.querySelector(selector);
+    if (!(control instanceof HTMLSelectElement)) throw new Error('Missing shop filter');
+    return control;
+  }
+  const type = select('#design-type');
+  const sort = select('#order');
+  const results = grid.querySelector<HTMLElement>('.collection-grid')!;
+  const pager = grid.querySelector<HTMLElement>('#product-pages')!;
+  const [prev, next] = pager.querySelectorAll('button');
+  const status = grid.querySelector<HTMLElement>('[role=status]')!;
+  const original = [...results.querySelectorAll<HTMLElement>('[data-category]')];
+  const template = original[0];
+  const params = new URLSearchParams(location.search);
+  const selected = new Set(params.getAll('category'));
+  const size = 12;
+  let page = Number.parseInt(params.get('page') || '1', 10) || 1;
+  let products: Product[] = [];
+  field.value = params.get('q') || '';
+  sort.value = params.get('sort') || '';
+  if (matchMedia('(max-width:850px)').matches) grid.querySelector('details')!.open = false;
+  const checked = () => [...list.querySelectorAll<HTMLInputElement>('input:checked')].map((el) => el.value);
+  function types(value: string) {
+    const cats = checked();
+    const all = products
+      .filter((p) => !cats.length || cats.includes(p.category))
+      .map((p) => p.group)
+      .filter((v): v is string => !!v);
+    type.replaceChildren(new Option('All design types', ''), ...[...new Set(all)].sort().map((n) => new Option(n, n)));
+    type.value = all.includes(value) ? value : '';
+  }
+  function render() {
+    const cats = checked(),
+      query = field.value.trim().toLowerCase();
+    const match = (name: string, category: string) =>
+      (!cats.length || cats.includes(category)) && name.toLowerCase().includes(query);
+    if (!products.length) {
+      let total = 0;
+      for (const el of original) {
+        el.hidden = !match(el.dataset.name + ' ' + el.dataset.category, el.dataset.category!);
+        if (!el.hidden) total++;
+      }
+      status.textContent = total + ' items';
+      return;
+    }
+    const filtered = products.filter(
+      (p) =>
+        (!type.value || p.group === type.value) &&
+        match([p.name, p.category, p.group, 'TIA-' + p.id, p.alt].join(' '), p.category),
+    );
+    if (sort.value === 'name') filtered.sort((a, b) => a.name.localeCompare(b.name));
+    else if (sort.value)
+      filtered.sort((a, b) =>
+        a.price === null
+          ? Number(b.price !== null)
+          : b.price === null
+            ? -1
+            : (a.price - b.price) * (sort.value === 'low' ? 1 : -1),
+      );
+    const count = filtered.length,
+      pages = Math.ceil(count / size);
+    page = Math.max(1, Math.min(page, pages));
+    const offset = (page - 1) * size;
+    results.replaceChildren(
+      ...filtered.slice(offset, offset + size).map((p) => {
+        const el = template.cloneNode(true) as HTMLElement;
+        el.hidden = false;
+        el.dataset.category = p.category;
+        el.dataset.name = p.name;
+        updateCard(el.querySelector('.shop-item')!, p);
+        return el;
+      }),
+    );
+    status.textContent = count
+      ? offset + 1 + '–' + Math.min(offset + size, count) + ' of ' + count + ' items'
+      : 'No matches. Try clearing filters.';
+    pager.hidden = pages < 2;
+    pager.querySelector('span')!.textContent = page + ' / ' + pages;
+    prev.disabled = page === 1;
+    next.disabled = page === pages;
+    const url = new URL(location.href);
+    for (const k of ['q', 'category', 'type', 'sort', 'page']) url.searchParams.delete(k);
+    if (query) url.searchParams.set('q', field.value.trim());
+    for (const c of cats) url.searchParams.append('category', c);
+    if (type.value) url.searchParams.set('type', type.value);
+    if (sort.value) url.searchParams.set('sort', sort.value);
+    if (page > 1) url.searchParams.set('page', String(page));
+    history.replaceState(null, '', url);
+  }
+  function filter() {
+    page = 1;
+    render();
+  }
+  field.oninput = type.onchange = sort.onchange = filter;
+  field.form!.onsubmit = (e) => {
+    e.preventDefault();
+    filter();
+  };
+  list.addEventListener('change', () => {
+    types('');
+    filter();
+  });
+  grid.querySelector<HTMLButtonElement>('#clear-products')!.onclick = () => {
+    field.value = sort.value = '';
+    list.querySelectorAll('input').forEach((el) => (el.checked = false));
+    types('');
+    filter();
+  };
+  function turn(step: number) {
+    page += step;
+    render();
+    status.scrollIntoView({ block: 'center' });
+    results.querySelector<HTMLAnchorElement>('a')?.focus({ preventScroll: true });
+  }
+  prev.onclick = () => turn(-1);
+  next.onclick = () => turn(1);
+  render();
+  return (items: Product[]) => {
+    products = items;
+    for (const c of checked()) selected.add(c);
+    const counts = new Map<string, number>();
+    for (const p of items) counts.set(p.category, (counts.get(p.category) || 0) + 1);
+    list.replaceChildren(
+      ...[...counts]
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([name, count]) => {
+          const li = document.createElement('li'),
+            label = document.createElement('label'),
+            box = document.createElement('input'),
+            badge = document.createElement('small');
+          box.type = 'checkbox';
+          box.value = name;
+          box.checked = selected.has(name);
+          badge.textContent = String(count);
+          label.replaceChildren(box, name, badge);
+          li.appendChild(label);
+          return li;
+        }),
+    );
+    types(params.get('type') || '');
+    render();
+  };
+}
 function details(products: Product[]) {
   const section = document.querySelector<HTMLElement>('[data-product]')!;
   const p = products.find((item) => item.id === section.dataset.product);
   if (!p) return;
-  document.title = p.name + ' - TIA Interior';
+  document.title = p.name + (p.estimate ? ' Dubai | TIA Interior' : ' - TIA Interior');
   document.querySelector('.page-header [aria-current]')!.textContent = p.name;
   section.querySelector('.category')!.textContent = p.category;
   section.querySelector('.product-inner .title')!.textContent = p.name;
   section.querySelector('.product-list li')!.textContent = 'Category: ' + p.category;
-  section.querySelector('.price')!.textContent = priceLabel(p.price);
+  section.querySelector('.price')!.textContent = priceLabel(p.price, p.estimate);
   section.querySelector('.pricing-desc')!.textContent = p.description;
   section.querySelector<HTMLInputElement>('[name=topic]')!.value = p.name;
   document.querySelector('#description p')!.textContent = p.description;
@@ -96,11 +208,14 @@ function details(products: Product[]) {
 }
 
 async function refresh() {
-  const response = await fetch('/api/shop/catalogue');
+  const grid = document.querySelector<HTMLElement>('.shop-grid');
+  const catalogue = grid ? browse(grid) : null;
+  const id = document.querySelector<HTMLElement>('[data-product]')?.dataset.product || '';
+  const response = await fetch('/api/shop/catalogue?' + (grid ? 'cards=1' : 'item=' + encodeURIComponent(id)));
   if (!response.ok) return;
-  const { products, revision } = (await response.json()) as { products: Product[]; revision: number };
-  if (!revision) return;
-  if (document.querySelector('.shop-grid')) catalogue(products);
+  const { products } = (await response.json()) as { products: Product[]; revision: number };
+
+  if (catalogue) catalogue(products);
   else details(products);
 }
 // The static catalogue and enquiries stay usable when storage is offline.

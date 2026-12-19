@@ -6,6 +6,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from '@playwright/test';
 import { generateKeyPair, exportSPKI, SignJWT } from 'jose';
 import { createServer } from 'node:net';
+import sharp from 'sharp';
 
 const { privateKey, publicKey } = await generateKeyPair('RS256');
 const token = await new SignJWT({ email: 'studio@example.test', type: 'app' })
@@ -82,7 +83,35 @@ try {
       body: JSON.stringify(body),
     });
   assert.equal((await post({}, 'https://example.test')).status, 403);
-  assert.equal((await read()).products.length, 9);
+  const initial = await read();
+  const total = initial.products.length;
+  const imported = initial.products.filter((p) => p.id.startsWith('design-'));
+  assert.equal(imported.length, 1395);
+  assert.equal(total, imported.length + 9);
+  assert.equal(new Set(imported.map((p) => p.category)).size, 15);
+  assert.equal(new Set(imported.map((p) => p.group)).size, 43);
+  assert.equal(new Set(imported.map((p) => p.id)).size, imported.length);
+  assert.equal(new Set(imported.map((p) => p.images[0])).size, imported.length);
+  assert.equal(new Set(imported.map((p) => p.name)).size, imported.length);
+  console.log(
+    'Catalogue bytes',
+    Buffer.byteLength(JSON.stringify({ products: initial.products, categories: initial.categories })),
+  );
+  for (const p of imported) {
+    assert(p.estimate && p.price > 0 && p.scope && p.description && p.alt && p.id.length <= 60);
+    assert(p.name.length <= 80 && p.images.length === 1);
+    const path = 'dist/client' + p.images[0];
+    const large = await sharp(path).metadata();
+    const small = await sharp(path.replace('.webp', '-sm.webp')).metadata();
+    assert.equal(large.format, 'webp');
+    assert.equal(small.format, 'webp');
+    assert(small.width <= 360 && small.width <= large.width);
+  }
+  const sitemap = await (await fetch(base + '/shop-sitemap.xml')).text();
+  assert.equal(sitemap.split('<loc>').length - 1, imported.length + 1);
+  const directory = await fetch(base + '/shop/directory/');
+  assert.equal(directory.status, 200);
+  assert((await directory.text()).includes(imported[0].id));
   browser = await chromium.launch();
   const page = await browser.newPage({ extraHTTPHeaders: headers, viewport: { width: 1440, height: 1070 } });
   page.setDefaultTimeout(8000);
@@ -123,15 +152,15 @@ try {
   await page.click('#show-nav');
   await page.click('nav a[href="#categories"]');
   await page.click('#create');
-  await page.fill('#category input', 'Lighting');
+  await page.fill('#category input', 'Studio lighting');
   await page.click('#category .primary');
-  await page.locator('tbody').getByText('Lighting', { exact: true }).first().waitFor();
+  await page.locator('tbody').getByText('Studio lighting', { exact: true }).first().waitFor();
   assert.equal((await post({ revision: 0, change: { action: 'category', name: 'Old' } })).status, 409);
   await page.click('#show-nav');
   await page.click('nav a[href="#products"]');
   await page.click('#create');
   await page.fill('#product [name=name]', 'Studio pendant');
-  await page.selectOption('#product [name=category]', 'Lighting');
+  await page.selectOption('#product [name=category]', 'Studio lighting');
   await page.fill('#product [name=price]', '700.25');
   await page.fill('#product [name=description]', 'Handmade pendant');
   await page.fill('#product [name=material]', 'Brass');
@@ -161,7 +190,7 @@ try {
   assert.equal(await deletes.count(), 0);
   await page.click('#show-nav');
   await page.getByRole('link', { name: 'Products' }).click();
-  assert.equal((await publicShop()).products.length, 9);
+  assert.equal((await publicShop()).products.length, total);
   assert.equal((await fetch(base + draft.images[0])).status, 404);
   const url = base + '/shop/p/' + draft.id + '/';
   assert.equal((await fetch(url)).status, 404);
@@ -170,7 +199,7 @@ try {
   await page.selectOption('#product [name=status]', 'published');
   await page.click('#product .primary');
   await page.waitForSelector('#editor', { state: 'hidden' });
-  assert.equal((await publicShop()).products.length, 10);
+  assert.equal((await publicShop()).products.length, total + 1);
   assert.equal((await post({ revision: (await read()).revision, change: deleteUpload })).status, 409);
   const image = await fetch(base + draft.images[0]);
   assert.equal(image.status, 200);
@@ -184,8 +213,41 @@ try {
     console.error(e.message);
   });
   await visitor.goto(base + '/shop/');
-  await visitor.getByText('Lighting', { exact: true }).first().waitFor();
-  await visitor.getByRole('searchbox', { name: 'Search products' }).fill('pendant');
+  await visitor.locator('#product-pages:visible').waitFor();
+  assert.equal(await visitor.locator('[data-category]').count(), 12);
+  await visitor.getByRole('button', { name: 'Next', exact: true }).click();
+  assert(new URL(visitor.url()).searchParams.get('page') === '2');
+  await visitor.getByRole('checkbox', { name: /Bathroom/ }).check();
+  await visitor.selectOption('#design-type', 'Bathroom Vanity');
+  await visitor.selectOption('#order', 'low');
+  await visitor
+    .locator('[data-category] img')
+    .first()
+    .evaluate((img) => img.decode());
+  await visitor.locator('.collection-intro').scrollIntoViewIfNeeded();
+  await visitor.screenshot({ path: '.astro/catalogue-desktop.jpg' });
+  assert(
+    await visitor.locator('[data-category]').evaluateAll((els) => els.every((e) => e.dataset.category === 'Bathroom')),
+  );
+  await visitor.setViewportSize({ width: 390, height: 844 });
+  await visitor.reload();
+  await visitor.locator('#product-pages:visible').waitFor();
+  assert.equal(await visitor.locator('#design-type').inputValue(), 'Bathroom Vanity');
+  assert(await visitor.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await visitor.locator('.collection-intro').evaluate((el) => el.scrollIntoView());
+  await visitor.screenshot({ path: '.astro/catalogue-mobile.jpg' });
+  await visitor.locator('.collection-grid .title a').first().click();
+  await visitor.waitForSelector('.design-scope');
+  await visitor.locator('.product-details-img img').evaluate((img) => img.decode());
+  assert(await visitor.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await visitor.locator('.product-inner').evaluate((el) => el.scrollIntoView());
+  await visitor.screenshot({ path: '.astro/design-mobile.jpg' });
+  assert((await visitor.locator('.product-inner .price').innerText()).includes('AED'));
+  assert((await visitor.locator('h1').innerText()).toLowerCase().includes('vanity'));
+  await visitor.goto(base + '/shop/');
+  await visitor.locator('#product-pages:visible').waitFor();
+  await visitor.setViewportSize({ width: 1440, height: 1000 });
+  await visitor.getByRole('searchbox', { name: 'Search products' }).fill('Studio pendant');
   assert.equal(await visitor.locator('[data-category]:visible').count(), 1);
   await visitor.locator('[data-category]:visible .title a').click();
   await visitor.waitForURL(url);
@@ -202,7 +264,7 @@ try {
   await visitor.screenshot({ path: '.astro/shop-live.png' });
   const revision = (await read()).revision;
   const change = (action, n = 0) => post({ revision: revision + n, change: action });
-  assert.equal((await change({ action: 'removeCategory', name: 'Lighting' })).status, 400);
+  assert.equal((await change({ action: 'removeCategory', name: 'Studio lighting' })).status, 400);
   assert.equal(
     (await change({ action: 'product', product: { ...draft, images: ['https://example.test/photo'] } })).status,
     400,
@@ -258,7 +320,7 @@ try {
   );
   assert.deepEqual(afterDiscard.media, beforeDiscard.media);
   await page.setViewportSize({ width: 390, height: 844 });
-  assert.equal((await change({ action: 'removeCategory', name: 'Lighting' }, 4)).status, 200);
+  assert.equal((await change({ action: 'removeCategory', name: 'Studio lighting' }, 4)).status, 200);
   // The upload is now unused. An editor must explicitly confirm the selected thumbnail.
   const beforeDelete = await read();
   assert.equal(
@@ -307,7 +369,7 @@ try {
   await prompt.getByRole('button', { name: 'Delete image' }).click();
   await prompt.waitFor({ state: 'hidden' });
   await page.reload();
-  await page.getByText('9 images', { exact: true }).waitFor();
+  await page.getByText(initial.media.length + ' images', { exact: true }).waitFor();
   assert.equal(await deletes.count(), 0);
   const afterDelete = await read();
   assert.deepEqual(

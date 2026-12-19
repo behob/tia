@@ -1,4 +1,4 @@
-import { uploadId, priceLabel, productUrl, type Product, type Catalogue } from './catalogue';
+import { thumbnail, uploadId, priceLabel, productUrl, type Product, type Catalogue } from './catalogue';
 
 const get = <T = HTMLElement>(selector: string) => document.querySelector(selector) as T;
 function node<K extends keyof HTMLElementTagNameMap>(tag: K, text = '', className = '') {
@@ -34,7 +34,7 @@ function photo(src: string, alt = '') {
   img.alt = alt;
   img.loading = 'lazy';
   const id = uploadId(src);
-  img.src = id ? '/admin/api?image=' + id : src;
+  img.src = id ? '/admin/api?image=' + id : thumbnail(src);
   return img;
 }
 const results = get('#results'),
@@ -201,27 +201,36 @@ function draw() {
   get('#more').hidden = page !== 'overview';
   if (page === 'media') {
     const grid = node('div', '', 'gallery');
-    for (const src of media) {
-      const names = products.filter((p) => p.images.includes(src)).map((p) => p.name);
-      const btn = button('', () => openEditor(undefined, src));
-      btn.title = 'Create product with this image';
-      add(btn, photo(src), node('span', names.join(', ') || 'Available · Add product'));
-      const tile = node('div', '', 'media-tile');
-      add(tile, btn);
-      const id = uploadId(src);
-      if (id && !names.length) {
-        const remove = button('Delete image', () => confirmDelete({ kind: 'image', src, id }));
-        remove.className = 'delete-upload';
-        remove.setAttribute('aria-label', 'Delete image ' + id.slice(0, 8));
-        add(tile, remove);
+    const usage = new Map<string, string[]>();
+    for (const p of products) for (const src of p.images) usage.set(src, [...(usage.get(src) ?? []), p.name]);
+    const more = button('Show more images', appendImages);
+    let offset = 0;
+    function appendImages() {
+      for (const src of media.slice(offset, offset + 60)) {
+        const names = usage.get(src) ?? [];
+        const btn = button('', () => openEditor(undefined, src));
+        btn.title = 'Create product with this image';
+        add(btn, photo(src), node('span', names.join(', ') || 'Available · Add product'));
+        const tile = node('div', '', 'media-tile');
+        add(tile, btn);
+        const id = uploadId(src);
+        if (id && !names.length) {
+          const remove = button('Delete image', () => confirmDelete({ kind: 'image', src, id }));
+          remove.className = 'delete-upload';
+          remove.setAttribute('aria-label', 'Delete image ' + id.slice(0, 8));
+          add(tile, remove);
+        }
+        add(grid, tile);
       }
-      add(grid, tile);
+      offset += 60;
+      more.hidden = offset >= media.length;
     }
-    results.replaceChildren(grid);
+    appendImages();
+    results.replaceChildren(grid, more);
     get('#count').textContent = media.length + ' images';
   } else list();
 }
-function list() {
+function list(limit = 50) {
   if (!data || page === 'media') return;
   const cats = page === 'categories',
     query = search.value.trim().toLowerCase();
@@ -236,7 +245,7 @@ function list() {
     (p) =>
       (!filter.value || p.category === filter.value) &&
       (!state.value || p.status === state.value) &&
-      [p.name, p.category, 'TIA-' + p.id].some((v) => v.toLowerCase().includes(query)),
+      [p.name, p.category, p.group || '', 'TIA-' + p.id].some((v) => v.toLowerCase().includes(query)),
   );
   if (cats) {
     for (const name of data.categories.filter((c) => c.toLowerCase().includes(query))) {
@@ -271,7 +280,7 @@ function list() {
         );
     }
   } else
-    for (const p of page === 'overview' ? matches.slice(0, 5) : matches) {
+    for (const p of matches.slice(0, page === 'overview' ? 5 : limit)) {
       const row = body.insertRow(),
         btn = button('', () => openEditor(p));
       btn.className = 'item';
@@ -280,7 +289,7 @@ function list() {
       add(btn, p.images.length ? photo(p.images[0]) : node('span', '', 'empty-image'), title);
       add(row.insertCell(), btn);
       row.insertCell().textContent = p.category;
-      row.insertCell().textContent = priceLabel(p.price);
+      row.insertCell().textContent = priceLabel(p.price, p.estimate);
       add(row.insertCell(), node('span', p.status === 'draft' ? 'Draft' : 'Published', 'pill ' + p.status));
       const actions = row.insertCell();
       if (p.status === 'published') {
@@ -301,6 +310,8 @@ function list() {
   const count = body.rows.length;
   get('#count').textContent = cats ? count + ' categories' : 'Showing ' + count + ' of ' + matches.length + ' products';
   results.replaceChildren(count ? table : node('div', 'No matches. Try a different search or filter.', 'empty'));
+  if (page === 'products' && matches.length > limit)
+    results.appendChild(button('Show more products', () => list(limit + 50)));
 }
 function openCategory(name = '') {
   previous = name;
@@ -358,8 +369,20 @@ function openEditor(p?: Product, src?: string) {
   get('#editor-title').textContent = p ? 'Edit product' : 'Add product';
   options(get('#product select[name=category]'), 'Select category', p?.category || filter.value);
   if (p)
-    for (const key of ['name', 'price', 'description', 'alt', 'material', 'dimensions', 'finish', 'status'] as const)
+    for (const key of [
+      'name',
+      'price',
+      'description',
+      'alt',
+      'material',
+      'dimensions',
+      'finish',
+      'status',
+      'scope',
+      'group',
+    ] as const)
       field(key).value = String(p[key] ?? '');
+  field('estimate').value = String(p?.estimate ?? false);
   field('status').disabled = /^\d+$/.test(editing);
   get('#discard').hidden = p?.status !== 'draft';
   thumbnails();
@@ -374,6 +397,7 @@ form.onsubmit = (e) => {
     const product = {
       ...Object.fromEntries(new FormData(form)),
       id: editing,
+      estimate: field('estimate').value === 'true',
       status: field('status').value,
       price: field('price').value ? Number(field('price').value) : null,
       images: selected,
@@ -391,23 +415,31 @@ get('#discard').onclick = () => {
 get('#pick').onclick = () => {
   const grid = get('#options');
   grid.replaceChildren();
-  data.media.forEach((src, i) => {
-    const btn = button('', () => {
-      if (selected.includes(src)) selected.splice(selected.indexOf(src), 1);
-      else if (selected.length < 6) selected.push(src);
-      else {
-        get('#library-title').textContent = 'Six images selected. Remove one to add another.';
-        return;
-      }
-      dirty = true;
+  let offset = 0;
+  const more = button('Show more images', appendOptions);
+  function appendOptions() {
+    more.remove();
+    data.media.slice(offset, offset + 60).forEach((src, i) => {
+      const btn = button('', () => {
+        if (selected.includes(src)) selected.splice(selected.indexOf(src), 1);
+        else if (selected.length < 6) selected.push(src);
+        else {
+          get('#library-title').textContent = 'Six images selected. Remove one to add another.';
+          return;
+        }
+        dirty = true;
+        btn.setAttribute('aria-pressed', String(selected.includes(src)));
+        thumbnails();
+        get('#library-title').textContent = 'Select images';
+      });
       btn.setAttribute('aria-pressed', String(selected.includes(src)));
-      thumbnails();
-      get('#library-title').textContent = 'Select images';
+      add(btn, photo(src, 'Image ' + (offset + i + 1)));
+      add(grid, btn);
     });
-    btn.setAttribute('aria-pressed', String(selected.includes(src)));
-    add(btn, photo(src, 'Image ' + (i + 1)));
-    add(grid, btn);
-  });
+    offset += 60;
+    if (offset < data.media.length) add(grid, more);
+  }
+  appendOptions();
   get('#library-title').textContent = 'Select images';
   library.showModal();
 };
@@ -503,7 +535,7 @@ function route() {
   if (data) draw();
 }
 window.onhashchange = route;
-search.oninput = filter.onchange = state.onchange = list;
+search.oninput = filter.onchange = state.onchange = () => list();
 void run(async () => {
   data = await request();
   route();
