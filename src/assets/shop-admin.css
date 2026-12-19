@@ -456,7 +456,7 @@ dialog form {
   min-height: 0;
   max-height: 96dvh;
 }
-#delete-image,
+#deletion,
 #category {
   width: min(430px, 95vw);
 }
@@ -574,6 +574,9 @@ dialog form {
 }
 .delete-upload:hover {
   text-decoration: underline;
+}
+#delete-warning {
+  overflow-wrap: anywhere;
 }
 #delete-preview img {
   display: block;

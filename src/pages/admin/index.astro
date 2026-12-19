@@ -208,15 +208,15 @@ const icons: Record<string, string> = {
         <button class="primary dismiss">Done</button>
       </div>
     </dialog>
-    <dialog id="delete-image" aria-labelledby="delete-title" aria-describedby="delete-warning">
-      <div class="bar"><h2 id="delete-title">Delete unused image?</h2></div>
+    <dialog id="deletion" aria-labelledby="delete-title" aria-describedby="delete-warning">
+      <div class="bar"><h2 id="delete-title"></h2></div>
       <div class="scroll">
         <div id="delete-preview"></div>
-        <p id="delete-warning">This permanently removes the upload from your media library. This cannot be undone.</p>
+        <p id="delete-warning"></p>
       </div>
       <div class="actions">
         <button class="dismiss" autofocus>Cancel</button>
-        <button id="confirm-delete" class="primary">Delete image</button>
+        <button id="confirm-delete" class="primary"></button>
       </div>
     </dialog>
     <input hidden id="files" type="file" multiple accept="image/webp,image/jpeg,image/png" />

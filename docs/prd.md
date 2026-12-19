@@ -32,7 +32,7 @@ Publication is **build-time**, not a scheduler: changing JSON or reaching a futu
 
 **Potential follow-up work, not committed features:** remaining legacy-script reduction, editorial approval, and authorized live form tests. Production performance measurement, native HTTP redirect verification and the focused accessibility fixes are complete. See [tasks](tasks.md).
 
-**Shop management:** Studio editors need private hosted access to add and edit products, organise categories, manage images and specifications, save drafts and publish directly to the enquiry shop. Editors can permanently delete unused uploads after confirmation. Protect bundled photos, cover images and gallery images referenced by drafts or published products. See [setup and limitations](shop-admin.md).
+**Shop management:** Studio editors need private hosted access to add and edit products, organise categories, manage images and specifications, save drafts and publish directly to the enquiry shop. Editors can permanently delete a draft or an unused upload after confirmation. Deleting a draft retains its images. Protect bundled photos, cover images and gallery images referenced by drafts or published products. See [setup and limitations](shop-admin.md).
 
 **Outside the implemented product scope:** visitor accounts, general CMS editing, checkout/payment processing, working public comment/review submission, newsletter campaign delivery, and automatic scheduled publishing. Shop and pricing remain indexed for enquiries. Visitors can search and filter products, select a quantity and send an enquiry about a product, service or plan. Arabic/localization, CRM integration and these additional features require product decisions.
 

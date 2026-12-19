@@ -221,7 +221,43 @@ try {
   assert.equal((await change({ action: 'product', product: { ...sofa, status: 'draft' } }, 2)).status, 400);
   assert.equal((await change({ action: 'product', product: draft }, 2)).status, 200);
   assert.equal((await fetch(url)).status, 404);
-  assert.equal((await change({ action: 'discard', id: draft.id }, 3)).status, 200);
+  await page.reload();
+  await page.click('[aria-label="Edit Studio pendant"]');
+  const nameField = page.locator('#product [name=name]');
+  await nameField.fill('Unsaved name');
+  const discard = page.locator('#discard');
+  const draftPrompt = page.getByRole('dialog', { name: 'Delete draft?' });
+  const cancelDraft = draftPrompt.getByRole('button', { name: 'Cancel' });
+  const confirmDraft = draftPrompt.getByRole('button', { name: 'Delete draft' });
+  const beforeDiscard = await read();
+  await discard.click();
+  await draftPrompt.waitFor();
+  assert((await draftPrompt.innerText()).includes(draft.name));
+  assert.equal(await draftPrompt.locator('img').getAttribute('src'), '/admin/api?image=' + uploadId);
+  await draftPrompt.locator('img').evaluate((img) => img.decode());
+  assert(await cancelDraft.evaluate((b) => document.activeElement === b));
+  assert(await draftPrompt.evaluate((d) => d.scrollWidth <= d.clientWidth && d.offsetWidth <= innerWidth));
+  await page.screenshot({ path: '.astro/shop-discard.png' });
+  await cancelDraft.click();
+  assert(await discard.evaluate((b) => document.activeElement === b));
+  await discard.click();
+  await page.keyboard.press('Escape');
+  await draftPrompt.waitFor({ state: 'hidden' });
+  assert.equal(await nameField.inputValue(), 'Unsaved name');
+  assert.deepEqual(await read(), beforeDiscard);
+  await page.setViewportSize({ width: 1440, height: 1070 });
+  await discard.click();
+  await confirmDraft.click();
+  await page.waitForSelector('#editor', { state: 'hidden' });
+  await page.getByText('Draft deleted', { exact: true }).waitFor();
+  assert(await page.locator('#create').evaluate((b) => document.activeElement === b));
+  const afterDiscard = await read();
+  assert.deepEqual(
+    afterDiscard.products,
+    beforeDiscard.products.filter((p) => p.id !== draft.id),
+  );
+  assert.deepEqual(afterDiscard.media, beforeDiscard.media);
+  await page.setViewportSize({ width: 390, height: 844 });
   assert.equal((await change({ action: 'removeCategory', name: 'Lighting' }, 4)).status, 200);
   // The upload is now unused. An editor must explicitly confirm the selected thumbnail.
   const beforeDelete = await read();
@@ -285,9 +321,28 @@ try {
     (await post({ revision: afterDelete.revision, change: { action: 'product', product: galleryDraft } })).status,
     400,
   );
+  // A draft needs no cover. A concurrent edit must leave both dialogs open.
+  const emptyDraft = { ...galleryDraft, images: [] };
+  const created = await post({ revision: afterDelete.revision, change: { action: 'product', product: emptyDraft } });
+  assert.equal(created.status, 200);
+  const saved = await created.json();
+  await page.setViewportSize({ width: 1440, height: 1070 });
+  await page.reload();
+  await page.getByRole('link', { name: 'Products' }).click();
+  await page.click('[aria-label="Edit Studio pendant"]');
+  await discard.click();
+  await draftPrompt.waitFor();
+  assert.equal(await draftPrompt.locator('img').count(), 0);
+  const updated = { ...saved.products[0], name: 'Updated pendant' };
+  assert.equal((await post({ revision: saved.revision, change: { action: 'product', product: updated } })).status, 200);
+  await confirmDraft.click();
+  await draftPrompt.getByRole('alert').waitFor();
+  assert.equal((await read()).products.find((p) => p.id === updated.id).name, updated.name);
+  await cancelDraft.click();
+  assert.equal(await nameField.inputValue(), draft.name);
   assert.deepEqual(errors, []);
   console.log(
-    'Shop test passed: private access, stale writes, mobile navigation, categories, image upload, protected deletion, draft isolation, publication, search, details and enquiry.',
+    'Shop test passed: private access, stale writes, mobile navigation, categories, image upload, protected deletion, draft isolation and deletion, publication, search, details and enquiry.',
   );
 } finally {
   await browser?.close();

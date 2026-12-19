@@ -38,7 +38,7 @@ function photo(src: string, alt = '') {
   return img;
 }
 const results = get('#results'),
-  deletion = get<HTMLDialogElement>('#delete-image'),
+  deletion = get<HTMLDialogElement>('#deletion'),
   editor = get<HTMLDialogElement>('#editor'),
   category = get<HTMLDialogElement>('#category'),
   library = get<HTMLDialogElement>('#library');
@@ -129,16 +129,33 @@ function options(select: HTMLSelectElement, first: string, value: string) {
   select.replaceChildren(new Option(first, ''), ...data.categories.map((c) => new Option(c, c)));
   select.value = data.categories.includes(value) ? value : '';
 }
-function confirmDelete(src: string, id: string) {
-  get('#delete-preview').replaceChildren(photo(src, 'Upload ' + id.slice(0, 8)));
+function confirmDelete(
+  target: { kind: 'draft'; id: string; name: string; src?: string } | { kind: 'image'; id: string; src: string },
+) {
+  const { id, src } = target;
+  const draft = target.kind === 'draft';
+  const preview = get('#delete-preview');
+  preview.hidden = !src;
+  preview.replaceChildren();
+  if (src) preview.appendChild(photo(src, draft ? '' : 'Upload ' + id.slice(0, 8)));
+  get('#delete-title').textContent = draft ? 'Delete draft?' : 'Delete unused image?';
+  get('#delete-warning').textContent = draft
+    ? `Permanently delete “${target.name}”? Its images will stay in the media library. This cannot be undone.`
+    : 'This permanently removes the upload from your media library. This cannot be undone.';
   const confirm = get<HTMLButtonElement>('#confirm-delete');
-  confirm.onclick = () =>
-    void run(async () => {
-      await save({ action: 'deleteImage', id, confirmed: true });
+  confirm.textContent = draft ? 'Delete draft' : 'Delete image';
+  confirm.onclick = async () => {
+    await run(async () => {
+      await save(draft ? { action: 'discard', id } : { action: 'deleteImage', id, confirmed: true });
       deletion.close();
-      notify('Image deleted');
-      get('#create').focus();
+      if (draft) {
+        dirty = false;
+        editor.close();
+      }
+      notify(draft ? 'Draft deleted' : 'Image deleted');
     });
+    if (!deletion.open) get('#create').focus();
+  };
   deletion.showModal();
 }
 function draw() {
@@ -193,7 +210,7 @@ function draw() {
       add(tile, btn);
       const id = uploadId(src);
       if (id && !names.length) {
-        const remove = button('Delete image', () => confirmDelete(src, id));
+        const remove = button('Delete image', () => confirmDelete({ kind: 'image', src, id }));
         remove.className = 'delete-upload';
         remove.setAttribute('aria-label', 'Delete image ' + id.slice(0, 8));
         add(tile, remove);
@@ -368,13 +385,8 @@ form.onsubmit = (e) => {
   });
 };
 get('#discard').onclick = () => {
-  if (confirm('Permanently delete this draft?'))
-    void run(async () => {
-      await save({ action: 'discard', id: editing });
-      dirty = false;
-      editor.close();
-      notify('Draft deleted');
-    });
+  const draft = data.products.find((p) => p.id === editing && p.status === 'draft');
+  if (draft) confirmDelete({ kind: 'draft', id: draft.id, name: draft.name, src: draft.images[0] });
 };
 get('#pick').onclick = () => {
   const grid = get('#options');
