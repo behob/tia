@@ -1,9 +1,10 @@
 import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
-import { publicCatalogue } from '../../../lib/shop/public-rows';
+import { publicCatalogue, publicRevision } from '../../../lib/shop/public-rows';
 import { ensureReady, imageResponse } from '../../../lib/shop/store';
+import { PUBLIC_CACHE, shopEtag, notModified } from '../../../lib/shop/http-cache';
 export const prerender = false;
-export const GET: APIRoute = async ({ params, url }) => {
+export const GET: APIRoute = async ({ params, url, request }) => {
   const file = params.file ?? '';
   const headers = new Headers({
     'Cache-Control': 'no-store',
@@ -13,11 +14,27 @@ export const GET: APIRoute = async ({ params, url }) => {
   const missing = () => new Response(null, { status: 404, headers });
   try {
     if (file !== 'catalogue' && !/^[a-f0-9-]{36}\.webp$/.test(file)) return missing();
+    // Uploaded images stay private and uncacheable; only the public
+    // catalogue JSON revalidates.
     if (file !== 'catalogue') return await imageResponse(env.SHOP_DB, env.SHOP_MEDIA, file.slice(0, -5), headers);
     await ensureReady(env.SHOP_DB);
-    const result = await publicCatalogue(env.SHOP_DB, url.searchParams.get('item'), url.searchParams.has('cards'));
-    return result ? Response.json(result, { headers }) : missing();
+    const item = url.searchParams.get('item');
+    const cards = url.searchParams.has('cards');
+    const variant = item ? 'item-' + encodeURIComponent(item) : cards ? 'cards' : 'catalogue';
+    if (request.headers.has('if-none-match')) {
+      const revision = await publicRevision(env.SHOP_DB, item || undefined);
+      if (revision !== null) {
+        const cached = notModified(request, shopEtag(variant, revision), headers);
+        if (cached) return cached;
+      }
+    }
+    const result = await publicCatalogue(env.SHOP_DB, item, cards);
+    if (!result) return missing();
+    headers.set('Cache-Control', PUBLIC_CACHE);
+    headers.set('ETag', shopEtag(variant, result.revision));
+    return Response.json(result, { headers });
   } catch {
     return new Response(null, { status: 503, headers });
   }
 };
+export const HEAD = GET;

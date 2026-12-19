@@ -1,0 +1,89 @@
+---
+import OptimizedImage from '../../ui/OptimizedImage.astro';
+interface Props {}
+const categories = [
+  {
+    label: 'Walls',
+    href: '/shop/?category=Walls',
+    image: '/assets/img/project/project-img-10.webp',
+    alt: 'Minimal contemporary living room',
+  },
+  {
+    label: 'Bedroom',
+    href: '/shop/?category=Bedroom',
+    image: '/assets/img/project/project-img-12.webp',
+    alt: 'Warm modern bedroom with built-in storage',
+  },
+  {
+    label: 'Kitchen',
+    href: '/shop/?category=Kitchen',
+    image: '/assets/img/project/project-img-8.webp',
+    alt: 'Modern monochrome kitchen',
+  },
+];
+---
+
+<section class="designs-section pt-130 pb-130">
+  <div class="container container-2">
+    <div class="row section-heading-wrap">
+      <div class="col-lg-4 col-md-12">
+        <div class="section-heading mb-0">
+          <p class="sub-heading">Design Library</p>
+        </div>
+      </div>
+      <div class="col-lg-8 col-md-12">
+        <div class="section-heading section-heading-2 mb-0">
+          <h2 class="section-title title-2">Browse designs, <span>see estimates</span></h2>
+          <p class="mb-0">
+            Explore our design library by room and feature, with an indicative AED estimate and defined scope for every
+            design. Found one you like? Send an enquiry and we will confirm measurements, materials and final pricing.
+          </p>
+        </div>
+      </div>
+    </div>
+    <div class="row gy-4">
+      {
+        categories.map((category) => (
+          <div class="col-lg-4 col-md-6">
+            <a class="design-card" href={category.href}>
+              <OptimizedImage
+                src={category.image}
+                alt={category.alt}
+                loading="lazy"
+                sizes="(max-width: 767px) 100vw, (max-width: 1199px) 50vw, 33vw"
+              />
+              <span class="design-card-label">{category.label} designs</span>
+            </a>
+          </div>
+        ))
+      }
+    </div>
+    <p class="designs-cta">
+      <a href="/shop/" class="tl-primary-btn">Browse all designs</a>
+    </p>
+  </div>
+</section>
+
+<style>
+  .design-card {
+    display: block;
+  }
+  .design-card :global(img) {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+  }
+  .design-card-label {
+    display: block;
+    margin-top: 14px;
+    font: 500 22px var(--tl-ff-heading);
+    color: var(--tl-color-heading-primary);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .designs-cta {
+    margin: 40px 0 0;
+    text-align: center;
+  }
+</style>

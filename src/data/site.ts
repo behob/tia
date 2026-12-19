@@ -66,6 +66,7 @@ export const site = {
       { label: 'Services', href: '/service/' },
       { label: 'Careers', href: '/contact/' },
       { label: 'Our Team', href: '/team/' },
+      { label: 'Designs', href: '/shop/' },
       { label: 'Blog', href: '/blog-grid/' },
       { label: 'Contact Us', href: '/contact/' },
     ],

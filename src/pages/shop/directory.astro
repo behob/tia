@@ -3,12 +3,29 @@ import { env } from 'cloudflare:workers';
 import Layout from '../../layouts/Layout.astro';
 import PageHeader from '../../components/ui/PageHeader.astro';
 import { ensureReady } from '../../lib/shop/store';
-import { directory } from '../../lib/shop/public-rows';
+import { directory, publicRevision } from '../../lib/shop/public-rows';
 import { productUrl, priceLabel } from '../../lib/shop/catalogue';
+import { PUBLIC_CACHE, shopEtag, notModified } from '../../lib/shop/http-cache';
 export const prerender = false;
-await ensureReady(env.SHOP_DB);
-const { visible, categories } = await directory(env.SHOP_DB);
-Astro.response.headers.set('Cache-Control', 'no-store');
+let visible: Awaited<ReturnType<typeof directory>>['visible'] = [];
+let categories: string[] = [];
+try {
+  await ensureReady(env.SHOP_DB);
+  if (Astro.request.headers.has('if-none-match')) {
+    const current = await publicRevision(env.SHOP_DB);
+    if (current !== null) {
+      const cached = notModified(Astro.request, shopEtag('directory', current));
+      if (cached) return cached;
+    }
+  }
+  const result = await directory(env.SHOP_DB);
+  visible = result.visible;
+  categories = result.categories;
+  Astro.response.headers.set('Cache-Control', PUBLIC_CACHE);
+  Astro.response.headers.set('ETag', shopEtag('directory', result.revision));
+} catch {
+  return new Response('Shop temporarily unavailable.', { status: 503, headers: { 'Cache-Control': 'no-store' } });
+}
 ---
 
 <Layout

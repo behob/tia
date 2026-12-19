@@ -78,12 +78,28 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
   <FormFeedback />
 </form>
 <script>
-  const topic = new URLSearchParams(location.search).get('topic')?.trim();
+  // Prefill from enquiry links. Every parameter is length-capped and pattern
+  // checked, and values are assigned via textarea.value (never innerHTML).
+  const params = new URLSearchParams(location.search);
+  const clean = (value: string | null, max: number) =>
+    (value ?? '')
+      .replace(/[\u0000-\u001f\u007f<>]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, max);
+  const topic = clean(params.get('topic'), 120);
   const message = document.querySelector<HTMLTextAreaElement>('#enquiry-message');
-  if (topic && topic.length <= 120 && message && !message.value) {
-    const quantity = Number(new URLSearchParams(location.search).get('quantity'));
+  if (topic && message && !message.value) {
+    const quantity = Number(params.get('quantity'));
     const count = Number.isInteger(quantity) && quantity >= 1 && quantity <= 100 ? ' (quantity ' + quantity + ')' : '';
-    message.value = 'I would like to enquire about ' + topic + count + '. ';
+    const ref = clean(params.get('ref'), 90);
+    const price = clean(params.get('price'), 40);
+    const path = clean(params.get('url'), 160);
+    const lines = ['I would like to enquire about ' + topic + count + '.'];
+    if (/^TIA-[A-Za-z0-9-]{1,80}$/.test(ref)) lines.push('Reference: ' + ref);
+    if (price) lines.push('Price: ' + price);
+    if (/^\/(?:shop|shop-details)\/[A-Za-z0-9\-/]*$/.test(path)) lines.push('Design: ' + location.origin + path);
+    message.value = lines.join('\n') + '\n';
   }
 </script>
 <style>

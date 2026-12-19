@@ -1,12 +1,28 @@
 import { toProduct } from './rows';
 import type { Product } from './catalogue';
 
-export async function publishedProduct(db: D1Database, id: string) {
+// Cheap revalidation pre-check: current revision, but only when the given
+// product (if any) is published. Returns null for drafts/missing items so
+// callers fall through to a 404 and never answer 304 for them.
+export async function publicRevision(db: D1Database, publishedId?: string): Promise<number | null> {
   const row = await db
-    .prepare("SELECT category,details FROM shop_products WHERE status='published' AND id=?")
-    .bind(id)
-    .first<{ category: string; details: string }>();
-  return row ? toProduct(row) : null;
+    .prepare(
+      `SELECT revision FROM shop_state WHERE id=1
+       AND (?1 IS NULL OR EXISTS(SELECT 1 FROM shop_products WHERE id=?1 AND status='published'))`,
+    )
+    .bind(publishedId ?? null)
+    .first<{ revision: number }>();
+  return row ? Number(row.revision) : null;
+}
+
+export async function publishedProduct(db: D1Database, id: string) {
+  const [state, items] = await db.batch<Record<string, unknown>>([
+    db.prepare('SELECT revision FROM shop_state WHERE id=1'),
+    db.prepare("SELECT category,details FROM shop_products WHERE status='published' AND id=?").bind(id),
+  ]);
+  if (!state.results.length) throw new Error('Shop catalogue is not initialised.');
+  const row = items.results[0] as { category: string; details: string } | undefined;
+  return row ? { product: toProduct(row), revision: Number(state.results[0].revision) } : null;
 }
 
 export async function publicCatalogue(db: D1Database, id: string | null, cards: boolean) {
@@ -24,7 +40,7 @@ export async function publicCatalogue(db: D1Database, id: string | null, cards: 
     ]);
     if (!items.results.length) return null;
     return {
-      revision: state.results[0].revision,
+      revision: Number(state.results[0].revision),
       products: (items.results as { category: string; details: string }[]).map(toProduct),
     };
   }
@@ -38,7 +54,7 @@ export async function publicCatalogue(db: D1Database, id: string | null, cards: 
     db.prepare('SELECT ' + columns + " FROM shop_products WHERE status='published' ORDER BY position"),
   ]);
   return {
-    revision: state.results[0].revision,
+    revision: Number(state.results[0].revision),
     products: cards
       ? items.results.map(({ id, name, category, design_group, price, alt, estimate, cover }) => ({
           id,
@@ -55,13 +71,34 @@ export async function publicCatalogue(db: D1Database, id: string | null, cards: 
 }
 
 export async function directory(db: D1Database) {
-  const { results } = await db
-    .prepare(
+  const [state, items] = await db.batch<Record<string, unknown>>([
+    db.prepare('SELECT revision FROM shop_state WHERE id=1'),
+    db.prepare(
       `SELECT p.id,p.name,p.category,p.price,json_extract(p.details,'$.estimate') AS estimate
    FROM shop_products p JOIN shop_categories c ON c.name=p.category
    WHERE p.status='published' ORDER BY c.position,p.position`,
-    )
-    .all<Pick<Product, 'id' | 'name' | 'category' | 'price'> & { estimate: number | null }>();
+    ),
+  ]);
+  if (!state.results.length) throw new Error('Shop catalogue is not initialised.');
+  const results = items.results as (Pick<Product, 'id' | 'name' | 'category' | 'price'> & {
+    estimate: number | null;
+  })[];
   const visible = results.map((r) => ({ ...r, estimate: Boolean(r.estimate) }));
-  return { visible, categories: [...new Set(visible.map((r) => r.category))] };
+  return {
+    visible,
+    categories: [...new Set(visible.map((r) => r.category))],
+    revision: Number(state.results[0].revision),
+  };
+}
+
+export async function shopSitemap(db: D1Database) {
+  const [state, items] = await db.batch<Record<string, unknown>>([
+    db.prepare('SELECT revision FROM shop_state WHERE id=1'),
+    db.prepare("SELECT id FROM shop_products WHERE status='published' ORDER BY position"),
+  ]);
+  if (!state.results.length) throw new Error('Shop catalogue is not initialised.');
+  return {
+    revision: Number(state.results[0].revision),
+    ids: (items.results as { id: string }[]).map((row) => row.id),
+  };
 }

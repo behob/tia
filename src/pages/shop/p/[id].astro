@@ -1,24 +1,40 @@
 ---
 import { env } from 'cloudflare:workers';
 import ProductDetails from '../../../layouts/ProductDetails.astro';
-import { publishedProduct } from '../../../lib/shop/public-rows';
+import { publishedProduct, publicRevision } from '../../../lib/shop/public-rows';
 import { ensureReady } from '../../../lib/shop/store';
+import { PUBLIC_CACHE, shopEtag, notModified } from '../../../lib/shop/http-cache';
 export const prerender = false;
 const id = Astro.params.id;
+const security = {
+  'Strict-Transport-Security': 'max-age=86400',
+  'Content-Security-Policy': "base-uri 'self'; object-src 'none'; frame-ancestors 'self'; form-action 'self'",
+};
 let product;
+let revision = 0;
 try {
   await ensureReady(env.SHOP_DB);
-  product = id && !/^\d+$/.test(id) ? await publishedProduct(env.SHOP_DB, id) : null;
+  if (id && !/^\d+$/.test(id)) {
+    // Revalidate cheaply first. publicRevision returns null for drafts and
+    // missing items, so an unpublished design answers 404, never 304.
+    if (Astro.request.headers.has('if-none-match')) {
+      const current = await publicRevision(env.SHOP_DB, id);
+      if (current !== null) {
+        const cached = notModified(Astro.request, shopEtag('p-' + encodeURIComponent(id), current), security);
+        if (cached) return cached;
+      }
+    }
+    const found = await publishedProduct(env.SHOP_DB, id);
+    product = found?.product;
+    revision = found?.revision ?? 0;
+  }
 } catch {
   return new Response('Shop temporarily unavailable.', { status: 503, headers: { 'Cache-Control': 'no-store' } });
 }
 if (!product) return new Response('Product not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
-Astro.response.headers.set('Cache-Control', 'no-store');
-Astro.response.headers.set('Strict-Transport-Security', 'max-age=86400');
-Astro.response.headers.set(
-  'Content-Security-Policy',
-  "base-uri 'self'; object-src 'none'; frame-ancestors 'self'; form-action 'self'",
-);
+Astro.response.headers.set('Cache-Control', PUBLIC_CACHE);
+Astro.response.headers.set('ETag', shopEtag('p-' + encodeURIComponent(id!), revision));
+for (const [name, value] of Object.entries(security)) Astro.response.headers.set(name, value);
 ---
 
 <ProductDetails live={product} />

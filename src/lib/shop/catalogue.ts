@@ -28,6 +28,47 @@ export const priceLabel = (value: number | null, estimate = false) =>
     : (estimate ? 'Est. AED ' : 'AED ') + value.toLocaleString('en-AE', { maximumFractionDigits: 2 });
 export const productUrl = (id: string) =>
   /^\d+$/.test(id) ? (id === '2' ? '/shop-details/' : '/shop/' + id + '/') : '/shop/p/' + id + '/';
+export const productRef = (id: string) => 'TIA-' + id;
+// Carry enough context into the enquiry form that staff can identify the design
+// without a follow-up question. The contact form re-validates every parameter.
+export const enquiryHref = (p: Pick<Product, 'id' | 'name' | 'price' | 'estimate'>) =>
+  '/contact/?' +
+  new URLSearchParams({
+    topic: p.name,
+    ref: productRef(p.id),
+    price: priceLabel(p.price, p.estimate),
+    url: productUrl(p.id),
+  }).toString() +
+  '#enquiry';
+export const whatsappHref = (
+  phoneRaw: string,
+  p: Pick<Product, 'id' | 'name' | 'price' | 'estimate'>,
+  absoluteUrl: string,
+) =>
+  'https://wa.me/' +
+  phoneRaw.replace(/\D/g, '') +
+  '?text=' +
+  encodeURIComponent(
+    'Hello TIA Interior, I would like to enquire about ' +
+      p.name +
+      ' (Ref: ' +
+      productRef(p.id) +
+      ', ' +
+      priceLabel(p.price, p.estimate) +
+      '). ' +
+      absoluteUrl,
+  );
+// Tokenised AND search: every word must appear somewhere in the haystack, so
+// "vanity pebble" and "TIA-01001" both match "Pebble bathroom vanity · 01001".
+export const searchTokens = (query: string) =>
+  query
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+export const matchesSearch = (haystack: string, query: string) => {
+  const text = haystack.toLowerCase();
+  return searchTokens(query).every((token) => text.includes(token));
+};
 export const specs = (p: Product) =>
   [
     ['Material', p.material],
