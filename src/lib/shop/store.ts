@@ -1,12 +1,13 @@
 import { z } from 'astro/zod';
 import { products } from '../../data/products';
-import type { Catalogue, Product } from './catalogue';
+import { uploadId, type Catalogue, type Product } from './catalogue';
 
 const label = z.string().trim().min(1).max(50);
 const field = z.string().trim().max(120);
 const action = z.discriminatedUnion('action', [
   z.object({ action: z.literal('category'), name: label, previous: label.optional() }),
   z.object({ action: z.literal('removeCategory'), name: label }),
+  z.object({ action: z.literal('deleteImage'), id: z.uuid(), confirmed: z.literal(true) }),
   z.object({ action: z.literal('discard'), id: z.string() }),
   z.object({
     action: z.literal('product'),
@@ -71,6 +72,19 @@ export async function save(db: D1Database, body: unknown) {
   const conflict = new ShopError('The catalogue changed in another window. Reload before editing again.', 409);
   if (revision !== current.revision) throw conflict;
   const { categories, products: items, media } = current;
+  if (change.action === 'deleteImage') {
+    const src = mediaPath(change.id);
+    if (items.some((p) => p.images.includes(src)))
+      throw new ShopError('Remove this image from all products and drafts before deleting it.', 409);
+    // The reference check above is valid only while the catalogue revision is unchanged.
+    const deleted = await db
+      .prepare('DELETE FROM shop_images WHERE id=? AND COALESCE((SELECT revision FROM shop_catalogue WHERE id=1),0)=?')
+      .bind(change.id, revision)
+      .run();
+    if (!deleted.meta.changes)
+      throw new ShopError('The image or catalogue changed. Reload the library and try again.', 409);
+    return { ...current, media: media.filter((path) => path !== src) };
+  }
   if (change.action === 'category') {
     const { previous, name } = change;
     if (categories.some((c) => c !== previous && c.toLowerCase() === name.toLowerCase()))
@@ -118,13 +132,19 @@ export async function save(db: D1Database, body: unknown) {
   const content = JSON.stringify({ categories, products: items });
   if (new TextEncoder().encode(content).length > 1500000)
     throw new ShopError('Catalogue storage limit reached. Contact the site administrator.');
-  const result =
+  // Check references in the same statement as the write. An upload may have been
+  // deleted after validation, including before the very first catalogue save.
+  const ids = change.action === 'product' ? change.product.images.map(uploadId).filter(Boolean) : [];
+  const available = '(SELECT count(*) FROM shop_images WHERE id IN (SELECT value FROM json_each(?))) = ?';
+  const write =
     revision === 0
-      ? await db.prepare('INSERT OR IGNORE INTO shop_catalogue VALUES(1,1,?)').bind(content).run()
-      : await db
-          .prepare('UPDATE shop_catalogue SET content=?,revision=revision+1 WHERE id=1 AND revision=?')
-          .bind(content, revision)
-          .run();
+      ? db
+          .prepare('INSERT OR IGNORE INTO shop_catalogue SELECT 1,1,? WHERE ' + available)
+          .bind(content, JSON.stringify(ids), ids.length)
+      : db
+          .prepare('UPDATE shop_catalogue SET content=?,revision=revision+1 WHERE id=1 AND revision=? AND ' + available)
+          .bind(content, revision, JSON.stringify(ids), ids.length);
+  const result = await write.run();
   if (!result.meta.changes) throw conflict;
   return { ...current, revision: revision + 1 };
 }

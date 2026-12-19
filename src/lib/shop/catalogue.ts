@@ -17,6 +17,7 @@ export interface Catalogue {
   products: Product[];
   media: string[];
 }
+export const uploadId = (src: string) => /^\/api\/shop\/([a-f0-9-]{36})\.webp$/.exec(src)?.[1];
 export const priceLabel = (value: number | null) =>
   value === null ? 'Price on request' : 'AED ' + value.toLocaleString('en-AE', { maximumFractionDigits: 2 });
 export const productUrl = (id: string) =>

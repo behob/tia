@@ -1,4 +1,4 @@
-import { priceLabel, productUrl, type Product, type Catalogue } from './catalogue';
+import { uploadId, priceLabel, productUrl, type Product, type Catalogue } from './catalogue';
 
 const get = <T = HTMLElement>(selector: string) => document.querySelector(selector) as T;
 function node<K extends keyof HTMLElementTagNameMap>(tag: K, text = '', className = '') {
@@ -33,10 +33,12 @@ function photo(src: string, alt = '') {
   const img = node('img');
   img.alt = alt;
   img.loading = 'lazy';
-  img.src = src.startsWith('/api/') ? '/admin/api?image=' + src.split('/').pop()!.split('.')[0] : src;
+  const id = uploadId(src);
+  img.src = id ? '/admin/api?image=' + id : src;
   return img;
 }
 const results = get('#results'),
+  deletion = get<HTMLDialogElement>('#delete-image'),
   editor = get<HTMLDialogElement>('#editor'),
   category = get<HTMLDialogElement>('#category'),
   library = get<HTMLDialogElement>('#library');
@@ -102,9 +104,12 @@ async function run(task: () => Promise<void>) {
     await task();
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Could not complete this action.';
-    const active = [category, library, editor].find((d) => d.open);
-    if (active) active.querySelector('.actions')!.insertAdjacentElement('beforebegin', node('div', message, 'message'));
-    else {
+    const active = [deletion, category, library, editor].find((d) => d.open);
+    if (active) {
+      const alert = node('div', message, 'message');
+      alert.setAttribute('role', 'alert');
+      active.querySelector('.actions')!.insertAdjacentElement('beforebegin', alert);
+    } else {
       get('#error').textContent = message;
       get('#error').hidden = false;
     }
@@ -123,6 +128,18 @@ async function save(change: unknown) {
 function options(select: HTMLSelectElement, first: string, value: string) {
   select.replaceChildren(new Option(first, ''), ...data.categories.map((c) => new Option(c, c)));
   select.value = data.categories.includes(value) ? value : '';
+}
+function confirmDelete(src: string, id: string) {
+  get('#delete-preview').replaceChildren(photo(src, 'Upload ' + id.slice(0, 8)));
+  const confirm = get<HTMLButtonElement>('#confirm-delete');
+  confirm.onclick = () =>
+    void run(async () => {
+      await save({ action: 'deleteImage', id, confirmed: true });
+      deletion.close();
+      notify('Image deleted');
+      get('#create').focus();
+    });
+  deletion.showModal();
 }
 function draw() {
   const { products, categories, media } = data;
@@ -172,7 +189,16 @@ function draw() {
       const btn = button('', () => openEditor(undefined, src));
       btn.title = 'Create product with this image';
       add(btn, photo(src), node('span', names.join(', ') || 'Available · Add product'));
-      add(grid, btn);
+      const tile = node('div', '', 'media-tile');
+      add(tile, btn);
+      const id = uploadId(src);
+      if (id && !names.length) {
+        const remove = button('Delete image', () => confirmDelete(src, id));
+        remove.className = 'delete-upload';
+        remove.setAttribute('aria-label', 'Delete image ' + id.slice(0, 8));
+        add(tile, remove);
+      }
+      add(grid, tile);
     }
     results.replaceChildren(grid);
     get('#count').textContent = media.length + ' images';
@@ -420,7 +446,7 @@ get('#create').onclick = () => {
 get('#more').onclick = () => {
   location.hash = 'products';
 };
-for (const dialog of [editor, library, category]) {
+for (const dialog of [editor, library, category, deletion]) {
   dialog.oncancel = (e) => {
     if (busy || (dialog === editor && dirty && !confirm('Discard unsaved product changes?'))) e.preventDefault();
   };

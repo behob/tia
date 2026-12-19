@@ -6,6 +6,8 @@ Inspected 20 September 2026. **Confirmed direction:** preserve the purchased Ant
 
 The private [shop workspace](shop-admin.md) uses the dark TIA rail, a cropped studio interior, Cal Sans headings, Golos Text controls and gold primary actions. On narrow screens the sidebar collapses, product rows stack and the editor scrolls between its title and save controls. Use the existing enquiry flow on storefront pages and show AED only when the editor supplies a price.
 
+Unused uploads have a separate Delete image button beneath the thumbnail. The confirmation shows the selected photo and focuses Cancel. Product image selection and removal remain separate from library deletion.
+
 ## December component updates
 
 Home sections live under `sections/home/`. Reusable sector layouts live under `sections/sectors/shared/`. Keep their spacing variants and the existing section order. The breadcrumb is a navigation landmark labeled “Breadcrumb”. Keep the current page marked with `aria-current="page"` and hide the decorative separator from screen readers. The shared page header uses a centered 960 by 360 mobile crop through 767px and the original wide image above that breakpoint. Test the comparison slider and product tabs with arrow keys.

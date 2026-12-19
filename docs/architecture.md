@@ -6,6 +6,8 @@ Updated 19 December 2026. Current implementation is described below. See [requir
 
 The [shop dashboard](shop-admin.md) uses an on-demand Astro page and same-origin API under /admin. The Worker verifies the Access issuer, audience, signature, expiry and application identity on every private request. A single revision-checked D1 update covers category changes and their product references. Images have independent IDs and binary storage. An authenticated upload is private until referenced by a published product. Public endpoints read only published items and their images. The original Astro collection remains the initial catalogue and the static fallback. New detail URLs render on demand.
 
+The authenticated image deletion action requires a confirmed upload UUID and checks every saved product image. The D1 delete matches the reviewed catalogue revision. Product writes verify all referenced upload IDs within the same SQL statement, so a concurrent deletion cannot leave a dangling reference. Removing an unused upload leaves the catalogue revision unchanged.
+
 ## About and sector delivery
 
 The first Restaurants and Villas slides use a matching AVIF preload and picture source through 480px, with WebP fallback. Renovation prioritizes its hero thumbnail. About preloads the same mobile page header it renders through 767px. Its video, process and gallery artwork uses native lazy image loading inside the original positioned containers.

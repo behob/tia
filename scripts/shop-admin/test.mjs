@@ -110,6 +110,10 @@ try {
   await page.evaluate(async () =>
     Promise.all([...document.querySelectorAll('#results .gallery img')].map((img) => img.decode())),
   );
+  const deletes = page.getByRole('button', { name: /^Delete image / });
+  assert.equal(await deletes.count(), 0);
+  const removeUpload = (id) => ({ action: 'deleteImage', id, confirmed: true });
+  assert.equal((await post({ revision: 0, change: removeUpload('/assets/img/shop/shop-1.webp') })).status, 400);
   await page.screenshot({ path: '.astro/shop-library.png', fullPage: true });
   await page.getByRole('link', { name: 'Overview' }).click();
   await page.waitForSelector('tbody tr');
@@ -146,6 +150,17 @@ try {
   const draft = (await read()).products[0];
   assert.equal(draft.status, 'draft');
   assert.equal(draft.images.length, 2);
+  const upload = draft.images[0];
+  const uploadId = upload.split('/').pop().split('.')[0];
+  const deleteUpload = removeUpload(uploadId);
+  const draftRevision = (await read()).revision;
+  assert.equal((await post({ revision: draftRevision, change: deleteUpload })).status, 409);
+  await page.click('#show-nav');
+  await page.getByRole('link', { name: 'Media library' }).click();
+  await page.waitForSelector('#results .gallery img');
+  assert.equal(await deletes.count(), 0);
+  await page.click('#show-nav');
+  await page.getByRole('link', { name: 'Products' }).click();
   assert.equal((await publicShop()).products.length, 9);
   assert.equal((await fetch(base + draft.images[0])).status, 404);
   const url = base + '/shop/p/' + draft.id + '/';
@@ -156,6 +171,7 @@ try {
   await page.click('#product .primary');
   await page.waitForSelector('#editor', { state: 'hidden' });
   assert.equal((await publicShop()).products.length, 10);
+  assert.equal((await post({ revision: (await read()).revision, change: deleteUpload })).status, 409);
   const image = await fetch(base + draft.images[0]);
   assert.equal(image.status, 200);
   const bytes = Buffer.from(await image.arrayBuffer());
@@ -207,9 +223,71 @@ try {
   assert.equal((await fetch(url)).status, 404);
   assert.equal((await change({ action: 'discard', id: draft.id }, 3)).status, 200);
   assert.equal((await change({ action: 'removeCategory', name: 'Lighting' }, 4)).status, 200);
+  // The upload is now unused. An editor must explicitly confirm the selected thumbnail.
+  const beforeDelete = await read();
+  assert.equal(
+    (await post({ revision: beforeDelete.revision, change: { ...deleteUpload, confirmed: false } })).status,
+    400,
+  );
+  assert.equal((await post({ revision: draftRevision, change: deleteUpload })).status, 409);
+  await page.reload();
+  await page.waitForSelector('tbody tr');
+  await page.click('#show-nav');
+  await page.getByRole('link', { name: 'Media library' }).click();
+  await deletes.click();
+  const prompt = page.getByRole('dialog', { name: 'Delete unused image?' });
+  await prompt.waitFor();
+  assert.equal(await prompt.locator('img').getAttribute('src'), '/admin/api?image=' + uploadId);
+  await prompt.locator('img').evaluate((img) => img.decode());
+  assert(await prompt.getByRole('button', { name: 'Cancel' }).evaluate((b) => document.activeElement === b));
+  await page.screenshot({ path: '.astro/shop-delete.png' });
+  await prompt.getByRole('button', { name: 'Cancel' }).click();
+  assert.deepEqual(await read(), beforeDelete);
+  await deletes.click();
+  await page.keyboard.press('Escape');
+  await prompt.waitFor({ state: 'hidden' });
+  assert.deepEqual(await read(), beforeDelete);
+
+  // Another tab assigns the same image as a secondary gallery photo during confirmation.
+  await deletes.click();
+  const galleryDraft = { ...draft, id: '', category: 'Seating', images: [...draft.images].reverse() };
+  const attached = await post({
+    revision: beforeDelete.revision,
+    change: { action: 'product', product: galleryDraft },
+  });
+  assert.equal(attached.status, 200);
+  const linked = await attached.json();
+  assert.equal((await post({ revision: linked.revision, change: deleteUpload })).status, 409);
+  await prompt.getByRole('button', { name: 'Delete image' }).click();
+  await prompt.getByRole('alert').waitFor();
+  assert((await read()).media.includes(upload));
+  await prompt.getByRole('button', { name: 'Cancel' }).click();
+  assert.equal(
+    (await post({ revision: linked.revision, change: { action: 'discard', id: linked.products[0].id } })).status,
+    200,
+  );
+  await page.reload();
+  await deletes.click();
+  await prompt.getByRole('button', { name: 'Delete image' }).click();
+  await prompt.waitFor({ state: 'hidden' });
+  await page.reload();
+  await page.getByText('9 images', { exact: true }).waitFor();
+  assert.equal(await deletes.count(), 0);
+  const afterDelete = await read();
+  assert.deepEqual(
+    afterDelete.media,
+    beforeDelete.media.filter((src) => src !== upload),
+  );
+  assert.deepEqual(afterDelete.products, beforeDelete.products);
+  assert.equal((await fetch(api + '?image=' + uploadId, { headers })).status, 404);
+  assert.equal((await post({ revision: afterDelete.revision, change: deleteUpload })).status, 409);
+  assert.equal(
+    (await post({ revision: afterDelete.revision, change: { action: 'product', product: galleryDraft } })).status,
+    400,
+  );
   assert.deepEqual(errors, []);
   console.log(
-    'Shop test passed: private access, stale writes, mobile navigation, categories, image upload, draft isolation, publication, search, details and enquiry.',
+    'Shop test passed: private access, stale writes, mobile navigation, categories, image upload, protected deletion, draft isolation, publication, search, details and enquiry.',
   );
 } finally {
   await browser?.close();
