@@ -301,12 +301,15 @@ const thumbnailKey = (key: string) => key.replace(/\.webp$/, '-sm.webp');
 // remains authoritative; serving falls back to it when no thumbnail exists.
 export async function saveThumbnail(db: D1Database, bucket: R2Bucket, id: string, bytes: ArrayBuffer) {
   const { width, height } = webpDimensions(bytes);
-  if (Math.max(width, height) > 720) throw new ShopError('Thumbnail image too large.');
+  if (Math.max(width, height) > 480) throw new ShopError('Thumbnail image too large.');
   const row = await db
     .prepare('SELECT object_key FROM shop_media WHERE src=? AND object_key IS NOT NULL')
     .bind(mediaPath(id))
     .first<{ object_key: string }>();
-  if (!row) throw new ShopError('Upload not found.', 404);
+  // Only dashboard uploads get generated thumbnails. Seeded design media
+  // already has its own -sm variant and must never be overwritten here.
+  if (!row || row.object_key !== 'uploads/' + id + '.webp') throw new ShopError('Upload not found.', 404);
+  if (!(await bucket.head(row.object_key))) throw new ShopError('Upload not found.', 404);
   const key = thumbnailKey(row.object_key);
   await bucket.put(key, bytes, {
     sha256: await crypto.subtle.digest('SHA-256', bytes),

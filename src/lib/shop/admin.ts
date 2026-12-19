@@ -1,4 +1,4 @@
-import { compress } from '../compress';
+import { compressPair } from '../compress';
 import { thumbnail, uploadId, priceLabel, productUrl, type Product, type Catalogue } from './catalogue';
 
 const get = <T = HTMLElement>(selector: string) => document.querySelector(selector) as T;
@@ -30,12 +30,14 @@ function button(label: string, fn: () => void, symbol = '') {
   }
   return el;
 }
-function photo(src: string, alt = '') {
+function photo(src: string, alt = '', thumb = false) {
   const img = node('img');
   img.alt = alt;
   img.loading = 'lazy';
   const id = uploadId(src);
-  img.src = id ? '/admin/api?image=' + id : thumbnail(src);
+  // Grid/list contexts use the generated thumbnail when one exists; the
+  // endpoint falls back to the full upload for older images.
+  img.src = id ? '/admin/api?image=' + id + (thumb ? '&thumb' : '') : thumbnail(src);
   return img;
 }
 const results = get('#results'),
@@ -107,7 +109,11 @@ function notify(message: string) {
   clearTimeout(timer);
   timer = window.setTimeout(() => (toast.hidden = true), 3500);
 }
-async function request<T = Catalogue>(body?: Blob | string, query = ''): Promise<T> {
+async function request<T = Catalogue>(
+  body?: Blob | string,
+  query = '',
+  extra: Record<string, string> = {},
+): Promise<T> {
   const res = await fetch(
     '/admin/api' + query,
     body
@@ -117,6 +123,7 @@ async function request<T = Catalogue>(body?: Blob | string, query = ''): Promise
           headers: {
             'X-Shop-Admin': '1',
             'Content-Type': typeof body === 'string' ? 'application/json' : 'image/webp',
+            ...extra,
           },
         }
       : {},
@@ -244,7 +251,7 @@ function draw() {
       const names = data.usage[src] ?? [];
       const btn = button('', () => openEditor(undefined, src));
       btn.title = 'Create product with this image';
-      add(btn, photo(src), node('span', names.join(', ') || 'Available · Add product'));
+      add(btn, photo(src, '', true), node('span', names.join(', ') || 'Available · Add product'));
       const tile = node('div', '', 'media-tile');
       add(tile, btn);
       const id = uploadId(src);
@@ -284,7 +291,7 @@ function list() {
       });
       btn.className = 'item';
       const image = items.cover;
-      btn.insertBefore(image ? photo(image) : icon('categories'), btn.firstChild);
+      btn.insertBefore(image ? photo(image, '', true) : icon('categories'), btn.firstChild);
       add(row.insertCell(), btn);
       row.insertCell().textContent = items.total + ' products';
       row.insertCell().textContent = items.published + ' published';
@@ -312,7 +319,7 @@ function list() {
       btn.className = 'item';
       const title = node('span', p.name);
       add(title, node('span', 'TIA-' + p.id));
-      add(btn, p.images.length ? photo(p.images[0]) : node('span', '', 'empty-image'), title);
+      add(btn, p.images.length ? photo(p.images[0], '', true) : node('span', '', 'empty-image'), title);
       add(row.insertCell(), btn);
       row.insertCell().textContent = p.category;
       row.insertCell().textContent = priceLabel(p.price, p.estimate);
@@ -367,7 +374,7 @@ function thumbnails() {
     const box = node('div');
     add(
       box,
-      photo(src, 'Product image ' + (i + 1)),
+      photo(src, 'Product image ' + (i + 1), true),
       i
         ? button('Set cover', () => {
             selected.unshift(...selected.splice(i, 1));
@@ -462,7 +469,7 @@ get('#pick').onclick = () => {
         get('#library-title').textContent = 'Select images';
       });
       btn.setAttribute('aria-pressed', String(selected.includes(src)));
-      add(btn, photo(src, 'Image ' + (offset + i + 1)));
+      add(btn, photo(src, 'Image ' + (offset + i + 1), true));
       add(grid, btn);
     });
     offset += 60;
@@ -477,16 +484,28 @@ files.onchange = () =>
     const incoming = Array.from(files.files ?? []);
     files.value = '';
     if (incoming.length + (editor.open ? selected.length : 0) > 6) throw Error('Choose up to six images.');
+    let thumbSkipped = false;
     for (const file of incoming) {
-      const { src } = await request<{ src: string }>(await compress(file));
-
+      const { full, thumb } = await compressPair(file);
+      const { src } = await request<{ src: string }>(full);
+      // The thumbnail is best-effort: the full upload is authoritative and
+      // card serving falls back to it when no thumbnail was stored.
+      const id = uploadId(src);
+      if (thumb && id) {
+        try {
+          await request(thumb, '', { 'X-Shop-Thumb': id });
+        } catch {
+          thumbSkipped = true;
+        }
+      } else thumbSkipped = true;
       if (editor.open) {
         selected.push(src);
         dirty = true;
         thumbnails();
       } else await load();
     }
-    if (!editor.open) notify('Images uploaded');
+    if (!editor.open) notify(thumbSkipped ? 'Images uploaded; a thumbnail could not be saved' : 'Images uploaded');
+    else if (thumbSkipped) notify('Image uploaded; its thumbnail could not be saved');
   });
 get('#upload').onclick = () => files.click();
 get('#inline-category').onclick = () => openCategory();

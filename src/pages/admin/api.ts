@@ -31,12 +31,25 @@ export const ALL: APIRoute = async ({ request }) => {
       return reply({ error: 'Invalid origin.' }, 403);
     const type = request.headers.get('content-type');
     if (type !== 'application/json' && type !== 'image/webp') return reply({ error: 'Unsupported content.' }, 415);
-    const limit = type === 'image/webp' ? 1000000 : 20000;
+    // A thumbnail upload references its full upload by id; the stored key is
+    // always derived server-side, never supplied by the client.
+    const thumbFor = request.headers.get('x-shop-thumb');
+    if (thumbFor !== null && (type !== 'image/webp' || !/^[a-f0-9-]{36}$/.test(thumbFor)))
+      return reply({ error: 'Invalid thumbnail reference.' }, 400);
+    const limit = type === 'image/webp' ? (thumbFor ? 256000 : 1000000) : 20000;
     if (!request.headers.has('content-length') || Number(request.headers.get('content-length')) > limit)
       throw new ShopError('File too large.', 413);
     const bytes = await request.arrayBuffer();
     if (bytes.byteLength > limit) throw new ShopError('File too large.', 413);
-    if (type === 'image/webp') return reply({ src: await upload(env.SHOP_DB, env.SHOP_MEDIA, bytes) }, 201);
+    if (type === 'image/webp')
+      return reply(
+        {
+          src: thumbFor
+            ? await saveThumbnail(env.SHOP_DB, env.SHOP_MEDIA, thumbFor, bytes)
+            : await upload(env.SHOP_DB, env.SHOP_MEDIA, bytes),
+        },
+        201,
+      );
     return reply(
       await save(
         env.SHOP_DB,

@@ -1,7 +1,7 @@
 import { checkBlog } from './blog.mjs';
 import assert from 'node:assert/strict';
 import { spawn, execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from '@playwright/test';
@@ -359,6 +359,8 @@ try {
   await page.getByRole('link', { name: 'Products' }).click();
   assert.equal((await publicShop()).products.length, total);
   assert.equal((await fetch(base + draft.images[0])).status, 404);
+  // The generated thumbnail is exactly as private as the full upload.
+  assert.equal((await fetch(base + draft.images[0].replace('.webp', '-sm.webp'))).status, 404);
   assert.equal((await fetch(base + '/api/shop/catalogue?item=' + draft.id)).status, 404);
   const url = base + '/shop/p/' + draft.id + '/';
   assert.equal((await fetch(url)).status, 404);
@@ -380,6 +382,18 @@ try {
   const bytes = Buffer.from(await image.arrayBuffer());
   assert.equal(bytes.subarray(0, 4).toString(), 'RIFF');
   assert.equal(image.headers.get('content-type'), 'image/webp');
+  assert.equal(image.headers.get('cache-control'), 'private, no-store');
+  // The browser upload stored a card thumbnail alongside the full image.
+  const thumbImage = await fetch(base + draft.images[0].replace('.webp', '-sm.webp'));
+  assert.equal(thumbImage.status, 200);
+  assert.equal(thumbImage.headers.get('content-type'), 'image/webp');
+  assert.equal(thumbImage.headers.get('cache-control'), 'private, no-store');
+  const thumbBytes = Buffer.from(await thumbImage.arrayBuffer());
+  assert.equal(thumbBytes.subarray(0, 4).toString(), 'RIFF');
+  assert(thumbBytes.length < bytes.length);
+  const adminThumb = await fetch(api + '?image=' + uploadId + '&thumb', { headers });
+  assert.equal(adminThumb.status, 200);
+  assert.deepEqual(Buffer.from(await adminThumb.arrayBuffer()), thumbBytes);
   const visitor = await browser.newPage();
   visitor.setDefaultTimeout(9000);
   visitor.on('pageerror', (e) => {
@@ -389,8 +403,11 @@ try {
   await visitor.goto(base + '/shop/');
   await visitor.locator('#product-pages:visible').waitFor();
   assert.equal(await visitor.locator('[data-category]').count(), 12);
+  // The SSR pager is visible before the client catalogue binds its handlers;
+  // the sidebar links only exist once enhancement has run.
+  await visitor.locator('.sidebar-list a.category-link').first().waitFor();
   await visitor.getByRole('button', { name: 'Next', exact: true }).click();
-  assert(new URL(visitor.url()).searchParams.get('page') === '2');
+  await visitor.waitForURL(/[?&]page=2/);
   assert.equal(await visitor.locator('.sidebar-list a.category-link[href="/shop/category/bathroom/"]').count(), 1);
   assert.equal(
     await visitor.locator('.sidebar-list a.group-link[href="/shop/category/bathroom/bathroom-vanity/"]').count(),
@@ -398,7 +415,7 @@ try {
   );
   await visitor.getByRole('checkbox', { name: /Bathroom/ }).check();
   await visitor.getByRole('button', { name: /Bathroom Vanity/ }).click();
-  assert.equal(await visitor.locator('#design-type').inputValue(), 'Bathroom Vanity');
+  await visitor.waitForFunction(() => document.querySelector('#design-type')?.value === 'Bathroom Vanity');
   assert.equal(new URL(visitor.url()).searchParams.get('type'), 'Bathroom Vanity');
   await visitor.selectOption('#order', 'low');
   await visitor
@@ -598,6 +615,9 @@ try {
   );
   assert.deepEqual(afterDelete.products, beforeDelete.products);
   assert.equal((await fetch(api + '?image=' + uploadId, { headers })).status, 404);
+  // Deleting the upload removed its thumbnail object too.
+  assert.equal((await fetch(api + '?image=' + uploadId + '&thumb', { headers })).status, 404);
+  assert.equal((await fetch(base + upload.replace('.webp', '-sm.webp'))).status, 404);
   assert.equal((await post({ revision: afterDelete.revision, change: deleteUpload })).status, 409);
   assert.equal(
     (await post({ revision: afterDelete.revision, change: { action: 'product', product: galleryDraft } })).status,
@@ -672,6 +692,36 @@ try {
   assert.equal(draftOnly.status, 404);
   assert.equal(draftOnly.headers.get('etag'), null);
   assert(!(await (await fetch(base + '/shop-sitemap.xml')).text()).includes('/shop/category/draft-only/'));
+  // Upload thumbnails: validation, fallback for uploads without one, and
+  // cleanup of both objects on delete.
+  const uploadBytes = readFileSync('public/assets/img/shop/shop-1.webp');
+  const postImage = (body, extra = {}, auth = headers) =>
+    fetch(api, {
+      method: 'POST',
+      headers: { ...auth, origin: base, 'x-shop-admin': '1', 'content-type': 'image/webp', ...extra },
+      body,
+    });
+  const loneUpload = await postImage(uploadBytes);
+  assert.equal(loneUpload.status, 201);
+  const loneSrc = (await loneUpload.json()).src;
+  const loneId = loneSrc.split('/').pop().split('.')[0];
+  // No thumbnail stored yet: card serving falls back to the full image.
+  const fallback = await fetch(api + '?image=' + loneId + '&thumb', { headers });
+  assert.equal(fallback.status, 200);
+  assert.deepEqual(Buffer.from(await fallback.arrayBuffer()), uploadBytes);
+  assert.equal((await postImage(thumbBytes, { 'x-shop-thumb': loneId }, {})).status, 403);
+  assert.equal((await postImage(Buffer.from('not a webp'), { 'x-shop-thumb': loneId })).status, 400);
+  assert.equal((await postImage(thumbBytes, { 'x-shop-thumb': '00000000-0000-4000-8000-000000000000' })).status, 404);
+  assert.equal((await postImage(thumbBytes, { 'x-shop-thumb': '../../designs/evil' })).status, 400);
+  assert.equal((await postImage(Buffer.alloc(256001), { 'x-shop-thumb': loneId })).status, 413);
+  const savedThumb = await postImage(thumbBytes, { 'x-shop-thumb': loneId });
+  assert.equal(savedThumb.status, 201);
+  assert.equal((await savedThumb.json()).src, loneSrc.replace('.webp', '-sm.webp'));
+  const servedThumb = await fetch(api + '?image=' + loneId + '&thumb', { headers });
+  assert.deepEqual(Buffer.from(await servedThumb.arrayBuffer()), thumbBytes);
+  assert.equal((await post({ revision: (await read()).revision, change: removeUpload(loneId) })).status, 200);
+  assert.equal((await fetch(api + '?image=' + loneId, { headers })).status, 404);
+  assert.equal((await fetch(api + '?image=' + loneId + '&thumb', { headers })).status, 404);
   // First-party conversion counter: strict beacon validation, WhatsApp and
   // enquiry beacons from the browser, totals only behind Access.
   const conversion = base + '/api/conversion';
