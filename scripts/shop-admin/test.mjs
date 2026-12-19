@@ -106,10 +106,14 @@ try {
   );
   const sample = imported[42];
   const related = await (await fetch(base + '/api/shop/catalogue?item=' + sample.id)).json();
-  assert.deepEqual(related.products, [
-    sample,
-    ...initial.products.filter((p) => p.category === sample.category && p.id !== sample.id).slice(0, 4),
-  ]);
+  const peers = initial.products.filter((p) => p.category === sample.category);
+  const start = peers.indexOf(sample);
+  assert.deepEqual(related.products, [...peers.slice(start), ...peers.slice(0, start)].slice(0, 5));
+  const html = await (await fetch(base + '/shop/p/' + sample.id + '/')).text();
+  assert.deepEqual(
+    [...html.matchAll(/data-shop-id="([^"]+)"/g)].map((m) => m[1]),
+    related.products.slice(1).map((p) => p.id),
+  );
   assert.equal(total, imported.length + 9);
   assert.equal(new Set(imported.map((p) => p.category)).size, 15);
   assert.equal(new Set(imported.map((p) => p.group)).size, 43);
@@ -298,7 +302,9 @@ try {
   await visitor.getByRole('button', { name: 'Next', exact: true }).click();
   assert(new URL(visitor.url()).searchParams.get('page') === '2');
   await visitor.getByRole('checkbox', { name: /Bathroom/ }).check();
-  await visitor.selectOption('#design-type', 'Bathroom Vanity');
+  await visitor.getByRole('button', { name: /Bathroom Vanity/ }).click();
+  assert.equal(await visitor.locator('#design-type').inputValue(), 'Bathroom Vanity');
+  assert.equal(new URL(visitor.url()).searchParams.get('type'), 'Bathroom Vanity');
   await visitor.selectOption('#order', 'low');
   await visitor
     .locator('[data-category] img')
@@ -313,6 +319,15 @@ try {
   await visitor.reload();
   await visitor.locator('#product-pages:visible').waitFor();
   assert.equal(await visitor.locator('#design-type').inputValue(), 'Bathroom Vanity');
+  const categories = visitor.locator('aside > details > summary');
+  await categories.click();
+  const vanity = visitor.locator('.sidebar-list button[data-group="Bathroom Vanity"]');
+  assert.equal(await vanity.getAttribute('aria-pressed'), 'true');
+  await vanity.click();
+  assert.equal(await visitor.locator('#design-type').inputValue(), '');
+  await visitor.selectOption('#design-type', 'Bathroom Vanity');
+  assert.equal(await vanity.getAttribute('aria-pressed'), 'true');
+  await categories.click();
   assert(await visitor.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await visitor.locator('.collection-intro').evaluate((el) => el.scrollIntoView());
   await visitor.screenshot({ path: '.astro/catalogue-mobile.jpg' });
@@ -355,6 +370,7 @@ try {
   await visitor.locator('[data-category]:visible .title a').click();
   await visitor.waitForURL(url);
   await visitor.waitForSelector('#item-enquiry');
+  assert.equal(await visitor.locator('.shop-inner .shop-item').count(), 0);
   assert.equal(await visitor.locator('#item-enquiry [name=topic]').inputValue(), draft.name);
   assert.equal(await visitor.locator('#item-enquiry [name=ref]').inputValue(), 'TIA-' + draft.id);
   assert.equal(await visitor.locator('#item-enquiry [name=price]').inputValue(), 'AED 700.25');

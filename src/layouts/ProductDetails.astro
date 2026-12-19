@@ -20,6 +20,7 @@ import { imageSizes } from '../lib/shop/designs';
 interface Props {
   item?: CollectionEntry<'products'>;
   live?: Product;
+  related?: Product[];
 }
 const { item, live } = Astro.props;
 const id = live?.id ?? item!.id;
@@ -57,7 +58,9 @@ const tabs = [
     text: 'Include the room dimensions and the quantity you need in your enquiry.',
   },
 ];
-const relatedProducts = products.filter((other) => other.id !== id).slice(0, 4);
+const relatedProducts =
+  Astro.props.related ??
+  products.filter((other) => other.id !== id && other.data.category === product.category).slice(0, 4);
 ---
 
 <Layout
@@ -75,7 +78,7 @@ const relatedProducts = products.filter((other) => other.id !== id).slice(0, 4);
       parentHref="/shop/"
     />
   </div>
-  <section class="shop-section single pt-100 pb-100" data-product={id}>
+  <section class="shop-section single pt-100 pb-100" data-product={id} data-live={live ? 1 : undefined}>
     <div class="container container-2">
       <div class="row product-layout">
         <div class="col-lg-6 product-details-wrap">
@@ -204,11 +207,20 @@ const relatedProducts = products.filter((other) => other.id !== id).slice(0, 4);
       </div>
     </div>
   </section>
-  <section class="shop-inner pb-150">
+  <section class="shop-inner pb-150" hidden={!relatedProducts.length}>
     <div class="container container-2">
       <div class="section-heading">
         <h2 class="section-title title-2">Related Products</h2>
       </div>
+      {
+        !live && (
+          <template id="related-card">
+            <div class="col-lg-3 col-md-6">
+              <ProductCard item={item!} />
+            </div>
+          </template>
+        )
+      }
       <div class="row">
         {
           relatedProducts.map((product) => (

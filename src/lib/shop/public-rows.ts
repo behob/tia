@@ -15,35 +15,30 @@ export async function publicRevision(db: D1Database, publishedId?: string): Prom
   return row ? Number(row.revision) : null;
 }
 
-export async function publishedProduct(db: D1Database, id: string) {
+export async function productSelection(db: D1Database, id: string) {
+  const revision = db.prepare('SELECT revision FROM shop_state WHERE id=1');
+  // Start at this product and wrap around within its published category.
   const [state, items] = await db.batch<Record<string, unknown>>([
-    db.prepare('SELECT revision FROM shop_state WHERE id=1'),
-    db.prepare("SELECT category,details FROM shop_products WHERE status='published' AND id=?").bind(id),
+    revision,
+    db
+      .prepare(
+        `SELECT p.category,p.details FROM shop_products current
+           JOIN shop_products p ON p.category=current.category
+           WHERE current.id=?1 AND current.status='published' AND p.status='published'
+           ORDER BY p.position < current.position, p.position LIMIT 5`,
+      )
+      .bind(id),
   ]);
-  if (!state.results.length) throw new Error('Shop catalogue is not initialised.');
-  const row = items.results[0] as { category: string; details: string } | undefined;
-  return row ? { product: toProduct(row), revision: Number(state.results[0].revision) } : null;
+  if (!items.results.length) return null;
+  return {
+    revision: Number(state.results[0].revision),
+    products: (items.results as { category: string; details: string }[]).map(toProduct),
+  };
 }
 
 export async function publicCatalogue(db: D1Database, id: string | null, cards: boolean) {
+  if (id) return productSelection(db, id);
   const revision = db.prepare('SELECT revision FROM shop_state WHERE id=1');
-  if (id) {
-    const [state, items] = await db.batch<Record<string, unknown>>([
-      revision,
-      db
-        .prepare(
-          `SELECT category,details FROM shop_products WHERE status='published'
-      AND EXISTS(SELECT 1 FROM shop_products WHERE id=?1 AND status='published')
-      ORDER BY id=?1 DESC,category=(SELECT category FROM shop_products WHERE id=?1) DESC,position LIMIT 5`,
-        )
-        .bind(id),
-    ]);
-    if (!items.results.length) return null;
-    return {
-      revision: Number(state.results[0].revision),
-      products: (items.results as { category: string; details: string }[]).map(toProduct),
-    };
-  }
   // Keep the compact search index for instant local filtering, including enquiries and bookmarked filters.
   const columns = cards
     ? `id,name,category,design_group,price,json_extract(details,'$.alt') AS alt,

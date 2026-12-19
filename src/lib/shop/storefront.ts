@@ -77,8 +77,13 @@ function browse(grid: HTMLElement) {
     type.value = all.includes(value) ? value : '';
   }
   function render() {
-    const cats = checked(),
-      query = field.value.trim().toLowerCase();
+    const cats = checked();
+    for (const button of list.querySelectorAll<HTMLButtonElement>('button[data-group]')) {
+      const active = button.dataset.group === type.value && (!cats.length || cats.includes(button.dataset.parent!));
+      button.setAttribute('aria-pressed', String(active));
+      if (active) button.closest('details')!.open = true;
+    }
+    const query = field.value.trim().toLowerCase();
     const match = (name: string, category: string) =>
       (!cats.length || cats.includes(category)) && matchesSearch(name, query);
     if (!products.length) {
@@ -157,6 +162,7 @@ function browse(grid: HTMLElement) {
   grid.querySelector<HTMLButtonElement>('#clear-products')!.onclick = () => {
     field.value = sort.value = '';
     list.querySelectorAll('input').forEach((el) => (el.checked = false));
+    list.querySelectorAll('details').forEach((branch) => (branch.open = false));
     types('');
     filter();
   };
@@ -172,6 +178,13 @@ function browse(grid: HTMLElement) {
   return (items: Product[]) => {
     products = items;
     for (const c of checked()) selected.add(c);
+    const groups = new Map<string, Map<string, number>>();
+    for (const { category, group } of items) {
+      if (!group) continue;
+      const children = groups.get(category) ?? new Map<string, number>();
+      children.set(group, (children.get(group) ?? 0) + 1);
+      groups.set(category, children);
+    }
     const counts = new Map<string, number>();
     for (const p of items) counts.set(p.category, (counts.get(p.category) || 0) + 1);
     list.replaceChildren(
@@ -188,6 +201,32 @@ function browse(grid: HTMLElement) {
           badge.textContent = String(count);
           label.replaceChildren(box, name, badge);
           li.appendChild(label);
+          const children = groups.get(name);
+          if (children) {
+            const branch = document.createElement('details');
+            const toggle = document.createElement('summary');
+            toggle.setAttribute('aria-label', name + ' subcategories');
+            branch.appendChild(toggle);
+            branch.open = box.checked;
+            box.addEventListener('change', () => (branch.open = box.checked));
+            for (const [group, total] of [...children].sort(([a], [b]) => a.localeCompare(b))) {
+              const button = document.createElement('button');
+              button.type = 'button';
+              button.dataset.group = group;
+              button.dataset.parent = name;
+              const count = document.createElement('small');
+              count.textContent = String(total);
+              button.replaceChildren(group, count);
+              button.onclick = () => {
+                const active = button.getAttribute('aria-pressed') === 'true';
+                list.querySelectorAll('input').forEach((input) => (input.checked = input === box));
+                types(active ? '' : group);
+                filter();
+              };
+              branch.appendChild(button);
+            }
+            li.appendChild(branch);
+          }
           return li;
         }),
     );
@@ -238,10 +277,20 @@ function details(products: Product[]) {
     }),
   );
   const related = products.filter((item) => item.id !== p.id);
-  document.querySelectorAll<HTMLElement>('.shop-inner .shop-item').forEach((el, i) => updateCard(el, related[i]));
+  const template = document.querySelector<HTMLTemplateElement>('#related-card')!;
+  const container = document.querySelector<HTMLElement>('.shop-inner')!;
+  container.querySelector('.row')!.replaceChildren(
+    ...related.map((item) => {
+      const card = template.content.cloneNode(true) as DocumentFragment;
+      updateCard(card.querySelector('.shop-item')!, item);
+      return card;
+    }),
+  );
+  container.hidden = !related.length;
 }
 
 async function refresh() {
+  if (document.querySelector('[data-product][data-live]')) return;
   const grid = document.querySelector<HTMLElement>('.shop-grid');
   const catalogue = grid ? browse(grid) : null;
   const id = document.querySelector<HTMLElement>('[data-product]')?.dataset.product || '';

@@ -1,7 +1,7 @@
 ---
 import { env } from 'cloudflare:workers';
 import ProductDetails from '../../../layouts/ProductDetails.astro';
-import { publishedProduct, publicRevision } from '../../../lib/shop/public-rows';
+import { productSelection, publicRevision } from '../../../lib/shop/public-rows';
 import { ensureReady } from '../../../lib/shop/store';
 import { PUBLIC_CACHE, shopEtag, notModified } from '../../../lib/shop/http-cache';
 export const prerender = false;
@@ -11,6 +11,7 @@ const security = {
   'Content-Security-Policy': "base-uri 'self'; object-src 'none'; frame-ancestors 'self'; form-action 'self'",
 };
 let product;
+let related;
 let revision = 0;
 try {
   await ensureReady(env.SHOP_DB);
@@ -24,8 +25,9 @@ try {
         if (cached) return cached;
       }
     }
-    const found = await publishedProduct(env.SHOP_DB, id);
-    product = found?.product;
+    const found = await productSelection(env.SHOP_DB, id);
+    product = found?.products[0];
+    related = found?.products.slice(1);
     revision = found?.revision ?? 0;
   }
 } catch {
@@ -37,4 +39,4 @@ Astro.response.headers.set('ETag', shopEtag('p-' + encodeURIComponent(id!), revi
 for (const [name, value] of Object.entries(security)) Astro.response.headers.set(name, value);
 ---
 
-<ProductDetails live={product} />
+<ProductDetails live={product} related={related} />

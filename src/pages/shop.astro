@@ -150,10 +150,10 @@ const categories = [...new Set(products.map((p) => p.data.category))];
   }
   .browse {
     display: grid;
-    grid-template-columns: 225px minmax(0, 1fr);
+    grid-template-columns: 265px minmax(0, 1fr);
     gap: 42px;
   }
-  aside summary {
+  aside > details > summary {
     font: 500 22px var(--tl-ff-heading);
     cursor: pointer;
     margin-bottom: 16px;
@@ -181,6 +181,79 @@ const categories = [...new Set(products.map((p) => p.data.category))];
   .sidebar-list :global(small) {
     margin-left: auto;
     color: #716a61;
+  }
+  .sidebar-list :global(li) {
+    position: relative;
+    border-bottom: 1px solid var(--line);
+    padding-block: 5px;
+  }
+  .sidebar-list :global(li:has(details) label) {
+    margin-right: 38px;
+  }
+  .sidebar-list :global(label) {
+    min-height: 40px;
+    overflow-wrap: anywhere;
+  }
+  .sidebar-list :global(label:has(:checked)) {
+    color: var(--bronze);
+    font-weight: 500;
+  }
+  .sidebar-list :global(summary) {
+    display: grid;
+    place-items: center;
+    position: absolute;
+    right: 0;
+    top: 5px;
+    width: 36px;
+    height: 40px;
+    color: var(--bronze);
+    cursor: pointer;
+    list-style: none;
+  }
+  .sidebar-list :global(summary::-webkit-details-marker) {
+    display: none;
+  }
+  .sidebar-list :global(summary::after) {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg);
+  }
+  .sidebar-list :global(details[open] summary::after) {
+    transform: rotate(225deg);
+  }
+  .sidebar-list :global(details[open]) {
+    margin: 2px 0 8px 8px;
+    border-left: 1px solid var(--line);
+    padding-left: 10px;
+  }
+  .sidebar-list :global(button) {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    text-align: left;
+    padding: 10px 12px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #574a3c;
+    font: 400 14px/1.4 var(--tl-ff-body);
+    overflow-wrap: anywhere;
+  }
+  .sidebar-list :global(button:is(:hover, :focus-visible, [aria-pressed='true'])) {
+    color: var(--bronze);
+    background: #f6f2eb;
+  }
+  .sidebar-list :global(button[aria-pressed='true']) {
+    box-shadow: inset 3px 0 var(--bronze);
+    font-weight: 500;
+  }
+  .sidebar-list :global(small) {
+    font-variant-numeric: tabular-nums;
+    font-size: 12px;
   }
   #clear-products,
   .top-grid-content a {
@@ -252,7 +325,7 @@ const categories = [...new Set(products.map((p) => p.data.category))];
   @media (max-width: 1100px) {
     .browse {
       gap: 24px;
-      grid-template-columns: 200px minmax(0, 1fr);
+      grid-template-columns: 232px minmax(0, 1fr);
     }
     .collection-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -282,10 +355,9 @@ const categories = [...new Set(products.map((p) => p.data.category))];
     }
     .sidebar-list {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 0 16px;
+      grid-template-columns: 1fr;
     }
-    aside summary {
+    aside > details > summary {
       margin: 0;
     }
     #clear-products {
