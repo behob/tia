@@ -1,5 +1,37 @@
 # Production performance baseline
 
+## Secure DNS and simulated paint timing, 19 December 2026
+
+On production revision `ed81362`, Lighthouse 13.8.0 estimated the latency of each origin relative to the fastest origin. In eight of 20 fresh mobile audits, the site had 178–195 ms of additional round-trip time relative to Cloudflare Web Analytics. All eight scored below 99. The other 12 had 0–12 ms of additional latency and scored 100. All responses came through London. These samples cannot establish a UAE-wide latency or a DNS provider effect.
+
+Replaying the 20 traces reproduced their original simulated paints to the millisecond. Changing only the site's additional round-trip time from 5 to 190 ms raised simulated FCP by 740 ms and LCP by 832–970 ms. Holding network inputs fixed narrowed the following ranges on those same traces. All times are milliseconds.
+
+| Page | Default FCP | Fixed FCP | Default LCP | Fixed LCP |
+| --- | ---: | ---: | ---: | ---: |
+| Home | 995–1,828 | 1,029–1,129 | 1,082–2,045 | 1,137–1,217 |
+| Design | 955–1,755 | 990–1,039 | 1,180–2,523 | 1,137–1,617 |
+
+The Design header background remained the LCP element on all ten visits. Its observed resource load took 233–452 ms and the subsequent render took 5–23 ms. Keep the early image request, analytics and bot protection intact.
+
+A separate 20-visit live batch using that profile scored 100 on all ten homepage visits and 99–100 on all ten Design visits. Default scores were 97–100 on Home and 96–100 on Design. Both batches used five HTTP/2 and five HTTP/3 visits per page. All 40 documents were Cloudflare cache hits with CSP and HSTS, and all visits requested the challenge script.
+
+### Repeating the live comparison
+
+Use an independent baseline, a standard sample and a controlled sample. Run each command once with a new output directory. The Lighthouse installation stays under ignored build output. Use the project's Playwright Chromium installation.
+
+```sh
+npm install --prefix .astro/lab --no-save --package-lock=false lighthouse@13.8.0
+npm run audit:paints -- .astro/calibration
+npm run audit:paints -- .astro/standard
+npm run audit:paints -- .astro/controlled .astro/calibration
+```
+
+Each batch alternates five fresh Chromium visits per page and protocol. HTTP/2 disables QUIC. HTTP/3 uses normal negotiation. The runner checks the actual protocol, strict Cloudflare DNS over HTTPS and a positive HTTPS record answer, then removes the temporary browser profile and network log. Each directory retains Lighthouse JSON reports and `paints.csv` with simulated and observed timings. If an assertion fails, investigate the incomplete sample before comparing results.
+
+The controlled run uses Lighthouse's `--precomputed-lantern-data-path` with the median per-origin server response time and median extra round-trip time across all 20 calibration reports. Use the same baseline directory when comparing releases. The December baseline gave 10.01 ms extra for the site and zero for analytics, with server times of 37.19 and 17.90 ms respectively. The profile covers only these two origins. Recalibrate after changes to origins, lab network or Lighthouse version.
+
+Use standard scores for the public performance target. The fixed profile isolates rendering changes for diagnosis. It does not improve real connections or replace field measurements.
+
 ## Mobile homepage blocking time, 18 December 2026
 
 Six alternating local Lighthouse 13.8.0 runs compared 4e8a3d2 with the updated homepage CSS. Chromium 153 used simulated mobile throttling and a loopback server with Brotli and 240 ms response delay. Three-run medians follow.

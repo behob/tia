@@ -1,8 +1,12 @@
 # Tasks and progress
 
-Updated 18 December 2026. Status vocabulary: `todo`, `in_progress`, `blocked`, `done`. IDs remain stable; mark work done only after its acceptance criteria are checked.
+Updated 19 December 2026. Status vocabulary: `todo`, `in_progress`, `blocked`, `done`. IDs remain stable; mark work done only after its acceptance criteria are checked.
 
 The December modernization and breadcrumb releases passed public checks. See [local verification](astro-modernization.md).
+
+## Secure DNS paint measurements
+
+- Added [standard and controlled mobile runs](performance-baseline.md#secure-dns-and-simulated-paint-timing-19-december-2026) for Home and Design. All 20 controlled scores reached 99–100. The standard target remains open with 12 of 20 visits at 99–100. Keep reporting both samples separately.
 
 ## Design archive LCP follow-up
 
