@@ -6,11 +6,42 @@ interface Props {}
   ><span id="scroll-percentage-value" aria-hidden="true"></span></button
 >
 <script>
+  // First-party conversion counter: beacon the event name and pathname only
+  // (no cookies or personal data). Counting must never block navigation or
+  // form UX, so every failure is swallowed. Pageviews are measured separately
+  // by Cloudflare Web Analytics, which has no custom events.
+  const conversionEvents = new Set(['enquiry', 'newsletter', 'phone', 'email', 'whatsapp']);
+  window.addEventListener('tia:conversion', (event) => {
+    try {
+      const detail = (event as CustomEvent).detail;
+      if (typeof detail !== 'string' || !conversionEvents.has(detail)) return;
+      const body = JSON.stringify({ event: detail, path: location.pathname });
+      const beaconed =
+        typeof navigator.sendBeacon === 'function' &&
+        navigator.sendBeacon('/api/conversion', new Blob([body], { type: 'text/plain' }));
+      if (!beaconed)
+        void fetch('/api/conversion', {
+          method: 'POST',
+          body,
+          headers: { 'content-type': 'text/plain' },
+          keepalive: true,
+        }).catch(() => {});
+    } catch {
+      // Counting is best-effort only.
+    }
+  });
   document.addEventListener('click', (event) => {
     const link = event.target instanceof Element ? event.target.closest('a') : null;
-    if (link?.protocol === 'tel:' || link?.protocol === 'mailto:') {
-      window.dispatchEvent(new CustomEvent('tia:conversion', { detail: link.protocol === 'tel:' ? 'phone' : 'email' }));
-    }
+    if (!link) return;
+    const detail =
+      link.protocol === 'tel:'
+        ? 'phone'
+        : link.protocol === 'mailto:'
+          ? 'email'
+          : link.protocol === 'whatsapp:' || link.hostname === 'wa.me' || link.hostname === 'api.whatsapp.com'
+            ? 'whatsapp'
+            : null;
+    if (detail) window.dispatchEvent(new CustomEvent('tia:conversion', { detail }));
   });
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const panels = [

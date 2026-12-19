@@ -248,7 +248,8 @@ button.primary:hover:not(:disabled) {
   margin: 22px 0;
 }
 #stats button,
-#panel {
+#panel,
+#conversions {
   background: white;
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -289,6 +290,24 @@ button.primary:hover:not(:disabled) {
 }
 #panel {
   overflow: hidden;
+}
+#conversions {
+  overflow: hidden;
+  margin-top: 22px;
+  padding-bottom: 10px;
+}
+#conversions h3 {
+  margin: 18px 24px 4px;
+  font-size: 15px;
+}
+.conversions-note {
+  margin: 0 24px 14px;
+  color: #68686a;
+  font-size: 13px;
+}
+#conversions-table,
+#conversions-paths {
+  overflow-x: auto;
 }
 .tools {
   padding: 21px 24px;

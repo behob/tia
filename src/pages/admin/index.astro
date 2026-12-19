@@ -2,6 +2,7 @@
 import { routeMeta } from '../../data/seo';
 import { env } from 'cloudflare:workers';
 import { identity, protect } from '../../lib/shop/access';
+import { conversionSummary, type ConversionSummary } from '../../lib/conversions';
 import '../../assets/shop-admin.css';
 export const prerender = false;
 const email = await identity(Astro.request, env);
@@ -11,6 +12,21 @@ if (!email)
     status: 403,
     headers: Astro.response.headers,
   });
+// Conversion totals are server-rendered behind Access; a storage failure
+// must never take the catalogue dashboard down with it.
+let conversions: ConversionSummary | null = null;
+try {
+  if (env.SHOP_DB) conversions = await conversionSummary(env.SHOP_DB);
+} catch {
+  conversions = null;
+}
+const conversionLabels: Record<string, string> = {
+  enquiry: 'Enquiry submitted',
+  newsletter: 'Newsletter signup',
+  phone: 'Phone click',
+  email: 'Email click',
+  whatsapp: 'WhatsApp click',
+};
 const nav = [
   ['overview', 'Overview'],
   ['products', 'Products'],
@@ -32,6 +48,7 @@ const icons: Record<string, string> = {
   check: 'M4 13l5 5L20 6',
   menu: 'M3 5h18M3 12h18M3 19h18',
   draft: 'M5 3h10l4 4v14H5z M9 11h6m-6 5h4',
+  chart: 'M4 20V10 M10 20V4 M16 20v-7 M22 20H2',
 };
 ---
 
@@ -74,6 +91,7 @@ const icons: Record<string, string> = {
           ))
         }
         <a href="/admin/blog/"><svg><use href="#icon-draft"></use></svg>Blog</a>
+        <a href="#conversions"><svg><use href="#icon-chart"></use></svg>Conversions</a>
       </nav>
       <div class="user">
         <b>{email.charAt(0).toUpperCase()}</b><div><strong>Shop admin</strong><span title={email}>{email}</span></div><a
@@ -119,6 +137,71 @@ const icons: Record<string, string> = {
         <footer>
           <span id="count"></span><button id="more">View all products <svg><use href="#icon-arrow"></use></svg></button>
         </footer>
+      </section>
+      <section id="conversions" aria-labelledby="conversions-title">
+        <div class="tools">
+          <h2 id="conversions-title">Conversions</h2>
+        </div>
+        {
+          conversions ? (
+            <>
+              <p class="conversions-note">
+                First-party daily counts (Asia/Dubai day, today is {conversions.today}). No cookies or personal data are
+                stored; pageviews are in Cloudflare Web Analytics. Counts are directional — a bot replaying the beacon
+                can inflate them.
+              </p>
+              <div id="conversions-table">
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">Event</th>
+                      <th scope="col">Today</th>
+                      <th scope="col">Last 7 days</th>
+                      <th scope="col">Last 30 days</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {conversions.events.map((row) => (
+                      <tr>
+                        <td>{conversionLabels[row.event]}</td>
+                        <td>{row.today}</td>
+                        <td>{row.last7}</td>
+                        <td>{row.last30}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <h3>Top converting pages (last 30 days)</h3>
+              {conversions.topPaths.length ? (
+                <div id="conversions-paths">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th scope="col">Page</th>
+                        <th scope="col">Event</th>
+                        <th scope="col">Count</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {conversions.topPaths.map((row) => (
+                        <tr>
+                          <td>{row.path}</td>
+                          <td>{conversionLabels[row.event]}</td>
+                          <td>{row.count}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <p class="conversions-note">No conversions recorded yet.</p>
+              )}
+            </>
+          ) : (
+            <p class="conversions-note">Conversion counts are unavailable right now.</p>
+          )
+        }
       </section>
     </main>
     <dialog id="editor" aria-labelledby="editor-title">

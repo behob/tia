@@ -37,6 +37,10 @@ The directory at /shop/directory/ and /shop-sitemap.xml reflect publication stat
 
 Public catalogue, detail, category, directory and sitemap responses send a weak revision ETag with `Cache-Control: public, max-age=0, must-revalidate`. Browsers revalidate every time, so publishing and unpublishing take effect immediately; an unchanged catalogue answers 304 after one revision lookup. Drafts and missing items always answer 404 without an ETag, and admin/upload responses stay `private, no-store`. The revision bumps on every catalogue save; bump `CACHE_VERSION` in `src/lib/shop/http-cache.ts` when shop templates or payload shapes change. Manual D1 edits must also increment `shop_state.revision`.
 
+## Conversion counts
+
+The dashboard's Conversions section shows first-party daily totals (today, last 7 and last 30 Asia/Dubai days) for enquiry submissions, newsletter signups and phone, email and WhatsApp link clicks, plus the top converting pages. Events beacon from the browser to `POST /api/conversion` and aggregate in the `conversion_counts` table in the same D1 database (migration `0004_conversions.sql`; the Worker also creates the table on first use, so counting works before the migration is applied — apply it anyway to keep the ledger current). Only the day, event and page path are stored: no cookies, IP addresses or personal data, and there is no public endpoint for the totals. Pageviews live in Cloudflare Web Analytics, which cannot record custom events. Treat the counts as directional: the beacon endpoint checks same-origin, event and path validity but cannot use Turnstile, so a bot replaying it can inflate numbers.
+
 ## Verification and recovery
 
 For local development run `npx wrangler d1 migrations apply SHOP_DB --local` and `node scripts/shop-admin/seed-local-media.mjs <designs-folder>` before starting Astro. The latter verifies each file and writes only to local Wrangler storage. Keep the source folder outside public/ so the Astro asset manifest cannot shadow the R2 route. To recover a fresh local copy, extract public/designs from commit `1ad7570` into a separate working folder. Do not commit the restored files.
