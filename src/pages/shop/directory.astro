@@ -2,11 +2,12 @@
 import { env } from 'cloudflare:workers';
 import Layout from '../../layouts/Layout.astro';
 import PageHeader from '../../components/ui/PageHeader.astro';
-import { catalogue } from '../../lib/shop/store';
+import { ensureReady } from '../../lib/shop/store';
+import { directory } from '../../lib/shop/public-rows';
 import { productUrl, priceLabel } from '../../lib/shop/catalogue';
 export const prerender = false;
-const { products, categories } = await catalogue(env.SHOP_DB);
-const visible = products.filter((p) => p.status === 'published');
+await ensureReady(env.SHOP_DB);
+const { visible, categories } = await directory(env.SHOP_DB);
 Astro.response.headers.set('Cache-Control', 'no-store');
 ---
 

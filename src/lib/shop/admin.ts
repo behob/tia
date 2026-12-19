@@ -55,7 +55,43 @@ const titles: Record<string, string> = {
   categories: 'Categories',
   media: 'Media library',
 };
-let data: Catalogue;
+interface PageData extends Catalogue {
+  total: number;
+  published: number;
+  matches: number;
+  images: number;
+  summaries: Record<string, { total: number; published: number; cover: string | null }>;
+  usage: Record<string, string[]>;
+}
+let data: PageData;
+let sequence = 0;
+function fetchPage(view: string, offset = 0) {
+  const params = new URLSearchParams({
+    view,
+    offset: String(offset),
+    category: filter.value,
+    status: state.value,
+    q: search.value,
+  });
+  return request<PageData>(undefined, '?' + params);
+}
+async function load(append = false): Promise<void> {
+  const id = ++sequence;
+  const offset = append ? (page === 'media' ? data.media.length : data.products.length) : 0;
+  const next = await fetchPage(page, offset);
+  if (id !== sequence) return;
+  if (append) {
+    if (next.revision !== data.revision || next.images !== data.images) return load();
+    next.products.unshift(...data.products);
+    next.media.unshift(...data.media);
+    Object.assign(next.usage, data.usage);
+  }
+  data = next;
+  draw();
+}
+function refresh(append = false) {
+  void load(append).catch((error: Error) => notify(error.message));
+}
 let page = 'overview',
   previous = '',
   editing = '',
@@ -70,9 +106,9 @@ function notify(message: string) {
   clearTimeout(timer);
   timer = window.setTimeout(() => (toast.hidden = true), 3500);
 }
-async function request<T = Catalogue>(body?: Blob | string): Promise<T> {
+async function request<T = Catalogue>(body?: Blob | string, query = ''): Promise<T> {
   const res = await fetch(
-    '/admin/api',
+    '/admin/api' + query,
     body
       ? {
           method: 'POST',
@@ -122,8 +158,8 @@ async function run(task: () => Promise<void>) {
   }
 }
 async function save(change: unknown) {
-  data = await request(JSON.stringify({ revision: data.revision, change }));
-  draw();
+  await request(JSON.stringify({ revision: data.revision, change }), '?compact=1');
+  await load();
 }
 function options(select: HTMLSelectElement, first: string, value: string) {
   select.replaceChildren(new Option(first, ''), ...data.categories.map((c) => new Option(c, c)));
@@ -132,6 +168,7 @@ function options(select: HTMLSelectElement, first: string, value: string) {
 function confirmDelete(
   target: { kind: 'draft'; id: string; name: string; src?: string } | { kind: 'image'; id: string; src: string },
 ) {
+  sequence++;
   const { id, src } = target;
   const draft = target.kind === 'draft';
   const preview = get('#delete-preview');
@@ -159,20 +196,20 @@ function confirmDelete(
   deletion.showModal();
 }
 function draw() {
-  const { products, categories, media } = data;
-  const published = products.filter((p) => p.status === 'published').length;
+  const { categories, media } = data;
+  const published = data.published;
   const stats = get('#stats');
   stats.replaceChildren();
   for (const [label, value, symbol, target, status] of [
-    ['Total products', products.length, 'products', 'products', ''],
+    ['Total products', data.total, 'products', 'products', ''],
     ['Published', published, 'check', 'products', 'published'],
-    ['Drafts', products.length - published, 'draft', 'products', 'draft'],
+    ['Drafts', data.total - published, 'draft', 'products', 'draft'],
     ['Categories', categories.length, 'categories', 'categories', ''],
   ] as const) {
     const btn = button(label, () => {
       navigate(target);
       state.value = status;
-      list();
+      refresh();
     });
     add(btn, icon(symbol), node('span', String(value), 'value'));
     add(stats, btn);
@@ -201,36 +238,29 @@ function draw() {
   get('#more').hidden = page !== 'overview';
   if (page === 'media') {
     const grid = node('div', '', 'gallery');
-    const usage = new Map<string, string[]>();
-    for (const p of products) for (const src of p.images) usage.set(src, [...(usage.get(src) ?? []), p.name]);
-    const more = button('Show more images', appendImages);
-    let offset = 0;
-    function appendImages() {
-      for (const src of media.slice(offset, offset + 60)) {
-        const names = usage.get(src) ?? [];
-        const btn = button('', () => openEditor(undefined, src));
-        btn.title = 'Create product with this image';
-        add(btn, photo(src), node('span', names.join(', ') || 'Available · Add product'));
-        const tile = node('div', '', 'media-tile');
-        add(tile, btn);
-        const id = uploadId(src);
-        if (id && !names.length) {
-          const remove = button('Delete image', () => confirmDelete({ kind: 'image', src, id }));
-          remove.className = 'delete-upload';
-          remove.setAttribute('aria-label', 'Delete image ' + id.slice(0, 8));
-          add(tile, remove);
-        }
-        add(grid, tile);
+    const more = button('Show more images', () => refresh(true));
+    for (const src of media) {
+      const names = data.usage[src] ?? [];
+      const btn = button('', () => openEditor(undefined, src));
+      btn.title = 'Create product with this image';
+      add(btn, photo(src), node('span', names.join(', ') || 'Available · Add product'));
+      const tile = node('div', '', 'media-tile');
+      add(tile, btn);
+      const id = uploadId(src);
+      if (id && !names.length) {
+        const remove = button('Delete image', () => confirmDelete({ kind: 'image', src, id }));
+        remove.className = 'delete-upload';
+        remove.setAttribute('aria-label', 'Delete image ' + id.slice(0, 8));
+        add(tile, remove);
       }
-      offset += 60;
-      more.hidden = offset >= media.length;
+      add(grid, tile);
     }
-    appendImages();
+    more.hidden = media.length >= data.images;
     results.replaceChildren(grid, more);
-    get('#count').textContent = media.length + ' images';
+    get('#count').textContent = data.images + ' images';
   } else list();
 }
-function list(limit = 50) {
+function list() {
   if (!data || page === 'media') return;
   const cats = page === 'categories',
     query = search.value.trim().toLowerCase();
@@ -241,33 +271,28 @@ function list(limit = 50) {
     ? ['Category', 'Products', 'Published', 'Actions']
     : ['Product', 'Category', 'Price', 'Status', 'Actions'])
     add(head, node('th', text));
-  const matches = data.products.filter(
-    (p) =>
-      (!filter.value || p.category === filter.value) &&
-      (!state.value || p.status === state.value) &&
-      [p.name, p.category, p.group || '', 'TIA-' + p.id].some((v) => v.toLowerCase().includes(query)),
-  );
+  const matches = data.products;
   if (cats) {
     for (const name of data.categories.filter((c) => c.toLowerCase().includes(query))) {
-      const items = data.products.filter((p) => p.category === name),
+      const items = data.summaries[name],
         row = body.insertRow();
       const btn = button(name, () => {
         navigate('products');
         filter.value = name;
-        list();
+        refresh();
       });
       btn.className = 'item';
-      const image = items.find((p) => p.images.length)?.images[0];
+      const image = items.cover;
       btn.insertBefore(image ? photo(image) : icon('categories'), btn.firstChild);
       add(row.insertCell(), btn);
-      row.insertCell().textContent = items.length + ' products';
-      row.insertCell().textContent = items.filter((p) => p.status === 'published').length + ' published';
+      row.insertCell().textContent = items.total + ' products';
+      row.insertCell().textContent = items.published + ' published';
       const actions = row.insertCell();
       add(
         actions,
         button('Rename ' + name, () => openCategory(name), 'edit'),
       );
-      if (!items.length)
+      if (!items.total)
         add(
           actions,
           button(
@@ -280,7 +305,7 @@ function list(limit = 50) {
         );
     }
   } else
-    for (const p of matches.slice(0, page === 'overview' ? 5 : limit)) {
+    for (const p of matches) {
       const row = body.insertRow(),
         btn = button('', () => openEditor(p));
       btn.className = 'item';
@@ -308,13 +333,14 @@ function list(limit = 50) {
       );
     }
   const count = body.rows.length;
-  get('#count').textContent = cats ? count + ' categories' : 'Showing ' + count + ' of ' + matches.length + ' products';
+  get('#count').textContent = cats ? count + ' categories' : 'Showing ' + count + ' of ' + data.matches + ' products';
   results.replaceChildren(count ? table : node('div', 'No matches. Try a different search or filter.', 'empty'));
-  if (page === 'products' && matches.length > limit)
-    results.appendChild(button('Show more products', () => list(limit + 50)));
+  if (page === 'products' && data.matches > matches.length)
+    results.appendChild(button('Show more products', () => refresh(true)));
 }
 function openCategory(name = '') {
   previous = name;
+  sequence++;
   categoryInput.value = name;
   get('#category-title').textContent = name ? 'Rename category' : 'Add category';
   category.showModal();
@@ -363,6 +389,7 @@ function thumbnails() {
 }
 function openEditor(p?: Product, src?: string) {
   form.reset();
+  sequence++;
   editing = p?.id || '';
   selected = p ? [...p.images] : src ? [src] : [];
   dirty = !!src;
@@ -416,10 +443,11 @@ get('#pick').onclick = () => {
   const grid = get('#options');
   grid.replaceChildren();
   let offset = 0;
-  const more = button('Show more images', appendOptions);
-  function appendOptions() {
+  const more = button('Show more images', () => void run(appendOptions));
+  async function appendOptions() {
+    const next = await fetchPage('media', offset);
     more.remove();
-    data.media.slice(offset, offset + 60).forEach((src, i) => {
+    next.media.forEach((src, i) => {
       const btn = button('', () => {
         if (selected.includes(src)) selected.splice(selected.indexOf(src), 1);
         else if (selected.length < 6) selected.push(src);
@@ -437,9 +465,9 @@ get('#pick').onclick = () => {
       add(grid, btn);
     });
     offset += 60;
-    if (offset < data.media.length) add(grid, more);
+    if (offset < next.images) add(grid, more);
   }
-  appendOptions();
+  void run(appendOptions);
   get('#library-title').textContent = 'Select images';
   library.showModal();
 };
@@ -469,12 +497,12 @@ files.onchange = () =>
     if (incoming.length + (editor.open ? selected.length : 0) > 6) throw Error('Choose up to six images.');
     for (const file of incoming) {
       const { src } = await request<{ src: string }>(await compress(file));
-      data.media.unshift(src);
+
       if (editor.open) {
         selected.push(src);
         dirty = true;
         thumbnails();
-      } else draw();
+      } else await load();
     }
     if (!editor.open) notify('Images uploaded');
   });
@@ -532,11 +560,11 @@ function route() {
   const key = location.hash.slice(1);
   page = Object.hasOwn(titles, key) ? key : 'overview';
   filter.value = state.value = search.value = '';
-  if (data) draw();
+  if (data) refresh();
 }
 window.onhashchange = route;
-search.oninput = filter.onchange = state.onchange = () => list();
+search.oninput = filter.onchange = state.onchange = () => refresh();
 void run(async () => {
-  data = await request();
   route();
+  await load();
 });

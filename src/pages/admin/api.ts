@@ -1,7 +1,10 @@
+import { adminPage } from '../../lib/shop/admin-page';
+
+import { flushDeletes } from '../../lib/shop/rows';
 import { env } from 'cloudflare:workers';
 import type { APIRoute } from 'astro';
 import { identity, protect } from '../../lib/shop/access';
-import { catalogue, imageResponse, save, ShopError, upload } from '../../lib/shop/store';
+import { catalogue, ensureReady, imageResponse, save, ShopError, upload } from '../../lib/shop/store';
 
 export const prerender = false;
 export const ALL: APIRoute = async ({ request }) => {
@@ -12,8 +15,16 @@ export const ALL: APIRoute = async ({ request }) => {
   try {
     const id = new URL(request.url).searchParams.get('image');
     if (request.method === 'GET' && id && /^[a-f0-9-]{36}$/.test(id))
-      return await imageResponse(env.SHOP_DB, id, headers);
-    if (request.method === 'GET') return reply(await catalogue(env.SHOP_DB, true));
+      return await imageResponse(env.SHOP_DB, env.SHOP_MEDIA, id, headers, true);
+    if (request.method === 'GET') {
+      await flushDeletes(env.SHOP_DB, env.SHOP_MEDIA).catch(() => console.error('Shop media cleanup pending'));
+      const params = new URL(request.url).searchParams;
+      if (params.has('view')) {
+        await ensureReady(env.SHOP_DB);
+        return reply(await adminPage(env.SHOP_DB, params));
+      }
+      return reply(await catalogue(env.SHOP_DB, true));
+    }
     if (request.method !== 'POST') return reply({ error: 'Unsupported method.' }, 405);
     if (request.headers.get('origin') !== new URL(request.url).origin || request.headers.get('x-shop-admin') !== '1')
       return reply({ error: 'Invalid origin.' }, 403);
@@ -24,8 +35,15 @@ export const ALL: APIRoute = async ({ request }) => {
       throw new ShopError('File too large.', 413);
     const bytes = await request.arrayBuffer();
     if (bytes.byteLength > limit) throw new ShopError('File too large.', 413);
-    if (type === 'image/webp') return reply({ src: await upload(env.SHOP_DB, bytes) }, 201);
-    return reply(await save(env.SHOP_DB, JSON.parse(new TextDecoder().decode(bytes))));
+    if (type === 'image/webp') return reply({ src: await upload(env.SHOP_DB, env.SHOP_MEDIA, bytes) }, 201);
+    return reply(
+      await save(
+        env.SHOP_DB,
+        env.SHOP_MEDIA,
+        JSON.parse(new TextDecoder().decode(bytes)),
+        new URL(request.url).searchParams.has('compact'),
+      ),
+    );
   } catch (error) {
     if (error instanceof SyntaxError) return reply({ error: 'Invalid data.' }, 400);
     if (error instanceof ShopError) return reply({ error: error.message }, error.status);

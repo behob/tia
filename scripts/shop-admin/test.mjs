@@ -6,7 +6,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from '@playwright/test';
 import { generateKeyPair, exportSPKI, SignJWT } from 'jose';
 import { createServer } from 'node:net';
-import sharp from 'sharp';
+import { seedMedia } from './media-fixture.mjs';
 
 const { privateKey, publicKey } = await generateKeyPair('RS256');
 const token = await new SignJWT({ email: 'studio@example.test', type: 'app' })
@@ -34,6 +34,7 @@ try {
     ...common,
     stdio: 'pipe',
   });
+  const mediaKeys = await seedMedia(db);
   server = spawn(
     process.execPath,
     [
@@ -85,8 +86,28 @@ try {
   assert.equal((await post({}, 'https://example.test')).status, 403);
   const initial = await read();
   const total = initial.products.length;
+  const view = async (query) => (await fetch(api + '?view=' + query, { headers })).json();
+  const overview = await view('overview');
+  assert.equal(overview.total, total);
+  assert.equal(overview.products.length, 5);
+  assert.equal(overview.media.length, 0);
+  assert.deepEqual((await view('products&offset=50')).products, initial.products.slice(50, 100));
+  assert.deepEqual((await view('media&offset=60')).media, initial.media.slice(60, 120));
+  assert.equal((await view('products&q=TIA-' + initial.products[25].id)).products[0].id, initial.products[25].id);
+  assert.equal((await view('products&status=draft')).matches, 0);
   const imported = initial.products.filter((p) => p.id.startsWith('design-'));
   assert.equal(imported.length, 1395);
+  const cards = await (await fetch(base + '/api/shop/catalogue?cards=1')).json();
+  assert.deepEqual(
+    cards.products.map((p) => p.id),
+    initial.products.map((p) => p.id),
+  );
+  const sample = imported[42];
+  const related = await (await fetch(base + '/api/shop/catalogue?item=' + sample.id)).json();
+  assert.deepEqual(related.products, [
+    sample,
+    ...initial.products.filter((p) => p.category === sample.category && p.id !== sample.id).slice(0, 4),
+  ]);
   assert.equal(total, imported.length + 9);
   assert.equal(new Set(imported.map((p) => p.category)).size, 15);
   assert.equal(new Set(imported.map((p) => p.group)).size, 43);
@@ -100,13 +121,25 @@ try {
   for (const p of imported) {
     assert(p.estimate && p.price > 0 && p.scope && p.description && p.alt && p.id.length <= 60);
     assert(p.name.length <= 80 && p.images.length === 1);
-    const path = 'dist/client' + p.images[0];
-    const large = await sharp(path).metadata();
-    const small = await sharp(path.replace('.webp', '-sm.webp')).metadata();
-    assert.equal(large.format, 'webp');
-    assert.equal(small.format, 'webp');
-    assert(small.width <= 360 && small.width <= large.width);
+    assert(mediaKeys.has(p.images[0]));
+    assert(mediaKeys.has(p.images[0].replace('.webp', '-sm.webp')));
   }
+  assert.equal(mediaKeys.size, imported.length * 2);
+  const testURL = base + imported[0].images[0];
+  for (const url of [testURL, testURL.replace('.webp', '-sm.webp')]) {
+    const image = await fetch(url);
+    assert.equal(image.status, 200);
+    assert.equal(image.headers.get('x-shop-storage'), 'r2');
+    assert.equal(image.headers.get('content-type'), 'image/webp');
+    assert.match(image.headers.get('cache-control'), /immutable/);
+    assert.equal(
+      Buffer.from(await image.arrayBuffer())
+        .subarray(0, 4)
+        .toString(),
+      'RIFF',
+    );
+  }
+  assert.equal((await fetch(base + '/designs/00000000000000.webp')).status, 404);
   const sitemap = await (await fetch(base + '/shop-sitemap.xml')).text();
   assert.equal(sitemap.split('<loc>').length - 1, imported.length + 1);
   const directory = await fetch(base + '/shop/directory/');
@@ -136,9 +169,11 @@ try {
   await page.keyboard.press('Escape');
   await page.getByRole('link', { name: 'Media library' }).click();
   await page.waitForSelector('#results .gallery img');
-  await page.evaluate(async () =>
-    Promise.all([...document.querySelectorAll('#results .gallery img')].map((img) => img.decode())),
-  );
+  // A lazy image may never start loading outside Chromium's viewport.
+  for (const img of await page.locator('#results .gallery img').all()) {
+    await img.scrollIntoViewIfNeeded();
+    await img.evaluate((element) => element.decode());
+  }
   const deletes = page.getByRole('button', { name: /^Delete image / });
   assert.equal(await deletes.count(), 0);
   const removeUpload = (id) => ({ action: 'deleteImage', id, confirmed: true });
@@ -192,6 +227,7 @@ try {
   await page.getByRole('link', { name: 'Products' }).click();
   assert.equal((await publicShop()).products.length, total);
   assert.equal((await fetch(base + draft.images[0])).status, 404);
+  assert.equal((await fetch(base + '/api/shop/catalogue?item=' + draft.id)).status, 404);
   const url = base + '/shop/p/' + draft.id + '/';
   assert.equal((await fetch(url)).status, 404);
   await page.reload();

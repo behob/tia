@@ -2,7 +2,7 @@
 
 Last updated: 19 December 2026. Read [rules](rules.md), [PRD](prd.md) and relevant source before changes. This is a handoff, not a substitute for inspection.
 
-The hosted [shop dashboard](shop-admin.md) uses the migrated `tia-shop` database. Production binding and Access sign-in verified. The shared deletion dialog and upload workflow were verified live. The design library adds 1,395 designs in 15 categories. See the shop guide before changing seed data or pricing. Keep the original product URLs and enquiry flow.
+The [shop dashboard](shop-admin.md) uses per-product D1 records and a private R2 binding. Keep public/designs out of the build. Original WebPs use the same URLs through the Worker. Read the shop guide before local setup or rollback. Preserve Access, Turnstile and the enquiry flow.
 
 Blog taxonomy archives share the compact Home Bootstrap subset. About and Spaces use a second generated subset. See [sector delivery](architecture.md#about-and-sector-delivery) for bundle selection and deferred animations.
 

@@ -1,7 +1,8 @@
 import { z } from 'astro/zod';
 import { products } from '../../data/products';
 import { designs } from './designs';
-import { uploadId, type Catalogue, type Product } from './catalogue';
+import { initialize, readRows, flushDeletes } from './rows';
+import { type Catalogue, type Product } from './catalogue';
 
 const label = z.string().trim().min(1).max(50);
 const field = z.string().trim().max(120);
@@ -46,6 +47,11 @@ const seed: Product[] = products.map(({ id, data }) => ({
 const originals = [...seed, ...designs].map((p) => p.images[0]);
 export const mediaPath = (id: string) => '/api/shop/' + id + '.webp';
 export async function catalogue(db: D1Database, admin = false): Promise<Catalogue> {
+  await ensureReady(db);
+  return readRows(db, admin);
+}
+export async function ensureReady(db: D1Database) {
+  if (await db.prepare('SELECT id FROM shop_state WHERE id=1').first()) return;
   const row = await db
     .prepare('SELECT revision,content FROM shop_catalogue WHERE id=1')
     .first<{ revision: number; content: string }>();
@@ -59,19 +65,18 @@ export async function catalogue(db: D1Database, admin = false): Promise<Catalogu
     const additions = designs.filter((p) => !existing.has(p.id));
     data.products = [
       ...data.products.filter((p) => !/^\d+$/.test(p.id)),
-      ...(admin ? structuredClone(additions) : additions),
+      ...additions,
       ...data.products.filter((p) => /^\d+$/.test(p.id)),
     ];
     data.categories = [...new Set([...data.categories, ...additions.map((p) => p.category)])];
   }
-  const media = admin
-    ? (await db.prepare('SELECT id FROM shop_images ORDER BY uploaded DESC').all<{ id: string }>()).results
-        .map((m) => mediaPath(m.id))
-        .concat(originals)
-    : [];
-  return { products: data.products, categories: data.categories, revision: row?.revision ?? 0, media };
+  await initialize(db, {
+    products: data.products,
+    categories: data.categories,
+    revision: row?.revision ?? 0,
+    media: originals,
+  });
 }
-
 export class ShopError extends Error {
   constructor(
     message: string,
@@ -80,60 +85,92 @@ export class ShopError extends Error {
     super(message);
   }
 }
-export async function save(db: D1Database, body: unknown) {
+const conflict = () => new ShopError('The catalogue changed in another window. Reload before editing again.', 409);
+
+export async function save(db: D1Database, bucket: R2Bucket, body: unknown, compact = false) {
   const parsed = z.object({ revision: z.number().int().nonnegative(), change: action }).safeParse(body);
-  if (!parsed.success) throw new ShopError('Check the product details, category and price.');
+  if (!parsed.success) throw new ShopError('Check product details, category and price.');
   const { revision, change } = parsed.data;
-  const current = await catalogue(db, true);
-  const conflict = new ShopError('The catalogue changed in another window. Reload before editing again.', 409);
-  if (revision !== current.revision) throw conflict;
-  const { categories, products: items, media } = current;
+  const state = await db.prepare('SELECT revision FROM shop_state WHERE id=1').first<{ revision: number }>();
+  if (state?.revision !== revision) throw conflict();
+  const complete = (next: number) => (compact ? { revision: next } : readRows(db, true));
   if (change.action === 'deleteImage') {
-    const src = mediaPath(change.id);
-    if (items.some((p) => p.images.includes(src)))
-      throw new ShopError('Remove this image from all products and drafts before deleting it.', 409);
-    // The reference check above is valid only while the catalogue revision is unchanged.
-    const deleted = await db
-      .prepare('DELETE FROM shop_images WHERE id=? AND COALESCE((SELECT revision FROM shop_catalogue WHERE id=1),0)=?')
-      .bind(change.id, revision)
+    const result = await db
+      .prepare(
+        `DELETE FROM shop_media WHERE src=? AND object_key IS NOT NULL
+      AND NOT EXISTS(SELECT 1 FROM shop_product_images i WHERE i.src=shop_media.src)
+      AND EXISTS(SELECT 1 FROM shop_state WHERE revision=?)`,
+      )
+      .bind(mediaPath(change.id), revision)
       .run();
-    if (!deleted.meta.changes)
-      throw new ShopError('The image or catalogue changed. Reload the library and try again.', 409);
-    return { ...current, media: media.filter((path) => path !== src) };
+    if (!result.meta.changes)
+      throw new ShopError(
+        'Remove this image from all products and drafts before deleting it, or reload the library.',
+        409,
+      );
+    // Public and private reads already deny access. Retry interrupted R2 cleanup on subsequent admin requests.
+    await flushDeletes(db, bucket).catch(() => console.error('Shop media cleanup pending'));
+    return complete(revision);
   }
+  const token = crypto.randomUUID();
+  const guard = 'EXISTS(SELECT 1 FROM shop_state WHERE token=?)';
+  let mutation: D1PreparedStatement;
+  let images: string[] = [];
   if (change.action === 'category') {
     const { previous, name } = change;
-    if (categories.some((c) => c !== previous && c.toLowerCase() === name.toLowerCase()))
-      throw new ShopError('This category already exists.');
+    const duplicate = await db
+      .prepare('SELECT name FROM shop_categories WHERE name=? COLLATE NOCASE')
+      .bind(name)
+      .first<{ name: string }>();
+    if (duplicate && duplicate.name !== previous) throw new ShopError('This category already exists.');
     if (previous) {
-      if (!categories.includes(previous)) throw conflict;
-      categories[categories.indexOf(previous)] = name;
-      for (const p of items) if (p.category === previous) p.category = name;
-    } else categories.push(name);
+      if (!(await db.prepare('SELECT 1 FROM shop_categories WHERE name=? COLLATE BINARY').bind(previous).first()))
+        throw conflict();
+      mutation = db.prepare('UPDATE shop_categories SET name=? WHERE name=? AND ' + guard).bind(name, previous, token);
+    } else
+      mutation = db
+        .prepare(
+          'INSERT INTO shop_categories SELECT ?,COALESCE((SELECT max(position)+1 FROM shop_categories),0) WHERE ' +
+            guard,
+        )
+        .bind(name, token);
   } else if (change.action === 'removeCategory') {
-    if (items.some((p) => p.category === change.name)) throw new ShopError('Move the products in this category first.');
-    const index = categories.indexOf(change.name);
-    if (index < 0) throw conflict;
-    categories.splice(index, 1);
+    if (await db.prepare('SELECT 1 FROM shop_products WHERE category=? LIMIT 1').bind(change.name).first())
+      throw new ShopError('Move products in this category first.');
+    if (!(await db.prepare('SELECT 1 FROM shop_categories WHERE name=? COLLATE BINARY').bind(change.name).first()))
+      throw conflict();
+    mutation = db.prepare('DELETE FROM shop_categories WHERE name=? AND ' + guard).bind(change.name, token);
   } else if (change.action === 'discard') {
-    const index = items.findIndex((p) => p.id === change.id && p.status === 'draft');
-    if (index < 0) throw new ShopError('Only drafts can be deleted.');
-    items.splice(index, 1);
+    if (!(await db.prepare("SELECT 1 FROM shop_products WHERE id=? AND status='draft'").bind(change.id).first()))
+      throw new ShopError('Only drafts can be deleted.');
+    mutation = db
+      .prepare("DELETE FROM shop_products WHERE id=? AND status='draft' AND " + guard)
+      .bind(change.id, token);
   } else {
     const p = change.product;
-    if (!categories.includes(p.category)) throw new ShopError('Select a category.');
-    if (p.images.some((src) => !media.includes(src)) || new Set(p.images).size !== p.images.length)
+    images = p.images;
+    if (!(await db.prepare('SELECT 1 FROM shop_categories WHERE name=? COLLATE BINARY').bind(p.category).first()))
+      throw new ShopError('Select a category.');
+    if (
+      new Set(images).size !== images.length ||
+      (images.length &&
+        (await db
+          .prepare('SELECT count(*) FROM shop_media WHERE src IN (SELECT value FROM json_each(?))')
+          .bind(JSON.stringify(images))
+          .first<number>('count(*)')) !== images.length)
+    )
       throw new ShopError('Choose distinct images from the library.');
-    if (p.status === 'published' && (!p.description || !p.images.length))
+    if (p.status === 'published' && (!p.description || !images.length))
       throw new ShopError('Add a description and cover image before publishing.');
-    if (items.some((other) => other.id !== p.id && other.name.toLowerCase() === p.name.toLowerCase()))
+    if (
+      await db.prepare('SELECT 1 FROM shop_products WHERE name=? COLLATE NOCASE AND id<>?').bind(p.name, p.id).first()
+    )
       throw new ShopError('This product name is already used.');
-    if (p.id) {
-      const index = items.findIndex((other) => other.id === p.id);
-      if (index < 0) throw conflict;
+    const existing = Boolean(p.id);
+    if (existing) {
+      if (!(await db.prepare('SELECT 1 FROM shop_products WHERE id=?').bind(p.id).first())) throw conflict();
       if (/^\d+$/.test(p.id) && p.status === 'draft') throw new ShopError('Original shop pages must remain published.');
-      items[index] = p;
-    } else {
+    } else
       p.id =
         (p.name
           .toLowerCase()
@@ -142,30 +179,33 @@ export async function save(db: D1Database, body: unknown) {
           .replace(/^-|-$/g, '') || 'item') +
         '-' +
         crypto.randomUUID().slice(0, 8);
-      items.unshift(p);
-    }
-  }
-  const content = JSON.stringify({ categories, products: items, libraryImported: true });
-  if (new TextEncoder().encode(content).length > 1500000)
-    throw new ShopError('Catalogue storage limit reached. Contact the site administrator.');
-  // Check references in the same statement as the write. An upload may have been
-  // deleted after validation, including before the very first catalogue save.
-  const ids = change.action === 'product' ? change.product.images.map(uploadId).filter(Boolean) : [];
-  const available = '(SELECT count(*) FROM shop_images WHERE id IN (SELECT value FROM json_each(?))) = ?';
-  const write =
-    revision === 0
+    const { category, ...details } = p;
+    mutation = existing
       ? db
-          .prepare('INSERT OR IGNORE INTO shop_catalogue SELECT 1,1,? WHERE ' + available)
-          .bind(content, JSON.stringify(ids), ids.length)
+          .prepare('UPDATE shop_products SET category=?, details=? WHERE id=? AND ' + guard)
+          .bind(category, JSON.stringify(details), p.id, token)
       : db
-          .prepare('UPDATE shop_catalogue SET content=?,revision=revision+1 WHERE id=1 AND revision=? AND ' + available)
-          .bind(content, revision, JSON.stringify(ids), ids.length);
-  const result = await write.run();
-  if (!result.meta.changes) throw conflict;
-  return { ...current, revision: revision + 1 };
+          .prepare(
+            'INSERT INTO shop_products(id,category,details,position) SELECT ?,?,?,COALESCE((SELECT min(position)-1 FROM shop_products),0) WHERE ' +
+              guard,
+          )
+          .bind(p.id, category, JSON.stringify(details), token);
+  }
+  // Both statements run atomically. A stale writer cannot acquire the token or change any rows.
+  const [result] = await db.batch([
+    db
+      .prepare(
+        `UPDATE shop_state SET revision=revision+1,token=? WHERE id=1 AND revision=?
+      AND (SELECT count(*) FROM shop_media WHERE src IN (SELECT value FROM json_each(?)))=?`,
+      )
+      .bind(token, revision, JSON.stringify(images), images.length),
+    mutation,
+  ]);
+  if (!result.meta.changes) throw conflict();
+  return complete(revision + 1);
 }
 
-export async function upload(db: D1Database, bytes: ArrayBuffer) {
+export async function upload(db: D1Database, bucket: R2Bucket, bytes: ArrayBuffer) {
   const data = new DataView(bytes);
   const text = (at: number) => String.fromCharCode(...new Uint8Array(bytes, at, 4));
   if (
@@ -212,17 +252,41 @@ export async function upload(db: D1Database, bytes: ArrayBuffer) {
   if (!width || !height || Math.max(width, height) > 1600)
     throw new ShopError('Use a still photograph up to 1600 pixels.');
   const id = crypto.randomUUID();
-  await db.prepare('INSERT INTO shop_images VALUES(?,?,?,?,?)').bind(id, width, height, Date.now(), bytes).run();
+  const key = 'uploads/' + id + '.webp';
+  await bucket.put(key, bytes, {
+    sha256: await crypto.subtle.digest('SHA-256', bytes),
+    httpMetadata: { contentType: 'image/webp' },
+  });
+  try {
+    await db
+      .prepare(
+        `INSERT INTO shop_media(src,object_key,width,height,position)
+       SELECT ?,?,?,?,COALESCE(min(position)-1,0) FROM shop_media`,
+      )
+      .bind(mediaPath(id), key, width, height)
+      .run();
+  } catch (error) {
+    // Do not remove a committed upload if only the D1 response was interrupted.
+    if (!(await db.prepare('SELECT 1 FROM shop_media WHERE src=?').bind(mediaPath(id)).first()))
+      await bucket.delete(key);
+    throw error;
+  }
   return mediaPath(id);
 }
 
-export async function imageResponse(db: D1Database, id: string, headers: Headers) {
+export async function imageResponse(db: D1Database, bucket: R2Bucket, id: string, headers: Headers, admin = false) {
   const row = await db
-    .prepare('SELECT bytes FROM shop_images WHERE id=?')
-    .bind(id)
-    .first<{ bytes: ArrayBuffer | number[] }>();
-  if (!row) return new Response(null, { status: 404, headers });
+    .prepare(
+      `SELECT object_key FROM shop_media m WHERE src=? AND object_key IS NOT NULL
+    AND (? OR EXISTS (SELECT 1 FROM shop_product_images i JOIN shop_products p ON p.id=i.product_id
+      WHERE i.src=m.src AND p.status='published'))`,
+    )
+    .bind(mediaPath(id), Number(admin))
+    .first<{ object_key: string }>();
+  const file = row && (await bucket.get(row.object_key));
+  if (!file) return new Response(null, { status: 404, headers });
   headers.set('Content-Type', 'image/webp');
   headers.set('Content-Security-Policy', "default-src 'none'; sandbox");
-  return new Response(new Uint8Array(row.bytes), { headers });
+  headers.set('Cache-Control', 'private, no-store');
+  return new Response(file.body, { headers });
 }

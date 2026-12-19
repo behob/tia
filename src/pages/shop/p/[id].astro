@@ -1,14 +1,17 @@
 ---
 import { env } from 'cloudflare:workers';
 import ProductDetails from '../../../layouts/ProductDetails.astro';
-import { catalogue } from '../../../lib/shop/store';
+import { publishedProduct } from '../../../lib/shop/public-rows';
+import { ensureReady } from '../../../lib/shop/store';
 export const prerender = false;
 const id = Astro.params.id;
-const result = await catalogue(env.SHOP_DB).catch(() => null);
-if (!result)
+let product;
+try {
+  await ensureReady(env.SHOP_DB);
+  product = id && !/^\d+$/.test(id) ? await publishedProduct(env.SHOP_DB, id) : null;
+} catch {
   return new Response('Shop temporarily unavailable.', { status: 503, headers: { 'Cache-Control': 'no-store' } });
-const { products } = result;
-const product = products.find((p) => p.id === id && p.status === 'published' && !/^\d+$/.test(p.id));
+}
 if (!product) return new Response('Product not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
 Astro.response.headers.set('Cache-Control', 'no-store');
 Astro.response.headers.set('Strict-Transport-Security', 'max-age=86400');
