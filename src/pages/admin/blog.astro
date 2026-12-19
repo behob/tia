@@ -1,0 +1,305 @@
+---
+import { env } from 'cloudflare:workers';
+import { identity, protect } from '../../lib/shop/access';
+import { routeMeta } from '../../data/seo';
+export const prerender = false;
+protect(Astro.response.headers);
+if (!(await identity(Astro.request, env)))
+  return new Response('Sign in through Cloudflare Access.', { status: 403, headers: Astro.response.headers });
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>{routeMeta['/admin/blog'].title}</title>
+    <link rel="stylesheet" href="/assets/css/brand-fonts.css" />
+  </head>
+  <body>
+    <header>
+      <a href="/admin/">← Dashboard</a><strong>TIA Interior <span>/ Blog</span></strong><a
+        href="/blog-grid/"
+        target="_blank"
+        rel="noopener">View blog ↗</a>
+    </header>
+    <main>
+      <div class="bar"><h1>Articles</h1><button id="new" class="gold" disabled>+ New article</button></div>
+      <p id="notice" role="status">Loading articles…</p>
+      <div class="workspace">
+        <aside>
+          <input type="search" id="search" aria-label="Search articles" placeholder="Search articles…" /><div
+            id="articles"
+          >
+          </div>
+        </aside>
+        <form hidden>
+          <div class="bar">
+            <h2 id="heading">Edit article</h2><a id="visit" target="_blank" rel="noopener">View article ↗</a>
+          </div>
+          <label>Title<input name="title" required maxlength="180" /></label>
+          <label
+            >URL slug<input
+              name="slug"
+              required
+              maxlength="140"
+              pattern="[a-z0-9]+(-[a-z0-9]+)*"
+              placeholder="dubai-interior-ideas"
+            /></label
+          >
+          <div class="pair">
+            <label>Author<input name="author" required maxlength="80" /></label>
+            <label>Category<input name="category" required maxlength="80" /></label>
+            <label>Publication date (UTC)<input name="date" type="date" required /></label>
+            <label>Tags, separated by commas<input name="tags" /></label>
+          </div>
+          <label>Excerpt<textarea name="excerpt" rows="3" required></textarea></label>
+          <h3>Images</h3>
+          <p>
+            Choose a JPEG, PNG or WebP up to 12 MB. The cover also appears in other layouts unless you choose an
+            alternative.
+          </p>
+          <div class="photos" id="covers"></div>
+          <label>Introduction<textarea name="intro" rows="5" required></textarea></label>
+          <h3>Article sections</h3>
+          <div id="sections"></div>
+          <button type="button" id="add">+ Add section</button>
+          <details>
+            <summary>Gallery, quotation and conclusion</summary>
+            <p>Gallery images appear after the first section.</p>
+            <div class="photos" id="gallery"></div><button type="button" id="add-photo">+ Add gallery image</button>
+            <label>Quotation<textarea name="quote" rows="3"></textarea></label>
+            <label>Quoted author<input name="credit" /></label>
+            <label>Conclusion heading<input name="endTitle" /></label>
+            <label>Conclusion<textarea name="endText" rows="4"></textarea></label>
+          </details>
+          <footer>
+            <select name="status" aria-label="Publication status"
+              ><option value="draft">Draft</option><option value="published">Published</option></select
+            >
+            <button class="gold" type="submit">Save article</button>
+          </footer>
+        </form>
+      </div>
+    </main>
+    <script>
+      import '../../lib/blog/editor';
+    </script>
+  </body>
+</html>
+<style is:global>
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    margin: 0;
+    background: #f6f6f5;
+    color: #222;
+    font:
+      15px/1.5 'Golos Text',
+      sans-serif;
+  }
+  header,
+  .bar,
+  footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  header {
+    background: #1c1c1d;
+    color: white;
+    padding: 20px 5%;
+  }
+  header span {
+    color: #dbb77e;
+  }
+  a {
+    color: inherit;
+    text-underline-offset: 4px;
+  }
+  main {
+    width: min(1360px, 92%);
+    margin: 32px auto;
+  }
+  h1,
+  h2,
+  h3 {
+    font:
+      400 44px/1.15 'Cal Sans',
+      sans-serif;
+    margin: 0;
+  }
+  h2 {
+    font-size: 27px;
+  }
+  h3 {
+    font-size: 21px;
+    margin-top: 26px;
+  }
+  .workspace {
+    display: grid;
+    grid-template-columns: minmax(250px, 30%) minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+  }
+  aside,
+  form {
+    background: white;
+    border: 1px solid #e2dfd9;
+    padding: clamp(16px, 3vw, 36px);
+    border-radius: 15px;
+    min-width: 0;
+  }
+  aside {
+    padding: 16px;
+    position: sticky;
+    top: 12px;
+  }
+  #articles {
+    max-height: 72vh;
+    overflow: auto;
+    margin-top: 12px;
+  }
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+    border-radius: 7px;
+    border: 1px solid #d8d6d2;
+    background: white;
+    padding: 10px 12px;
+    max-width: 100%;
+  }
+  button,
+  summary {
+    cursor: pointer;
+    font-weight: 500;
+  }
+  button:hover {
+    background: #eeeae3;
+  }
+  button:disabled {
+    opacity: 0.6;
+  }
+  .gold {
+    background: #caa05c;
+    border: 0;
+    color: #191919;
+    font-weight: 600;
+    padding: 12px 18px;
+  }
+  .gold:hover {
+    background: #dbb77e;
+  }
+  #articles button {
+    display: block;
+    text-align: left;
+    width: 100%;
+    border: 0;
+    border-bottom: 1px solid #eee;
+    overflow-wrap: anywhere;
+    padding: 14px;
+  }
+  #articles [aria-current='true'] {
+    background: #f8f2e8;
+    box-shadow: inset 3px 0 #b18136;
+  }
+  small {
+    display: block;
+    color: #81591f;
+    margin-top: 5px;
+  }
+  label {
+    display: block;
+    font-size: 14px;
+    font-weight: 500;
+    margin: 16px 0 6px;
+  }
+  input,
+  textarea {
+    display: block;
+    width: 100%;
+    font-weight: 400;
+    margin-top: 6px;
+  }
+  textarea {
+    resize: vertical;
+  }
+  .pair,
+  .photos {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 16px;
+  }
+  .photos img {
+    width: 100%;
+    height: 132px;
+    object-fit: cover;
+    border-radius: 7px;
+  }
+  input[type='file'] {
+    font-size: 12px;
+    padding: 8px;
+  }
+  fieldset {
+    min-width: 0;
+    border: 1px solid #dedbd5;
+    padding: 16px;
+    margin: 14px 0;
+    border-radius: 10px;
+  }
+  details {
+    margin: 22px 0;
+  }
+  footer {
+    position: sticky;
+    bottom: 0;
+    background: white;
+    padding: 16px 0;
+    border-top: 1px solid #ddd;
+  }
+  #notice {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: #f6f6f5;
+    padding: 10px 0;
+    color: #674511;
+  }
+  :focus-visible {
+    outline: 3px solid #af813b;
+    outline-offset: 2px;
+  }
+  @media (max-width: 760px) {
+    .workspace,
+    .pair,
+    .photos {
+      grid-template-columns: 1fr;
+    }
+    aside {
+      position: static;
+    }
+    #articles {
+      max-height: 190px;
+    }
+    header strong {
+      display: none;
+    }
+    h1 {
+      font-size: 32px;
+    }
+    .gold {
+      padding: 12px;
+    }
+    header {
+      font-size: 14px;
+    }
+    footer {
+      gap: 6px;
+    }
+  }
+</style>

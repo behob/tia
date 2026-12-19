@@ -9,6 +9,7 @@ Architecture & interior design website built with [Astro](https://astro.build) a
 - **Styling:** SCSS (via sass-embedded)
 - **TypeScript:** Strict mode
 - **Email:** Resend (contact enquiries and optional newsletter subscriptions), protected by Cloudflare Turnstile
+- **Blog:** [Manage articles](docs/blog-admin.md) at `/admin/blog/` with Cloudflare Access, D1 and private R2. Apply local migrations before developing with live blog routes.
 - **Shop:** Design catalogue/enquiry storefront at `/shop/` (about 1,395 designs) backed by Cloudflare D1 `tia-shop` (`SHOP_DB`) and private R2 `tia-shop-media` (`SHOP_MEDIA`), with a Cloudflare Access-protected admin at `/admin/`. See [shop administration](docs/shop-admin.md).
 
 ## Getting Started

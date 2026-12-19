@@ -1,0 +1,103 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+export async function checkBlog(browser, base, headers) {
+  const api = base + '/admin/blog-api';
+  for (const path of ['/admin/blog/', '/admin/blog-api']) assert.equal((await fetch(base + path)).status, 403);
+  const read = async () => (await fetch(api, { headers })).json();
+  const post = (entry, origin = base) =>
+    fetch(api, {
+      method: 'POST',
+      headers: { ...headers, origin, 'Content-Type': 'application/json', 'x-blog-admin': '1' },
+      body: JSON.stringify(entry),
+    });
+  const entries = await read();
+  assert.equal(entries.length, 15);
+  for (const { slug, data } of entries) {
+    const original = JSON.parse(readFileSync('src/content/blog/' + slug + '.json'));
+    assert.equal(data.title, original.title);
+    assert.deepEqual(data.sections, original.sections);
+    const page = await fetch(base + '/blog/' + slug + '/');
+    assert.equal(page.status, 200, slug);
+    assert((await page.text()).includes(data.title));
+  }
+  for (const view of ['grid', 'list', 'standard']) {
+    const page = await fetch(base + '/blog-' + view + '/2/');
+    assert.equal(page.status, 200);
+    assert((await page.text()).includes(entries.at(-1).data.title));
+    assert.equal((await fetch(base + '/blog-' + view + '/3/')).status, 404);
+  }
+  const manifest = JSON.parse(readFileSync('src/lib/blog/originals.json'));
+  for (const [file, source] of Object.entries(manifest)) {
+    const res = await fetch(base + '/api/blog-media/' + file);
+    assert.equal(res.headers.get('x-blog-storage'), 'r2', file);
+    assert(Buffer.from(await res.arrayBuffer()).equals(readFileSync('public' + source)), file);
+  }
+  assert.equal((await post(entries[0], 'https://other.test')).status, 403);
+  const admin = await browser.newPage({ extraHTTPHeaders: headers });
+  admin.setDefaultTimeout(7000);
+  admin.on('pageerror', (e) => console.error(e.message));
+  await admin.goto(base + '/admin/blog/');
+  await admin.locator('#articles button').first().click();
+  await admin.locator('[name=title]').fill('Edited original');
+  await admin.getByText('Save article').click();
+  await admin.getByText('Article published.').waitFor();
+  assert.equal((await post(entries[0])).status, 409);
+  await admin.click('#new');
+  await admin.fill('[name=title]', 'Local journal test');
+  await admin.fill('[name=category]', 'Test rooms');
+  await admin.fill('[name=date]', '2026-05-10');
+  await admin.fill('[name=tags]', 'Test label');
+  await admin.fill('[name=excerpt]', 'Local excerpt');
+  await admin.fill('[name=intro]', 'Private introduction');
+  await admin.click('#add');
+  await admin.fill('fieldset input', 'Materials');
+  await admin.fill('fieldset textarea', 'Linen and oak');
+  await admin.locator('#covers input').first().setInputFiles('public/assets/img/shop/shop-2.webp');
+  await admin.getByText('Uploaded.', { exact: false }).waitFor();
+  await admin.click('[type=submit]');
+  await admin.getByText('Draft saved.').waitFor();
+  const draft = (await read()).find((p) => p.slug === 'local-journal-test');
+  assert(draft);
+  const path = '/blog/' + draft.slug + '/';
+  for (const url of [path, draft.data.image]) assert.equal((await fetch(base + url)).status, 404);
+  await admin.fill('[name=date]', '2099-12-31');
+  await admin.selectOption('[name=status]', 'published');
+  await admin.click('[type=submit]');
+  await admin.getByText('Scheduled for 2099-12-31 UTC.').waitFor();
+  for (const url of [path, draft.data.image]) assert.equal((await fetch(base + url)).status, 404);
+  await admin.fill('[name=date]', '2026-05-10');
+  await admin.click('[type=submit]');
+  await admin.getByText('Article published.').waitFor();
+  assert.equal((await fetch(base + draft.data.image)).status, 200);
+  for (const url of [
+    path,
+    '/blog-grid/',
+    '/blog-standard/',
+    '/blog-list/',
+    '/blog/category/test-rooms/',
+    '/blog/tag/test-label/',
+    '/search/',
+    '/',
+    '/spaces/apartments/',
+    '/blog-sitemap.xml',
+  ]) {
+    const res = await fetch(base + url);
+    assert.equal(res.status, 200, url);
+    assert((await res.text()).includes(url === '/blog-sitemap.xml' ? path : draft.data.title), url);
+  }
+  await admin.setViewportSize({ width: 390, height: 844 });
+  assert(await admin.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await admin.screenshot({ path: '.astro/blog-admin-mobile.png' });
+  await admin.setViewportSize({ width: 1440, height: 950 });
+  await admin.evaluate(() => window.scrollTo(0, 0));
+  await admin.screenshot({ path: '.astro/blog-admin.png' });
+  await admin.selectOption('[name=status]', 'draft');
+  await admin.click('[type=submit]');
+  await admin.getByText('Draft saved.').waitFor();
+  assert.equal((await fetch(base + draft.data.image)).status, 404);
+  await admin.close();
+  console.log(
+    'Blog migration, private editing, uploads, conflicts, publication, search, teasers and archive checks passed.',
+  );
+}

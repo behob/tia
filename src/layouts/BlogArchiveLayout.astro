@@ -7,15 +7,16 @@ import BlogPostCard from '../components/cards/BlogPostCard.astro';
 import BlogArchiveCard from '../components/cards/BlogArchiveCard.astro';
 import BlogSidebar from '../components/sections/BlogSidebar.astro';
 import NewsletterSection from '../components/sections/NewsletterSection.astro';
-import { getBlogPosts } from '../data/blog';
+import { getBlogPosts, type BlogPost } from '../data/blog';
 import { getBlogArchiveHref, paginateBlogPosts, type BlogView } from '../data/blogPagination';
 
 interface Props {
   view: BlogView;
+  articles?: BlogPost[];
   currentPage?: number;
 }
 const { view, currentPage = 1 } = Astro.props;
-const allPosts = await getBlogPosts();
+const allPosts = Astro.props.articles ?? (await getBlogPosts(Astro.isPrerendered));
 const { posts, totalPages } = paginateBlogPosts(allPosts, currentPage);
 ---
 

@@ -2,11 +2,11 @@
   "name": "tia",
   "compatibility_date": "2026-07-28",
   "compatibility_flags": ["nodejs_compat"],
-  "main": "@astrojs/cloudflare/entrypoints/server",
+  "main": "./src/worker.ts",
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    "run_worker_first": ["/designs/*"]
+    "run_worker_first": ["/designs/*", "/", "/spaces/*"]
   },
   "d1_databases": [
     {

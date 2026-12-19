@@ -17,6 +17,19 @@ export default defineConfig({
   site: 'https://tiadecors.com',
   integrations: [
     { name: 'homepage-styles', hooks: { 'astro:config:setup': buildHomeStyles } },
+    {
+      name: 'live-blog',
+      hooks: {
+        'astro:route:setup': ({ route }) => {
+          // The offline audit server needs prerendered snapshots of the initial collection.
+          if (
+            /pages\/(?:blog\/|blog-\[blogView\]\/|blog-(grid|list|standard)\.astro|search\.astro)/.test(route.component)
+          ) {
+            route.prerender = process.env.npm_lifecycle_event === 'build:snapshot';
+          }
+        },
+      },
+    },
     sitemap({
       filter: (url) =>
         !redirects.has(new URL(url).pathname) &&

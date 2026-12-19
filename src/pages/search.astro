@@ -6,7 +6,7 @@ import { getBlogPosts } from '../data/blog';
 import { portfolioDetailPages } from '../data/detailPages';
 import { site } from '../data/site';
 const entries = [
-  ...(await getBlogPosts()).map((post) => ({
+  ...(await getBlogPosts(Astro.isPrerendered)).map((post) => ({
     title: post.title,
     description: post.excerpt,
     href: post.href,

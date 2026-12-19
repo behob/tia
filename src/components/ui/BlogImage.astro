@@ -1,0 +1,22 @@
+---
+import OptimizedImage from './OptimizedImage.astro';
+import type { ComponentProps } from 'astro/types';
+interface Props extends ComponentProps<typeof OptimizedImage> {}
+const { src, width = 930, height = 520, loading = 'lazy', ...attrs } = Astro.props;
+---
+
+{
+  typeof src === 'string' && src.startsWith('/api/blog-media/') ? (
+    <img
+      {...attrs}
+      src={src}
+      width={width}
+      height={height}
+      loading={loading}
+      decoding="async"
+      style="object-fit:cover"
+    />
+  ) : (
+    <OptimizedImage {...Astro.props} />
+  )
+}

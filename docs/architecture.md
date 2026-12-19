@@ -101,7 +101,7 @@ The [schema](../src/content.config.ts) is authoritative; counts are the inspecte
 
 All 48 portfolio/service/team records currently have `reviewStatus: pending`. It is an editorial flag, **not** a visibility/access filter. Testimonials, sponsors, pricing and some section content still live in data modules or markup.
 
-Build flow: JSON → schema validation → collection adapters → route generation/layouts → static HTML and transformed assets. `getBlogPosts()` filters published records through the build's UTC date and sorts descending date, then ascending order/ID. Shared pagination creates nine-post pages; aliases and old template routes are compatibility entry points. Search embeds its index in HTML and filters it in the browser; it has no search API or search database.
+[Blog administration](blog-admin.md) shares the shop bindings with separate blog tables and a blog/ object prefix. Astro renders articles, archives, taxonomy, search and the blog sitemap from eligible D1 rows at request time. Posts sort by descending UTC date, then order and slug. The Worker updates the static Home and Spaces cards using HTMLRewriter. Search still filters the rendered index in the browser. The snapshot build uses JSON fixtures for offline audits.
 
 `OptimizedImage` maps legacy `/assets/img/` paths to imported metadata, generates responsive WebP variants and rejects missing sources. It also accepts imported image metadata. Public vector logos render in `BrandLogo`. Cloudflare `imageService: 'compile'` uses the default workerd prerenderer. A previous Node-prerender experiment produced misleading image variants; do not restore it without decoded-image validation.
 

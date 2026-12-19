@@ -4,6 +4,10 @@ Updated 19 December 2026. Status vocabulary: `todo`, `in_progress`, `blocked`, `
 
 The December modernization and breadcrumb releases passed public checks. See [local verification](astro-modernization.md).
 
+## Blog administration
+
+- BLOG-ADMIN-001 · done · [Dashboard publishing](blog-admin.md) with D1, R2, migration of 15 articles and 33 images, and isolated publication tests.
+
 ## Shop administration
 
 - SHOP-001 · in_progress · [Hosted shop administration](shop-admin.md). Remote D1 schema, migration ledger, deployed binding and public catalogue verified. Access sign-in and the private draft workflow verified in production. An approved live publication remains untested.

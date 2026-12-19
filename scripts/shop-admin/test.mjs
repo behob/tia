@@ -1,3 +1,4 @@
+import { checkBlog } from './blog.mjs';
 import assert from 'node:assert/strict';
 import { spawn, execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -188,6 +189,7 @@ try {
   assert.equal(head.status, 304);
   assert.equal((await fetch(base + '/api/shop/catalogue', { method: 'HEAD' })).status, 200);
   browser = await chromium.launch();
+  await checkBlog(browser, base, headers);
   const page = await browser.newPage({ extraHTTPHeaders: headers, viewport: { width: 1440, height: 1070 } });
   page.setDefaultTimeout(8000);
   const errors = [];

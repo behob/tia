@@ -10,7 +10,7 @@ export const getStaticPaths = (async () => {
   // Existing /blog-grid, /blog-list and /blog-standard routes are page one.
   return blogViews.flatMap((view) =>
     Array.from({ length: totalPages - 1 }, (_, index) => ({
-      params: { blogView: `blog-${view}`, page: String(index + 2) },
+      params: { blogView: view, page: String(index + 2) },
       props: { view, currentPage: index + 2 },
     })),
   );
@@ -20,7 +20,17 @@ interface Props {
   view: BlogView;
   currentPage: number;
 }
-const { view, currentPage } = Astro.props;
+const view = Astro.params.blogView as BlogView;
+const currentPage = Number(Astro.params.page);
+const articles = await getBlogPosts(Astro.isPrerendered);
+if (
+  !blogViews.includes(view) ||
+  !Number.isInteger(currentPage) ||
+  String(currentPage) !== Astro.params.page ||
+  currentPage < 2 ||
+  currentPage > getBlogPageCount(articles.length)
+)
+  return new Response('Page not found', { status: 404 });
 ---
 
-<BlogArchiveLayout view={view} currentPage={currentPage} />
+<BlogArchiveLayout articles={articles} view={view} currentPage={currentPage} />

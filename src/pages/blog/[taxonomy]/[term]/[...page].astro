@@ -23,12 +23,38 @@ export const getStaticPaths = (async ({ paginate }) => {
     );
   });
 }) satisfies GetStaticPaths;
-const { page, label } = Astro.props;
+const { taxonomy, term, page: segment } = Astro.params;
+const currentPage = Number(segment ?? 1);
+const posts = await getBlogPosts(Astro.isPrerendered);
+const terms = (p: (typeof posts)[number]) =>
+  taxonomy === 'category' ? [p.category] : taxonomy === 'tag' ? p.tags : [];
+const label = posts.flatMap(terms).find((t) => taxonomySlug(t) === term);
+const matched = posts.filter((p) => terms(p).some((t) => taxonomySlug(t) === term));
+const lastPage = Math.ceil(matched.length / 9);
+if (
+  !label ||
+  !Number.isInteger(currentPage) ||
+  currentPage < 1 ||
+  currentPage > lastPage ||
+  (segment && (currentPage === 1 || String(currentPage) !== segment))
+)
+  return new Response('Archive not found', { status: 404 });
+const href = (n: number) => '/blog/' + taxonomy + '/' + term + '/' + (n === 1 ? '' : n + '/');
+const page = {
+  currentPage,
+  lastPage,
+  data: matched.slice((currentPage - 1) * 9, currentPage * 9),
+  url: {
+    prev: currentPage > 1 ? href(currentPage - 1) : null,
+    next: currentPage < lastPage ? href(currentPage + 1) : null,
+  },
+};
 const [phoneHeader, mobile] = await Promise.all([mobileHeader(544), mobileHeader()]);
 const phoneMedia = '(max-width: 480px)';
 // Use the exact same phone crop and candidate selection for preload and rendering.
 const cards = await Promise.all(
   page.data.map(async (post, index) => {
+    if (post.image.startsWith('/api/blog-media/')) return { post, archiveImage: undefined };
     const phone = await getImage({
       src: imageSource(post.image),
       widths: [450, 640, 810],

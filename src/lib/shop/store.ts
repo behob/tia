@@ -221,7 +221,7 @@ export async function save(db: D1Database, bucket: R2Bucket, body: unknown, comp
   return complete(revision + 1);
 }
 
-export async function upload(db: D1Database, bucket: R2Bucket, bytes: ArrayBuffer) {
+export function webpDimensions(bytes: ArrayBuffer) {
   const data = new DataView(bytes);
   const text = (at: number) => String.fromCharCode(...new Uint8Array(bytes, at, 4));
   if (
@@ -267,6 +267,11 @@ export async function upload(db: D1Database, bucket: R2Bucket, bytes: ArrayBuffe
   }
   if (!width || !height || Math.max(width, height) > 1600)
     throw new ShopError('Use a still photograph up to 1600 pixels.');
+  return { width, height };
+}
+
+export async function upload(db: D1Database, bucket: R2Bucket, bytes: ArrayBuffer) {
+  const { width, height } = webpDimensions(bytes);
   const id = crypto.randomUUID();
   const key = 'uploads/' + id + '.webp';
   await bucket.put(key, bytes, {

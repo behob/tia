@@ -49,6 +49,7 @@ Token sources: [colors](../src/assets/scss/utilities/_colors.scss), [typography]
 
 - `Layout`, `Header`, `Footer`, `PageHeader` and `SectionHeading` provide shared framing. `SectorLayout` preserves each sector's ordered sections rather than flattening all sectors into one design.
 - Grid uses three columns on large screens, two on medium, one on small. List and Standard use an eight-column content area with a four-column sidebar on large screens; the sidebar stacks below on smaller screens. List cards share one structure, including the first card; their image/text columns collapse at 1199px.
+- The Blog dashboard pairs a searchable list with a labelled editor. On narrow screens the form follows the list. The save bar keeps draft and publication controls together.
 - `BlogViewToggle` is a labeled navigation group with text/icons and `aria-current`. `BlogPagination` shows existing pages and only valid previous/next links; changing views preserves the page. These are links, not client-only filtering buttons.
 - `BlogPostCard`, `BlogArchiveCard`, `ProjectCard`, `ServiceCard`, `TeamMemberCard` and `OptimizedImage` preserve established imagery and metadata treatment. Do not feature/enlarge the first List article again.
 - `SiteControls` coordinates menu/search/sidebar focus, Escape, scroll locking and focus return. Mobile navigation is rendered in HTML with native disclosure groups. Footer social links use icons with accessible labels; Behance is absent.
