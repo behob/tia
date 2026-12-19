@@ -6,7 +6,7 @@ The December modernization and breadcrumb releases passed public checks. See [lo
 
 ## Shop administration
 
-- SHOP-001 · in_progress · [Hosted shop administration](shop-admin.md). Verify the Access policy, migration, production sign-in and an approved publication before marking live activation complete.
+- SHOP-001 · in_progress · [Hosted shop administration](shop-admin.md). Remote D1 schema, migration ledger, deployed binding and public catalogue verified. Verify the Access policy, production sign-in and an approved publication before marking live activation complete.
 
 ## Secure DNS paint measurements
 

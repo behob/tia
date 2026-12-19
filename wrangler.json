@@ -8,7 +8,7 @@
 		"binding": "ASSETS"
 	},
 	"d1_databases": [
-		{ "binding": "SHOP_DB", "database_name": "tia-shop" }
+		{ "binding": "SHOP_DB", "database_name": "tia-shop", "database_id": "028cd00c-b962-469c-84d7-f9e6c1d1b9c4" }
 	],
 	"kv_namespaces": [
 		{
