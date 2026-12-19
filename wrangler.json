@@ -2,6 +2,7 @@
   "name": "tia",
   "compatibility_date": "2026-07-28",
   "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
   "main": "./src/worker.ts",
   "assets": {
     "directory": "./dist",

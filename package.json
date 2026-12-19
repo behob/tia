@@ -57,6 +57,7 @@
     "cf-typegen": "wrangler types",
     "check": "astro check && tsc && wrangler deploy --dry-run",
     "deploy": "npm run build:release && wrangler deploy",
+    "deploy:staging": "astro build && wrangler deploy -c wrangler.staging.json",
     "dev": "astro dev",
     "lint": "eslint src/",
     "format": "prettier --write src/",

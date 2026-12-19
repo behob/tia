@@ -1,0 +1,35 @@
+{
+  "name": "tia-staging",
+  "compatibility_date": "2026-07-28",
+  "compatibility_flags": ["nodejs_compat"],
+  "main": "./dist/server/entry.mjs",
+  "workers_dev": true,
+  "assets": {
+    "directory": "./dist/client",
+    "binding": "ASSETS",
+    "run_worker_first": ["/designs/*", "/", "/spaces/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "SHOP_DB",
+      "database_name": "tia-shop-staging",
+      "database_id": "c2741dd4-ff7f-4bd9-945e-8a462d277bad"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "SESSION",
+      "id": "cfeb7b9fda7a44e0bb28b576a404b8e0"
+    }
+  ],
+  "observability": {
+    "enabled": true
+  },
+  "upload_source_maps": true,
+  "r2_buckets": [
+    {
+      "binding": "SHOP_MEDIA",
+      "bucket_name": "tia-shop-media-staging"
+    }
+  ]
+}
