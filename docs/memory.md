@@ -2,6 +2,8 @@
 
 Last updated: 19 December 2026. Read [rules](rules.md), [PRD](prd.md) and relevant source before changes. This is a handoff, not a substitute for inspection.
 
+The [operations audit](operations-audit-2026-12-19.md) records live GitHub, Cloudflare, D1, R2 and Resend checks, deployment risks and outstanding owner decisions. The local form handler now verifies the Turnstile hostname.
+
 The [shop dashboard](shop-admin.md) uses per-product D1 records and a private R2 binding. Keep public/designs out of the build. Original WebPs use the same URLs through the Worker. Read the shop guide before local setup or rollback. Preserve Access, Turnstile and the enquiry flow.
 
 Blog taxonomy archives share the compact Home Bootstrap subset. About and Spaces use a second generated subset. See [sector delivery](architecture.md#about-and-sector-delivery) for bundle selection and deferred animations.

@@ -70,7 +70,8 @@ export async function handleForm(
         ...(request.headers.get('cf-connecting-ip') ? { remoteip: request.headers.get('cf-connecting-ip')! } : {}),
       }),
     });
-    if (!validation.ok || !((await validation.json()) as { success?: boolean }).success)
+    const result = validation.ok ? ((await validation.json()) as { success?: boolean; hostname?: string }) : null;
+    if (!result?.success || result.hostname?.toLowerCase() !== new URL(request.url).hostname.toLowerCase())
       return reply('The security check expired or failed. Please try again.', 400);
     const response = await send(`https://api.resend.com/${kind === 'contact' ? 'emails' : 'contacts'}`, {
       method: 'POST',

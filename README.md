@@ -19,6 +19,19 @@ npm ci
 npm run dev
 ```
 
+### Local agent toolchain
+
+This checkout has an ignored project-local Node 24/npm 11 toolchain and Playwright Chromium in `.cache/`. To use them in a shell from the project root:
+
+```bash
+export PATH="$PWD/.cache/toolchain/node_modules/.bin:$PATH"
+export PLAYWRIGHT_BROWSERS_PATH="$PWD/.cache/ms-playwright"
+```
+
+If the cache is absent, install Node 24 and npm using your preferred version manager, then run `npm ci` and `npx playwright install chromium`. For the project-local setup, run `npm install --prefix .cache/toolchain --no-save --no-package-lock node@24 npm@11`, set the variables above, then run `npm ci` and `npx playwright install chromium`.
+
+The official Astro Docs MCP server is registered in the local Codex configuration as `astro-docs`. New Codex sessions can load it. Cloudflare integration and Wrangler are available for Worker development; production changes still require authorization.
+
 ## Environment Variables
 
 | Variable | Description |

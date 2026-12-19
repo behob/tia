@@ -24,7 +24,9 @@ const request = (body = valid, options = {}) =>
 let calls = [];
 const mock = async (url, options) => {
   calls.push([url, options]);
-  return new Response(JSON.stringify(url.includes('siteverify') ? { success: true } : { id: 'mock-id' }));
+  return new Response(
+    JSON.stringify(url.includes('siteverify') ? { success: true, hostname: 'example.test' } : { id: 'mock-id' }),
+  );
 };
 const reset = () => {
   calls = [];
@@ -63,11 +65,20 @@ assert.equal(
 );
 assert.equal(calls.length, 0);
 assert.equal((await handleForm(request(), env, 'contact', async () => new Response('{"success":false}'))).status, 400);
+for (const hostname of [undefined, 'elsewhere.test']) {
+  let calls = 0;
+  const response = await handleForm(request(), env, 'contact', async () => {
+    calls++;
+    return new Response(JSON.stringify({ success: true, hostname }));
+  });
+  assert.equal(response.status, 400);
+  assert.equal(calls, 1);
+}
 let attempt = 0;
 assert.equal(
   (
     await handleForm(request(), env, 'contact', async () =>
-      ++attempt === 1 ? new Response('{"success":true}') : new Response('error', { status: 500 }),
+      ++attempt === 1 ? new Response('{"success":true,"hostname":"example.test"}') : new Response('error', { status: 500 }),
     )
   ).status,
   502,
