@@ -105,6 +105,27 @@ export async function checkStudio(page, base, headers) {
   await form.locator('[name=seoTitle]').fill('Service SEO check');
   await form.locator('[name=answer0]').fill('A safe </script> test.');
   await form.locator('[name=heroImage]').setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: png });
+  const checkPreview = async (selector, count) => {
+    await page.waitForFunction(
+      ({ selector, count }) => {
+        const images = [...document.querySelectorAll(selector)];
+        return (
+          images.length === count &&
+          images.every((img) => img.src.startsWith('blob:') && img.complete && img.naturalWidth > 0)
+        );
+      },
+      { selector, count },
+    );
+    assert.deepEqual(
+      await page
+        .locator(selector)
+        .evaluateAll(async (images) =>
+          Promise.all(images.map(async (img) => (await (await fetch(img.src)).blob()).type)),
+        ),
+      Array(count).fill('image/webp'),
+    );
+  };
+  await checkPreview('.image:has([name=heroImage]) img', 1);
   await form.locator('[name=process]').fill('First consultation\nReview drawings');
   await form.locator('[name=included]').fill('Example scope');
   await form.locator('[name=chatIntro]').fill('Example service question');
@@ -115,6 +136,7 @@ export async function checkStudio(page, base, headers) {
   await form.locator('#files').setInputFiles(Array(7).fill(file));
   assert.equal(await photos.count(), 0);
   await form.locator('#files').setInputFiles([file, file]);
+  await checkPreview('.photo img', 2);
   await photos.nth(0).locator('.alt').fill('First design');
   await photos.nth(1).locator('.alt').fill('Second design');
   await photos.nth(1).locator('.caption').fill('Caption & details');
