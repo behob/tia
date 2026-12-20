@@ -104,6 +104,15 @@ export async function checkStudio(page, base, headers) {
   await form.getByText('Advanced settings', { exact: true }).first().click();
   await form.locator('[name=seoTitle]').fill('Service SEO check');
   await form.locator('[name=answer0]').fill('A safe </script> test.');
+  await page.evaluate(() => {
+    const create = URL.createObjectURL;
+    window.__previewTypes = new Map();
+    URL.createObjectURL = (blob) => {
+      const url = create.call(URL, blob);
+      window.__previewTypes.set(url, blob.type);
+      return url;
+    };
+  });
   await form.locator('[name=heroImage]').setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: png });
   const checkPreview = async (selector, count) => {
     await page.waitForFunction(
@@ -119,9 +128,7 @@ export async function checkStudio(page, base, headers) {
     assert.deepEqual(
       await page
         .locator(selector)
-        .evaluateAll(async (images) =>
-          Promise.all(images.map(async (img) => (await (await fetch(img.src)).blob()).type)),
-        ),
+        .evaluateAll(async (images) => images.map((img) => window.__previewTypes.get(img.src))),
       Array(count).fill('image/webp'),
     );
   };
