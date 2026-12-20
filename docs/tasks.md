@@ -2,7 +2,7 @@
 
 ## Services and portfolio
 
-- STUDIO-001 · done locally · Added [editing for 34 URLs](shop-admin.md#services-and-portfolio-editor), per-page metadata, service and project schema, updated search and a dedicated sitemap. Migration 0012 and release are pending.
+- STUDIO-001 · done · Added [editing for 34 URLs](shop-admin.md#services-and-portfolio-editor), per-page metadata, service and project schema, updated search and a dedicated sitemap. Migration 0012 and release 607fe21 are live. All 34 public pages and authenticated editor forms passed production checks.
 - STUDIO-002 · todo · Review repeated Coastal Harmony Home records with the owner for project-specific details and image permissions. Keep pending content visible until reviewed.
 
 Updated 20 December 2026. Status vocabulary: `todo`, `in_progress`, `blocked`, `done`. IDs remain stable; mark work done only after its acceptance criteria are checked.

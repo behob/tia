@@ -109,3 +109,7 @@ Worker d1052105-43f5-4d67-a534-51a86494df40 replaced 51655dec-b5bb-4b90-b2ca-8bd
 ## Studio pages release
 
 Back up D1 and apply 0012_studio_pages.sql before deploying the editor. No content import is required. Test /admin/studio/ under Access, a service and portfolio item, their listings, search and /studio-sitemap.xml. Use isolated storage for publishing tests. A Worker rollback leaves overrides and images in D1, but older Workers will show the bundled pages. Retain the tables and restore the new Worker to resume editing.
+
+On 20 December 2026, [workflow 81](https://github.com/behob/tia/actions/runs/50619298133) passed for 607fe21. Production D1 was backed up and migration 0012 rehearsed before application. The foreign-key check passed, with 1,404 products, 15 blog posts and zero enquiries preserved. Worker 0f78dd32-4b13-477c-9e3a-54ffd570a5cf replaced 3b2c8d32-eb08-4ab8-b469-e66cec3fc78d at 100% traffic. Staging was unchanged.
+
+All 34 public pages, 47 image URLs, the studio sitemap, robots reference, canonical links, structured data and signed-out protection passed. The signed-in dashboard listed all 34 pages. Every editor form loaded with valid fields, the matching metadata preview and live link. Page filtering and unsaved preview updates worked. All 34 publish and reload checks used isolated local storage. No test content was published in production.
