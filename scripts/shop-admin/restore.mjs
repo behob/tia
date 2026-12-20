@@ -7,11 +7,11 @@ export function restoreDatabase(sql) {
     db.exec(sql);
     assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check, 'ok');
     assert.equal(db.prepare('PRAGMA foreign_key_check').all().length, 0, 'Foreign key check failed');
-    const objects = new Set(
+    const objects = new Map(
       db
-        .prepare('SELECT name FROM sqlite_schema')
+        .prepare('SELECT name,type FROM sqlite_schema')
         .all()
-        .map((row) => row.name),
+        .map((row) => [row.name, row.type]),
     );
     const version = objects.has('d1_migrations')
       ? db
@@ -21,8 +21,20 @@ export function restoreDatabase(sql) {
           .get().version
       : null;
     assert(version >= '0017', 'Expected studio schema 0017 or later. Snapshot version ' + (version || 'unknown'));
-    for (const name of ['studio_quote_saved', 'enquiry_demand', 'studio_files', 'studio_usage'])
-      assert(objects.has(name), 'Incomplete studio schema, missing ' + name);
+    const applied = new Set(
+      db
+        .prepare('SELECT substr(name,1,4) AS id FROM d1_migrations')
+        .all()
+        .map((row) => row.id),
+    );
+    for (let n = 1; n <= 17; n++) {
+      const id = String(n).padStart(4, '0');
+      assert(applied.has(id), 'Incomplete migration ledger, missing ' + id);
+    }
+    for (const name of ['studio_quote_saved', 'enquiry_demand'])
+      assert.equal(objects.get(name), 'trigger', 'Missing trigger ' + name);
+    for (const name of ['studio_files', 'studio_usage'])
+      assert.equal(objects.get(name), 'view', 'Missing view ' + name);
     // Compile against empty tables too. Fresh installations need no customer records.
     for (const query of [
       'SELECT reference,received FROM accepted_forms',
@@ -35,6 +47,30 @@ export function restoreDatabase(sql) {
       'SELECT path,state FROM studio_usage',
     ])
       db.prepare(query + ' LIMIT 0').all();
+    // A later revision cannot exist without every earlier version for the same enquiry.
+    assert(
+      !db
+        .prepare(
+          'SELECT 1 FROM studio_quotes GROUP BY reference HAVING min(version) <> 1 OR max(version) <> count(*) LIMIT 1',
+        )
+        .get(),
+      'Quotation revisions are incomplete',
+    );
+    const quotes = db.prepare('SELECT items,discount,total FROM studio_quotes');
+    for (const row of quotes.iterate()) {
+      const items = JSON.parse(row.items);
+      assert(Array.isArray(items) && items.length > 0 && items.length <= 30, 'Invalid quotation lines');
+      let subtotal = 0;
+      for (const item of items) {
+        assert(
+          Number.isInteger(item?.quantity) && item.quantity >= 1 && item.quantity <= 9999,
+          'Invalid quotation quantity',
+        );
+        assert(Number.isSafeInteger(item.unit) && item.unit >= 0, 'Invalid quotation price');
+        subtotal += item.quantity * item.unit;
+      }
+      assert(subtotal <= 99999999999 && subtotal - row.discount === row.total, 'Quotation total mismatch');
+    }
     return db;
   } catch (error) {
     db.close();

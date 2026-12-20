@@ -92,6 +92,13 @@ try {
     }
   };
   verify();
+  assert.throws(() => verify("DELETE FROM d1_migrations WHERE name LIKE '0012%';"), /missing 0012/);
+  assert.throws(
+    () => verify('DROP VIEW studio_usage; CREATE TABLE studio_usage(path,state);'),
+    /Missing view studio_usage/,
+  );
+  assert.throws(() => verify('UPDATE studio_quotes SET total=1;'), /Quotation total mismatch/);
+  assert.throws(() => verify("UPDATE studio_quotes SET items='[]';"), /Invalid quotation lines/);
   assert.throws(() => verify('DROP TRIGGER studio_quote_saved;'), /studio_quote_saved/);
   assert.throws(() => verify('DELETE FROM accepted_forms;'), /Accepted receipt/);
   assert.throws(() => verify("DELETE FROM d1_migrations WHERE name LIKE '0017%'; DROP TABLE studio_quotes;"), /0016/);

@@ -218,6 +218,8 @@ const meta = routeMeta['/admin/quote'];
           const button = form.querySelector<HTMLButtonElement>('[type=submit]')!;
           const status = form.querySelector<HTMLElement>('[role=status]')!;
           if (button.disabled) return;
+          const latest = form.querySelector<HTMLAnchorElement>('#latest')!;
+          status.textContent = 'Saving revision…';
           button.disabled = true;
           form.inert = true;
           try {
@@ -226,6 +228,7 @@ const meta = routeMeta['/admin/quote'];
               headers: { 'x-shop-admin': '1' },
               body: new FormData(form),
               redirect: 'error',
+              signal: AbortSignal.timeout(30000),
             });
             if (res.ok) {
               window.removeEventListener('beforeunload', warn);
@@ -234,10 +237,16 @@ const meta = routeMeta['/admin/quote'];
             }
             if (res.status === 409) {
               status.textContent = 'Enquiry changed. Keep this tab open and copy your edits into the latest revision.';
-              form.querySelector<HTMLAnchorElement>('#latest')!.hidden = false;
-            } else status.textContent = 'Unable to save. Check values and dates.';
+              latest.hidden = false;
+            } else if (res.status === 400) {
+              status.textContent = 'Check line items, the discount and dates. Expiry must be today or later in Dubai.';
+            } else {
+              latest.hidden = false;
+              status.textContent = 'Save not confirmed. Check your sign-in and the latest revision before retrying.';
+            }
           } catch {
-            status.textContent = 'Check the latest revision before retrying.';
+            latest.hidden = false;
+            status.textContent = 'Save not confirmed. Check the latest revision before retrying.';
           }
           form.inert = false;
           button.disabled = false;

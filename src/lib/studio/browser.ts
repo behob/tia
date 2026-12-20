@@ -1,3 +1,4 @@
+import { compressImage } from '../admin-image';
 import { galleryItems, galleryUrl, type Photo } from './details';
 const search = document.querySelector<HTMLInputElement>('#find');
 if (search) {
@@ -18,31 +19,15 @@ if (search) {
   search.oninput = filter.onchange = apply;
   apply();
 }
-async function compress(file: File, small = false) {
-  if (file.size > 12000000 || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type))
-    throw Error('Choose a JPEG, PNG or WebP up to 12 MB.');
-  const bitmap = await createImageBitmap(file);
-  try {
-    const canvas = document.createElement('canvas');
-    for (const size of small ? [640, 480, 320] : [1600, 1200, 900]) {
-      const scale = Math.min(1, size / Math.max(bitmap.width, bitmap.height));
-      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-      canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/webp', 0.86));
-      if (blob?.type === 'image/webp' && blob.size <= (small ? 160000 : 800000)) return blob;
-    }
-    throw Error('Try a smaller image.');
-  } finally {
-    bitmap.close();
-  }
-}
 async function post(data: FormData) {
   const response = await fetch('/admin/studio-api', {
     method: 'POST',
     headers: { 'x-studio-admin': '1' },
     body: data,
     redirect: 'error',
+    signal: AbortSignal.timeout(60000),
+  }).catch(() => {
+    throw Error('Save not confirmed. Keep this tab open and check the latest entry in another tab before retrying.');
   });
   const body = (await response.json()) as { error?: string; path?: string; id?: string };
   if (!response.ok) throw Error(body.error || 'Could not publish. Check your connection and try again.');
@@ -95,7 +80,7 @@ function edit(form: HTMLFormElement) {
       find<HTMLDetailsElement>(a.hash).open = true;
     };
   function showFile(img: HTMLImageElement, file: File, isCurrent: () => boolean) {
-    void compress(file)
+    void compressImage(file, 'studio')
       .then((blob) => {
         if (!isCurrent()) return;
         if (img.src.startsWith('blob:')) URL.revokeObjectURL(img.src);
@@ -314,7 +299,7 @@ function edit(form: HTMLFormElement) {
     try {
       for (const [key, value] of [...data.entries()]) {
         if (value instanceof File) {
-          if (value.size) data.set(key, await compress(value), value.name);
+          if (value.size) data.set(key, await compressImage(value, 'studio'), value.name);
           else data.delete(key);
         }
       }
@@ -327,8 +312,8 @@ function edit(form: HTMLFormElement) {
           const payload = new FormData();
           payload.set('action', 'upload');
           for (const key of ['path', 'revision']) payload.set(key, String(data.get(key)));
-          payload.set('photo', await compress(file), file.name);
-          payload.set('thumbnail', await compress(file, true), 'thumbnail.webp');
+          payload.set('photo', await compressImage(file, 'studio'), file.name);
+          payload.set('thumbnail', await compressImage(file, 'thumbnail'), 'thumbnail.webp');
           const { id } = await post(payload);
           if (!id) throw Error('Photo upload failed. Please retry.');
           photos[i].id = row.dataset.id = id;

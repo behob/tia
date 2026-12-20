@@ -131,6 +131,7 @@ const photo = (id: string) => '/admin/crm-api?photo=' + id;
         <div id="existing"></div>
         <label>Enquiry status<select name="status">{statuses.map((s) => <option>{s}</option>)}</select></label>
         <p role="alert"></p>
+        <a id="latest" href="/admin/crm/" target="_blank" rel="noopener" hidden>Open latest in new tab</a>
         <footer>
           <button type="button" id="clear">Erase details</button><button type="button" id="cancel">Cancel</button
           ><button type="submit">Save enquiry</button>
@@ -138,12 +139,31 @@ const photo = (id: string) => '/admin/crm-api?photo=' + id;
       </form>
     </dialog>
     <script>
+      import { compressImage } from '../../lib/admin-image';
       import type { Card } from '../../lib/shop/crm';
       const dialog = document.querySelector('dialog')!;
       const form = document.querySelector('form')!;
       const notice = document.querySelector<HTMLElement>('[role=status]')!;
       const alertBox = form.querySelector('p')!;
       const clear = document.querySelector<HTMLButtonElement>('#clear')!;
+      const latest = form.querySelector<HTMLAnchorElement>('#latest')!;
+      const files = form.querySelector<HTMLInputElement>('[type=file]')!;
+      const snapshot = () => JSON.stringify(Array.from(new FormData(form)));
+      let original = '';
+      const dirty = () => dialog.open && (!!files.files?.length || snapshot() !== original);
+      const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+      function trackChanges() {
+        if (dirty()) window.addEventListener('beforeunload', warn);
+        else window.removeEventListener('beforeunload', warn);
+      }
+      form.addEventListener('input', trackChanges);
+      form.addEventListener('change', trackChanges);
+      dialog.onclose = () => {
+        if (dialog.open) return;
+        window.removeEventListener('beforeunload', warn);
+        form.reset();
+        original = '';
+      };
       const search = document.querySelector<HTMLInputElement>('[type=search]')!;
       const stages = document.querySelectorAll<HTMLElement>('[data-stage]');
       const card = (el: HTMLElement): Card => JSON.parse(el.dataset.card!);
@@ -172,6 +192,8 @@ const photo = (id: string) => '/admin/crm-api?photo=' + id;
         current = row;
         reference = row?.reference ?? crypto.randomUUID();
         form.reset();
+        latest.hidden = true;
+        latest.href = '/admin/crm/#' + encodeURIComponent(reference);
         alertBox.textContent = '';
         form.querySelector('h2')!.textContent = row ? 'Edit enquiry' : 'Add enquiry';
         clear.hidden = !row?.name;
@@ -197,31 +219,17 @@ const photo = (id: string) => '/admin/crm-api?photo=' + id;
             existing.appendChild(label);
           }
         }
+        original = snapshot();
         dialog.showModal();
       }
       document.querySelector<HTMLButtonElement>('#add')!.onclick = () => edit();
-      document.querySelector<HTMLButtonElement>('#cancel')!.onclick = () => dialog.close();
-      dialog.oncancel = (e) => {
-        if (busy) e.preventDefault();
+      const canClose = () => !busy && (!dirty() || confirm('Discard unsaved enquiry changes and selected images?'));
+      document.querySelector<HTMLButtonElement>('#cancel')!.onclick = () => {
+        if (canClose()) dialog.close();
       };
-      async function compress(file: File) {
-        const bitmap = await createImageBitmap(file).catch(() => null);
-        if (!bitmap) throw Error('Choose a readable JPEG, PNG or WebP image.');
-        try {
-          const canvas = document.createElement('canvas');
-          for (const size of [1400, 1000, 720]) {
-            const scale = Math.min(1, size / Math.max(bitmap.width, bitmap.height));
-            canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-            canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-            canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-            const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/webp', 0.8));
-            if (blob && blob.type === 'image/webp' && blob.size <= 300000) return blob;
-          }
-          throw Error('Use a smaller image or a browser with WebP support.');
-        } finally {
-          bitmap.close();
-        }
-      }
+      dialog.oncancel = (e) => {
+        if (!canClose()) e.preventDefault();
+      };
       async function save(action: string, row: Card | undefined, status: string) {
         if (busy) return false;
         busy = true;
@@ -232,20 +240,32 @@ const photo = (id: string) => '/admin/crm-api?photo=' + id;
         data.set('status', status);
         data.set('reference', row?.reference ?? reference);
         data.set('revision', String(row?.revision ?? 0));
-        const controls = document.querySelectorAll('button,input,select,textarea');
+        const controls = document.querySelectorAll('button:enabled,input:enabled,select:enabled,textarea:enabled');
         controls.forEach((el) => el.setAttribute('disabled', ''));
         try {
           if (action === 'edit' || action === 'create') {
-            const files = form.querySelector<HTMLInputElement>('[type=file]')!.files!;
-            if (data.getAll('keep').length + files.length > 4) throw Error('Keep or select up to four images.');
-            for (const file of files) data.append('photo', await compress(file), 'photo.webp');
+            const selected = files.files!;
+            if (data.getAll('keep').length + selected.length > 4) throw Error('Keep or select up to four images.');
+            for (const file of selected) data.append('photo', await compressImage(file, 'crm'), 'photo.webp');
           }
           const response = await fetch('/admin/crm-api', {
             method: 'POST',
             headers: { 'x-shop-admin': '1' },
             body: data,
             redirect: 'error',
+            signal: AbortSignal.timeout(30000),
           });
+          if (response.status === 409 && dialog.open) {
+            latest.hidden = false;
+            message.textContent =
+              'This enquiry changed. Keep this tab open and compare your edits with the latest record.';
+            return false;
+          }
+          if (response.status >= 500 && dialog.open) {
+            latest.hidden = false;
+            message.textContent = 'Save not confirmed. Check the latest record in a new tab before retrying.';
+            return false;
+          }
           if (!response.ok)
             throw Error(
               response.status === 409
@@ -257,9 +277,15 @@ const photo = (id: string) => '/admin/crm-api?photo=' + id;
                     : 'Could not save. Check your sign-in and try again.',
             );
           message.textContent = 'Enquiry saved.';
+          window.removeEventListener('beforeunload', warn);
           return true;
         } catch (error) {
-          message.textContent = error instanceof Error ? error.message : 'Could not save. Please retry.';
+          if (error instanceof TypeError || error instanceof DOMException) {
+            latest.hidden = false;
+            message.textContent = dialog.open
+              ? 'Save not confirmed. Check the latest record in a new tab before retrying.'
+              : 'Status change not confirmed. Reload the board before retrying.';
+          } else message.textContent = error instanceof Error ? error.message : 'Could not save. Please retry.';
           return false;
         } finally {
           busy = false;
@@ -296,6 +322,10 @@ const photo = (id: string) => '/admin/crm-api?photo=' + id;
         select.focus();
       }
       for (const el of document.querySelectorAll('article')) {
+        if (location.hash === '#' + encodeURIComponent(card(el).reference)) {
+          edit(card(el));
+          history.replaceState(null, '', location.pathname);
+        }
         el.querySelector('button')!.onclick = () => edit(card(el));
         const select = el.querySelector('select')!;
         select.onchange = () => move(el, select.value);
