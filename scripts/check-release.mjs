@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { checkStudioRelease } from './studio-release.mjs';
 const [prod, stage] = ['wrangler.json', 'wrangler.staging.json'].map((file) => JSON.parse(readFileSync(file)));
 assert.equal(stage.name, 'tia-staging');
+assert(!stage.send_email?.length, 'Staging must have no email sending bindings');
 assert.equal(prod.workers_dev, false);
 for (const [group, field] of [
   ['d1_databases', 'database_id'],
