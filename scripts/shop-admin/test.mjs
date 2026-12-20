@@ -540,7 +540,7 @@ try {
   await quote.locator('[name=fullname]').fill('Example visitor');
   await quote.locator('[name=phone]').fill('0000000000');
   await quote.locator('[name=email]').fill('visitor@example.test');
-  await quote.getByText('Project details (optional)').click();
+  assert(await quote.locator('[name=area]').isVisible());
   await quote.locator('[name=area]').fill('Sample area');
   const request = visitor.waitForRequest('**/api/mail');
   await quote.locator('[type=submit]').click();
