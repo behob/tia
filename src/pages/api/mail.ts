@@ -1,3 +1,4 @@
+import { markUncertain, reserveForm } from '../../lib/formReservations';
 import { readPages } from '../../lib/studio/pages';
 import { dubaiDay } from '../../lib/conversions';
 import { captureEnquiry } from '../../lib/shop/demand';
@@ -19,12 +20,6 @@ export const POST: APIRoute = ({ request }) =>
       const path = studio && (await readPages(false, [studio])).has(studio) ? studio : null;
       await captureEnquiry(env.SHOP_DB, ref, ids, date, path);
     },
-    async (ref) => {
-      const receipt = await env.SHOP_DB.prepare(
-        "SELECT 1 FROM accepted_forms WHERE reference = ?1 UNION ALL SELECT 1 FROM enquiries WHERE reference = ?1 AND source = 'form' LIMIT 1",
-      )
-        .bind(ref)
-        .first();
-      return receipt !== null;
-    },
+    (ref) => reserveForm(env.SHOP_DB, ref),
+    (ref) => markUncertain(env.SHOP_DB, ref),
   );

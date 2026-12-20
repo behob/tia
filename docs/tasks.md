@@ -1,5 +1,11 @@
 # Tasks and progress
 
+See the [audit and proposed Phases 5–9](next-five-phases.md) for the next implementation sequence after Phase 4. Phase 5 is in progress. The [candidate checks and open release gates](phase-5-verification.md) include the Phase 6 regression that reproduced two mocked sends.
+
+## Phase 6 enquiry reservations
+
+Implemented locally. [Migration 0018 and the rollout procedure](runbook.md#retry-reconciliation) protect same-reference retries while D1 is available. The regression moved from two mocked sends to one, with a single receipt, lead and demand increment in ephemeral D1. CI runs it through `npm run verify` → `npm run test:forms`. Local verification, restore and shop integration passed on Node 24. The focused form suite also passed lost acknowledgement and failed status read cases. Staging and production migration and rollout remain pending.
+
 ## Conversion and content review
 
 Phase 2 adds a mobile quote shortcut, separate homepage paths for quotes and designs, a quote action after comparison, and quantity-aware WhatsApp links. Service enquiries keep their source across all detail-page actions.

@@ -53,7 +53,7 @@ These commands are verified against [package.json](../package.json) and [CI](../
 | `npm run build:timings`                             | Run the Astro production build with phase timings. |
 | `npm run preview`                                   | Rebuild, then start local Wrangler preview; not production. Stop an old preview before rebuilding if Windows locks `dist`.         |
 | `npm run lint` / `npm run check`                    | ESLint `src/`; Astro diagnostics, TypeScript and Wrangler dry-run. Build before `check` to avoid stale output.                     |
-| `npm run test:forms` / `npm run test:release`       | Mocked form behavior and release-check fixtures.                                                                                   |
+| `npm run test:forms` / `npm run test:release`       | Mocked forms, local D1 concurrency and release-check fixtures.                                                                                   |
 | `npm run audit:blog` / `npm run audit:interactions` | Built-output browser checks; need a build and Chromium.                                                                            |
 | `npm run audit:images`                              | Check actual responsive image dimensions after building.                                                                           |
 | `npm run verify`                                    | Full build, diagnostics, lint, mock tests and content/SEO/assets/link/accessibility/browser suite. No deployment.                  |

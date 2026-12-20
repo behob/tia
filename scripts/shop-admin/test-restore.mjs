@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import sharp from 'sharp';
+import { getPlatformProxy } from 'wrangler';
 import { restoreDatabase } from './restore.mjs';
 
 const parent = resolve('.astro');
@@ -23,6 +24,41 @@ const image = (background) =>
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const customer = await image('#114466');
 const studio = await image('#882244');
+
+async function rehearseMediaRestore() {
+  const proxy = await getPlatformProxy({
+    configPath: join(root, 'wrangler.json'),
+    persist: { path: join(root, 'media') },
+  });
+  try {
+    const bucket = proxy.env.SHOP_MEDIA;
+    const files = new Map([
+      ['designs/sample.webp', await image('#cccccc')],
+      ['uploads/sample.webp', await image('#dddddd')],
+      ['uploads/sample-sm.webp', await image('#eeeeee')],
+    ]);
+    const verify = async () => {
+      for (const [key, bytes] of files) {
+        const object = await bucket.get(key);
+        assert(object, 'Missing media ' + key);
+        assert.equal(object.httpMetadata.contentType, 'image/webp');
+        assert.equal(digest(Buffer.from(await object.arrayBuffer())), digest(bytes), 'Damaged media ' + key);
+      }
+    };
+    const options = { httpMetadata: { contentType: 'image/webp' } };
+    for (const [key, bytes] of files) await bucket.put(key, bytes, options);
+    await verify();
+    await bucket.delete('uploads/sample-sm.webp');
+    await assert.rejects(verify, /Missing media uploads\/sample-sm/);
+    await bucket.put('uploads/sample-sm.webp', files.get('uploads/sample.webp'), options);
+    await assert.rejects(verify, /Damaged media uploads\/sample-sm/);
+    await bucket.put('uploads/sample-sm.webp', files.get('uploads/sample-sm.webp'), options);
+    await verify();
+  } finally {
+    await proxy.dispose();
+  }
+}
+
 try {
   // Local export uses the config's default state directory and has no --persist-to flag.
   cpSync('migrations', join(root, 'migrations'), { recursive: true });
@@ -30,6 +66,7 @@ try {
     join(root, 'wrangler.json'),
     JSON.stringify({
       name: 'restore-fixture',
+      r2_buckets: [{ binding: 'SHOP_MEDIA', bucket_name: 'restore-fixture' }],
       d1_databases: [{ binding: 'SHOP_DB', database_name: 'fixture', database_id: 'local-fixture' }],
     }),
   );
@@ -45,6 +82,7 @@ try {
     'execute',
     '--command',
     `
+    INSERT INTO form_reservations(reference,state) VALUES('pending-send','uncertain');
     INSERT INTO accepted_forms VALUES('sample','2026-12-01');
     INSERT INTO enquiries(reference,received,designs) VALUES('sample','2026-12-01','[]');
     INSERT INTO crm_details VALUES('sample','Fixture','','','','');
@@ -78,6 +116,11 @@ try {
         ],
         'Quotation revisions',
       );
+      assert.equal(
+        db.prepare("SELECT state FROM form_reservations WHERE reference='pending-send'").get()?.state,
+        'uncertain',
+        'Missing uncertain send',
+      );
       assert.equal(db.prepare('SELECT revision FROM enquiries').get().revision, 2);
       for (const [table, bytes] of [
         ['crm_photos', customer],
@@ -101,11 +144,21 @@ try {
   assert.throws(() => verify("UPDATE studio_quotes SET items='[]';"), /Invalid quotation lines/);
   assert.throws(() => verify('DROP TRIGGER studio_quote_saved;'), /studio_quote_saved/);
   assert.throws(() => verify('DELETE FROM accepted_forms;'), /Accepted receipt/);
-  assert.throws(() => verify("DELETE FROM d1_migrations WHERE name LIKE '0017%'; DROP TABLE studio_quotes;"), /0016/);
+  assert.throws(() => verify('DROP TRIGGER form_receipt_saved;'), /form_receipt_saved/);
+  assert.throws(() => verify('DELETE FROM form_reservations;'), /Missing uncertain send/);
+  const prior =
+    sql +
+    "\nDELETE FROM d1_migrations WHERE name LIKE '0018%'; DROP TRIGGER form_receipt_saved; DROP TABLE form_reservations;";
+  restoreDatabase(prior).close();
+  assert.throws(
+    () => restoreDatabase(prior + "DELETE FROM d1_migrations WHERE name LIKE '0017%'; DROP TABLE studio_quotes;"),
+    /0016/,
+  );
   assert.throws(() => verify('DELETE FROM studio_quotes WHERE version=1;'), /Quotation revisions/);
   assert.throws(() => verify("UPDATE crm_photos SET photo=X'00';"), /Photo mismatch in crm_photos/);
   assert.throws(() => verify("UPDATE studio_images SET photo=X'01';"), /Photo mismatch in studio_files/);
-  console.log('Restore passed for empty and populated local D1 exports, older schema and data loss checks.');
+  await rehearseMediaRestore();
+  console.log('Restore passed for local D1 exports, schema and data loss checks, and local R2 media repair.');
 } finally {
   assert.equal(dirname(root), parent);
   assert(root.startsWith(join(parent, 'tia-restore-')));

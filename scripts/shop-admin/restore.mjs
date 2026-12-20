@@ -27,9 +27,13 @@ export function restoreDatabase(sql) {
         .all()
         .map((row) => row.id),
     );
-    for (let n = 1; n <= 17; n++) {
+    for (let n = 1; n <= (version >= '0018' ? 18 : 17); n++) {
       const id = String(n).padStart(4, '0');
       assert(applied.has(id), 'Incomplete migration ledger, missing ' + id);
+    }
+    if (version >= '0018') {
+      assert.equal(objects.get('form_receipt_saved'), 'trigger', 'Missing trigger form_receipt_saved');
+      db.prepare('SELECT reference,started,state FROM form_reservations LIMIT 0').all();
     }
     for (const name of ['studio_quote_saved', 'enquiry_demand'])
       assert.equal(objects.get(name), 'trigger', 'Missing trigger ' + name);

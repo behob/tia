@@ -56,6 +56,8 @@ Related: [architecture](architecture.md), [design](design.md), [tasks](tasks.md)
 
 ## Studio enquiry workflow
 
+For unchanged retries with one reference and healthy D1, allow only one concurrent mail attempt. Retain the form input and distinguish accepted, pending and unconfirmed attempts. Never automatically replay a send after timeout. See [retry reconciliation](runbook.md#retry-reconciliation) for outage behavior.
+
 Visitors can keep up to twelve saved designs per browser, share a selection by link and request a joint quote. No user account or checkout. A future Dubai consultation preference is optional. Confirmation requires direct studio contact. For automatic form capture, keep names, phone numbers, email and free text in email only. D1 may retain a random reference, published design IDs, dates, status, source, quotation stage, estimated project value, a fixed closed reason and concurrency revision. Keep aggregate activity separate from customer records.
 
 ### Design discovery and studio reporting

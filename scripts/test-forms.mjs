@@ -139,7 +139,7 @@ const form = new Request('https://example.test/api/mail', { method: 'POST', body
 assert.equal((await handleForm(form, env, mock)).status, 200);
 const repeat = { ...valid, reference: crypto.randomUUID(), studio: '/portfolio/sample/' };
 reset();
-const seen = async (ref) => accepted.some(([id]) => id === ref);
+const seen = async (ref) => (accepted.some(([id]) => id === ref) ? 'accepted' : 'reserved');
 const before = accepted.length;
 assert.equal((await handleForm(request(repeat), env, mock, save, seen)).status, 200);
 const duplicate = await handleForm(request(repeat), env, mock, save, seen);
@@ -202,7 +202,12 @@ const delayed = {
   },
 };
 const count = accepted.length;
-const outcome = handleForm(request(repeat), delayed, mock, save);
+let state = 'reserved';
+const checkState = async () => state;
+const outcome = handleForm(request(repeat), delayed, mock, save, checkState, async (ref) => {
+  assert.equal(ref, repeat.reference);
+  state = 'uncertain';
+});
 await started.promise;
 assert.equal(accepted.length, count);
 const uncertain = await outcome;
@@ -210,6 +215,10 @@ assert.equal(uncertain.status, 502);
 assert((await uncertain.text()).includes(repeat.reference));
 pending.resolve({ messageId: 'late' });
 await pending.promise;
+assert.equal(state, 'uncertain');
+const lateRetry = await handleForm(request(repeat), delayed, mock, save, checkState);
+assert.equal(lateRetry.status, 409);
+assert.match(await lateRetry.text(), /couldn't confirm delivery/);
 assert.equal(sends, 1);
 assert.equal(accepted.length, count);
 assert.equal(

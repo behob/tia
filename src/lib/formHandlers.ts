@@ -1,3 +1,5 @@
+import type { Reservation } from './formReservations';
+
 export interface FormEnvironment {
   CONTACT_EMAIL?: string;
   CONTACT_SENDER_EMAIL?: string;
@@ -15,7 +17,8 @@ export async function handleForm(
   env: FormEnvironment,
   send: typeof fetch = fetch,
   accepted?: (reference: string, ids: string[], appointment: string | null, studio: string | null) => Promise<void>,
-  alreadyAccepted?: (reference: string) => Promise<boolean>,
+  reserve?: (reference: string) => Promise<Reservation>,
+  uncertain?: (reference: string) => Promise<void>,
 ) {
   const origin = request.headers.get('origin');
   if (origin && origin !== new URL(request.url).origin) return reply('Please submit the form from this website.', 403);
@@ -112,17 +115,27 @@ export async function handleForm(
       .split(',')
       .filter((v) => /^[a-z0-9-]{1,80}$/.test(v))
       .slice(0, 12);
-    // A receipt proves prior acceptance, but cannot prove the submitted details match.
-    if (alreadyAccepted && reference === field('reference')) {
+    let reserved = false;
+    if (reserve) {
       try {
-        if (await alreadyAccepted(reference))
+        const status = await reserve(reference);
+        if (status === 'accepted')
           return reply(
             `We already accepted enquiry ${reference}. We haven't sent another copy. For updates, email info@tiadecors.com with this reference.`,
             409,
           );
+        if (status !== 'reserved') {
+          const message =
+            status === 'pending' ? 'Your enquiry is still being processed.' : "We couldn't confirm delivery.";
+          return reply(
+            `${message} We haven't sent another copy. Contact info@tiadecors.com with reference ${reference}.`,
+            409,
+          );
+        }
+        reserved = true;
       } catch {
-        // Keep email available during a dashboard outage.
-        console.error('Enquiry receipt lookup unavailable', reference);
+        // Preserve the existing availability policy during a D1 outage.
+        console.error('Enquiry reservation unavailable', reference);
       }
     }
     // The deadline bounds our wait only. A late acceptance is possible, so never auto-retry.
@@ -143,6 +156,8 @@ export async function handleForm(
       if (typeof result?.messageId !== 'string' || !result.messageId.trim()) throw new Error('Missing acceptance');
     } catch {
       console.error('Form provider failure', { reference });
+      if (reserved && uncertain)
+        await uncertain(reference).catch(() => console.error('Enquiry status unavailable', reference));
       return reply(
         `We couldn't confirm delivery. Before resending, email info@tiadecors.com with reference ${reference}.`,
         502,
