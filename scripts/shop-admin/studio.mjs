@@ -125,7 +125,31 @@ export async function checkStudio(page, base, headers) {
   page.once('dialog', (dialog) => dialog.dismiss());
   await form.locator('[type=submit]').click();
   assert.equal(await form.locator('[name=revision]').inputValue(), '0');
+  // Stop the final publish once. An interrupted upload must stay private and be retryable.
+  const interrupt = (route) =>
+    route.request().postDataBuffer()?.includes(Buffer.from('name="action"'))
+      ? route.continue()
+      : route.fulfill({ status: 503, json: { error: 'Simulated publish failure' } });
+  await page.route(api, interrupt);
+  page.once('dialog', (dialog) => dialog.accept());
+  await form.locator('[type=submit]').click();
+  await form.getByText('Simulated publish failure').waitFor();
+  await page.unroute(api, interrupt);
+  const staged = await photos.first().getAttribute('data-id');
+  assert(staged);
+  const pending = base + '/api/studio-image?gallery=' + staged;
+  assert.equal((await fetch(pending)).status, 404);
+  assert.equal((await fetch(pending + '&thumb=1')).status, 404);
+  assert.equal(await form.locator('[name=title]').inputValue(), 'Studio check service');
   await publish();
+  const publishedPhoto = await fetch(pending);
+  assert.equal(publishedPhoto.status, 200);
+  assert.equal(
+    Buffer.from(await publishedPhoto.arrayBuffer())
+      .subarray(8, 12)
+      .toString(),
+    'WEBP',
+  );
   const galleryUrls = await photos.locator('img').evaluateAll((imgs) => imgs.map((img) => img.src));
   assert.equal(galleryUrls.length, 2);
   for (const url of galleryUrls) {
@@ -135,6 +159,14 @@ export async function checkStudio(page, base, headers) {
   }
   const photo = base + (await form.locator('.image img').first().getAttribute('src'));
   assert(photo.includes('/api/studio-image?'));
+  await form
+    .locator('.image img')
+    .first()
+    .evaluate((img) => img.decode());
+  await photos
+    .first()
+    .locator('img')
+    .evaluate((img) => img.decode());
   assert.equal((await fetch(photo)).headers.get('content-type'), 'image/webp');
   const publicHtml = await (await fetch(base + service)).text();
   assert(publicHtml.includes('Example scope'));
@@ -182,7 +214,16 @@ export async function checkStudio(page, base, headers) {
       return (await fetch('/admin/studio-api', { method: 'POST', headers: { 'x-studio-admin': '1' }, body })).status;
     }, gallery);
   assert.equal(await reject([{ id: servicePhoto, role: '', alt: 'Example', caption: '' }]), 400);
-  await form.locator('#files').setInputFiles([file, file, file]);
+  await form.locator('[name=client]').fill('New client');
+  assert(await form.locator('[name=clientPermission]').isVisible());
+  assert.equal(await reject([]), 400);
+  await form.locator('[name=client]').fill('');
+  assert(await form.locator('[name=clientPermission]').isHidden());
+  await form
+    .locator('#files')
+    .setInputFiles(
+      ['service-img-4', 'service-img-5', 'service-img-6'].map((f) => 'public/assets/img/service/' + f + '.webp'),
+    );
   for (const [i, alt] of ['Original layout', 'Finished layout', 'Dining room'].entries())
     await photos.nth(i).locator('.alt').fill(alt);
   await photos.nth(0).locator('select').selectOption('Before');
@@ -196,6 +237,13 @@ export async function checkStudio(page, base, headers) {
     assert((await (await fetch(base + path)).text()).includes('Studio check project'), path);
   await page.goto(base + project);
   await noOverflow();
+  assert.doesNotMatch(await page.locator('.project-details-meta').innerText(), /Client/i);
+  await page.locator('figure').first().scrollIntoViewIfNeeded();
+  await page
+    .locator('figure img')
+    .first()
+    .evaluate((img) => img.decode());
+  await snapshot('case-study');
   assert.match(await page.locator('.project-details-wrap').innerText(), /A flexible layout/);
   assert.equal(await page.locator('figure img').count(), 3);
   assert.match(await page.locator('figure').first().innerText(), /Before/);

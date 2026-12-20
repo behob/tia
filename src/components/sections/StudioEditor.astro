@@ -253,14 +253,14 @@ const edit = (p: StudioPage) => '?page=' + encodeURIComponent(p.path);
                         ) : (
                           <label>
                             {label(key)}
-                            {defaults[key] === '' && <small>Optional</small>}
+                            {(defaults[key] === '' || key === 'client') && <small>Optional</small>}
                             {limit(key) > 200 ? (
                               <textarea
                                 name={key}
                                 data-label={label(key)}
                                 rows="3"
                                 maxlength={limit(key)}
-                                required={defaults[key] !== ''}
+                                required={key !== 'client' && defaults[key] !== ''}
                                 set:text={fields[key]}
                               />
                             ) : (
@@ -269,12 +269,18 @@ const edit = (p: StudioPage) => '?page=' + encodeURIComponent(p.path);
                                 data-label={label(key)}
                                 value={fields[key]}
                                 maxlength={limit(key)}
-                                required={defaults[key] !== ''}
+                                required={key !== 'client' && defaults[key] !== ''}
                               />
                             )}
                           </label>
                         ),
                       )}
+                    {name === 'Page content' && fields.client !== undefined && (
+                      <label id="permission" hidden>
+                        <input type="checkbox" name="clientPermission" value="confirmed" /> I have permission to publish
+                        this client name. Clear the name to omit it.
+                      </label>
+                    )}
                     {name === 'Page images' && (
                       <section id="gallery" data-photos={fields.gallery} data-max={maxGallery(project)}>
                         <h2>Photo gallery</h2>
@@ -372,6 +378,9 @@ const edit = (p: StudioPage) => '?page=' + encodeURIComponent(p.path);
 </html>
 
 <style>
+  [hidden] {
+    display: none !important;
+  }
   * {
     box-sizing: border-box;
   }

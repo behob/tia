@@ -66,6 +66,18 @@ function edit(form: HTMLFormElement) {
     if (dirty) event.preventDefault();
   });
   form.oninput = changed;
+  const client = find<HTMLInputElement>('[name=client]', form);
+  if (client) {
+    const permission = find<HTMLInputElement>('[name=clientPermission]', form);
+    const updatePermission = () => {
+      const changedName = !!client.value.trim() && client.value.trim() !== client.defaultValue.trim();
+      find('#permission').hidden = !changedName;
+      permission.checked = false;
+      permission.required = changedName;
+    };
+    client.addEventListener('input', updatePermission);
+    updatePermission();
+  }
   form.addEventListener(
     'invalid',
     (e) => {

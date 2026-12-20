@@ -31,7 +31,17 @@ export async function checkCrm(page, base, headers) {
   const { reference, photos } = JSON.parse(await card.getAttribute('data-card'));
   const image = api + '?photo=' + JSON.parse(photos)[0];
   assert.equal((await fetch(image)).status, 403);
-  assert.equal((await fetch(image, { headers })).status, 200);
+  for (const param of ['id', 'gallery'])
+    assert.equal((await fetch(base + '/api/studio-image?' + param + '=' + JSON.parse(photos)[0])).status, 404);
+  const privatePhoto = await fetch(image, { headers });
+  assert.equal(privatePhoto.status, 200);
+  assert.match(privatePhoto.headers.get('cache-control'), /no-store/);
+  assert.equal(
+    Buffer.from(await privatePhoto.arrayBuffer())
+      .subarray(8, 12)
+      .toString(),
+    'WEBP',
+  );
   await card.locator('button').click();
   await form.locator('[name=location]').fill('Updated location');
   await submit(form.locator('[type=submit]'));

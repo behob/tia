@@ -113,3 +113,12 @@ Back up D1 and apply 0012_studio_pages.sql before deploying the editor. No conte
 On 20 December 2026, [workflow 81](https://github.com/behob/tia/actions/runs/50619298133) passed for 607fe21. Production D1 was backed up and migration 0012 rehearsed before application. The foreign-key check passed, with 1,404 products, 15 blog posts and zero enquiries preserved. Worker 0f78dd32-4b13-477c-9e3a-54ffd570a5cf replaced 3b2c8d32-eb08-4ab8-b469-e66cec3fc78d at 100% traffic. Staging was unchanged.
 
 All 34 public pages, 47 image URLs, the studio sitemap, robots reference, canonical links, structured data and signed-out protection passed. The signed-in dashboard listed all 34 pages. Every editor form loaded with valid fields, the matching metadata preview and live link. Page filtering and unsaved preview updates worked. All 34 publish and reload checks used isolated local storage. No test content was published in production.
+
+## Studio gallery rollout
+
+Migration [0013_studio_gallery.sql](../migrations/0013_studio_gallery.sql) is additive. It is required before the split editor release. No remote migration is included in branch verification. Existing overrides and fixed studio images need no import.
+
+1. Check both migration ledgers. The last recorded staging state was 0010 and production was 0012. Use the isolated staging config. Protect backups containing private CRM records and images. Follow the backup and restore checks above.
+2. Rehearse pending migrations on staging in order. Confirm gallery storage, preserved overrides and image counts, and a clean foreign-key check. Check signed-out protection. Staging has no dashboard credentials, so exercise publishing with isolated local Access keys.
+3. Apply 0013 on production before releasing the new Worker on main. Confirm its ledger entry, schema and preserved data. Verify the Worker version and GitHub checks, both dashboard routes, redirects from old editor links, all 34 URLs and the studio sitemap. Check that uploaded thumbnails and full images actually decode. Leave authenticated production content unchanged during smoke tests.
+4. For rollback, retain the new table and pause studio editing. The 0012 editor lacks gallery controls and could discard the new fields when publishing. Restore the updated Worker before resuming edits.

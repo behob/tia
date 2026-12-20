@@ -66,12 +66,16 @@ const schema = {
             <span>Project Type:</span>
             <h5>{fields.projectType}</h5>
           </div>
+          {
+            fields.client && (
+              <div class="details-meta">
+                <span>Client</span>
+                <h5>{fields.client}</h5>
+              </div>
+            )
+          }
           <div class="details-meta">
-            <span>Client:</span>
-            <h5>{fields.client}</h5>
-          </div>
-          <div class="details-meta">
-            <span>Terms:</span>
+            <span>Duration</span>
             <h5>{fields.terms}</h5>
           </div>
           <div class="details-meta">

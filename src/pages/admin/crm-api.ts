@@ -15,10 +15,10 @@ export const ALL: APIRoute = async ({ request }) => {
       if (!id || !/^[a-f0-9-]{36}$/.test(id)) return reply(404);
       const bytes = await env.SHOP_DB.prepare('SELECT photo FROM crm_photos WHERE id=?')
         .bind(id)
-        .first<ArrayBuffer>('photo');
+        .first<number[] | ArrayBuffer>('photo');
       if (!bytes) return reply(404);
       headers.set('Content-Type', 'image/webp');
-      return new Response(bytes, { headers });
+      return new Response(Array.isArray(bytes) ? Uint8Array.from(bytes) : bytes, { headers });
     }
     if (request.method !== 'POST') return reply(405);
     if (request.headers.get('origin') !== url.origin || request.headers.get('x-shop-admin') !== '1') return reply(403);

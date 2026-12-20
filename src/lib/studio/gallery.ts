@@ -13,6 +13,9 @@ async function image(file: FormDataEntryValue | null, small = false) {
 export async function uploadGallery(db: D1Database, data: FormData) {
   const path = String(data.get('path'));
   if (!initialPage(path)?.fields.heroImage) throw new ShopError('Choose a detail page.');
+  const revision = data.get('revision');
+  if (typeof revision !== 'string' || !/^\d+$/.test(revision) || !Number.isSafeInteger(Number(revision)))
+    throw new ShopError('Reload this page before uploading.');
   const photo = await image(data.get('photo'));
   const thumb = await image(data.get('thumbnail'), true);
   const id = crypto.randomUUID();
@@ -23,14 +26,14 @@ export async function uploadGallery(db: D1Database, data: FormData) {
         `INSERT INTO studio_gallery(id,path,photo,thumbnail,width,height)
  SELECT ?,?,?,?,?,? WHERE COALESCE((SELECT revision FROM studio_pages WHERE path=?),0)=?`,
       )
-      .bind(id, path, photo.bytes, thumb.bytes, photo.width, photo.height, path, Number(data.get('revision'))),
+      .bind(id, path, photo.bytes, thumb.bytes, photo.width, photo.height, path, Number(revision)),
   ]);
   if (!result.meta.changes) throw new ShopError('This page changed. Reload before uploading.', 409);
   return { id };
 }
 export async function galleryData(db: D1Database, path: string, value: FormDataEntryValue | null, project: boolean) {
   const fail = () => new ShopError('Check the gallery images, descriptions and before/after pair.');
-  if (typeof value !== 'string' || value.length > 30000) throw fail();
+  if (typeof value !== 'string' || !value || value.length > 30000) throw fail();
   let photos: Photo[];
   try {
     photos = galleryItems(value);

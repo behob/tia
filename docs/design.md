@@ -108,4 +108,8 @@ The separate enquiry board uses five status columns with counts, horizontal scro
 
 ## Services and portfolio publishing
 
-Keep the section layouts and one visible main heading per page. The dashboard editor groups pages by section with a URL under each name, warns about duplicate names, and places search metadata beside a live snippet preview. Image fields show a preview and alternative text. A sticky publish action remains available while scrolling. On small screens the searchable page list sits above the form.
+The dashboard separates Services and Portfolio. Services uses horizontal cards. Portfolio uses a photo grid with location and year. Both show fixed URLs and distinguish original content from published updates. The category filter applies to detail cards. Listing introductions sit in a separate disclosure.
+
+The editor groups page fields in collapsible sections. Navigation moves above the form on phones. Preview and Publish remain available while scrolling. Search metadata stays in collapsed Advanced settings with no search preview. A content preview dialog supports Escape. Gallery order uses keyboard-accessible buttons. Uploads have progress and error feedback.
+
+Public detail pages retain one main heading. Empty optional sections disappear. Service processes use numbered steps. The gallery and before/after pair stack on phones. Full photos open from thumbnail links. Related cards lead across sections. The quote and WhatsApp actions wrap to full width on narrow screens.

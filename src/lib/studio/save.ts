@@ -52,11 +52,17 @@ export async function publish(db: D1Database, data: FormData) {
         uploads.push({ key, id, bytes, width, height });
       }
     } else {
-      if (typeof value !== 'string' || (initial !== '' && !value.trim()) || value.length > limit(key))
+      if (
+        typeof value !== 'string' ||
+        (key !== 'client' && initial !== '' && !value.trim()) ||
+        value.length > limit(key)
+      )
         throw new ShopError('Check the field ' + key + '.');
       fields[key] = value.trim();
     }
   }
+  if (fields.client && fields.client !== current.fields.client.trim() && data.get('clientPermission') !== 'confirmed')
+    throw new ShopError('Confirm permission to publish the new client name or leave it blank.');
   const content = JSON.stringify(fields);
   const guard = [path, revision + 1, content];
   for (const { key, id, bytes, width, height } of uploads) {
@@ -91,17 +97,26 @@ export async function publish(db: D1Database, data: FormData) {
         .bind(path, fields.gallery, ...guard),
     );
   }
+  // An abandoned upload may expire between validation and this transaction.
+  const available = `NOT EXISTS (
+    SELECT 1 FROM json_each(?) AS item WHERE NOT EXISTS (
+      SELECT 1 FROM studio_gallery WHERE path=? AND id=json_extract(item.value,'$.id')
+    )
+  )`;
+  const selection = [fields.gallery || '[]', path];
   const write =
     revision === 0
       ? db
-          .prepare('INSERT INTO studio_pages(path,content,revision) VALUES(?,?,1) ON CONFLICT(path) DO NOTHING')
-          .bind(path, content)
+          .prepare(
+            `INSERT INTO studio_pages(path,content,revision) SELECT ?,?,1 WHERE ${available} ON CONFLICT(path) DO NOTHING`,
+          )
+          .bind(path, content, ...selection)
       : db
           .prepare(
-            'UPDATE studio_pages SET content=?,revision=revision+1,updated=CURRENT_TIMESTAMP WHERE path=? AND revision=?',
+            `UPDATE studio_pages SET content=?,revision=revision+1,updated=CURRENT_TIMESTAMP WHERE path=? AND revision=? AND ${available}`,
           )
-          .bind(content, path, revision);
+          .bind(content, path, revision, ...selection);
   const [result] = await db.batch([write, ...images]);
-  if (!result.meta.changes) throw new ShopError('Page changed. Copy your changes and reload.', 409);
+  if (!result.meta.changes) throw new ShopError('Page changed or upload expired. Copy your changes and reload.', 409);
   return { revision: revision + 1, fields };
 }

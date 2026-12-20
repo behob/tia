@@ -10,9 +10,11 @@ export const GET: APIRoute = async ({ url }) => {
       : 'SELECT photo FROM studio_gallery WHERE id=? AND published=1'
     : 'SELECT photo FROM studio_images WHERE id=?';
   const bytes =
-    id && /^[0-9a-f-]{36}$/.test(id) ? await env.SHOP_DB.prepare(sql).bind(id).first<ArrayBuffer>('photo') : null;
+    id && /^[0-9a-f-]{36}$/.test(id)
+      ? await env.SHOP_DB.prepare(sql).bind(id).first<number[] | ArrayBuffer>('photo')
+      : null;
   if (!bytes) return new Response(null, { status: 404, headers: { 'Cache-Control': 'no-store' } });
-  return new Response(bytes, {
+  return new Response(Array.isArray(bytes) ? Uint8Array.from(bytes) : bytes, {
     headers: {
       'Content-Type': 'image/webp',
       'Cache-Control': 'public, max-age=0, must-revalidate',

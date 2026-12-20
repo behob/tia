@@ -2,6 +2,20 @@
 
 ## Services and portfolio
 
+### Split editor batch, 20 December 2026
+
+- STUDIO-003 · done · Separate Services and Portfolio dashboards provide filters, thumbnail cards, listing pages and old-link redirects. Search metadata remains editable under Advanced settings.
+- STUDIO-004 · done · Gallery uploads support captions, alternative text, ordering, replacement, removal and thumbnails. [Migration 0013](runbook.md#studio-gallery-rollout) is required before deployment.
+- STUDIO-005 · done · Service details support scope, deliverables, numbered process, requirements, timing, materials and related projects.
+- STUDIO-006 · done · Portfolio details support project specifications, case studies, a before/after pair, approved display names and related services.
+- STUDIO-007 · done · Added a content preview, explicit publication confirmation, upload feedback and contextual quote and WhatsApp links. Kept unsaved-change and revision protection.
+
+Local verification passed with `npm run verify`, `npm run audit:release -- --built`, `npm run test:shop` and 2,790 verified design images. All 34 public URLs passed route and metadata checks. All 34 protected forms passed validation, publish and reload against isolated D1. Browser checks used 390, 768 and 1440 pixels. An interrupted publication left staged photos private and retryable. Tests check actual WebP bytes, image decoding and CRM isolation. HTTP 400, 409 and simulated 503 responses were expected.
+
+The migration rehearsal preserved existing overrides, images, revisions, CRM rows and activity. No remote migrations, public edits or live messages were part of this batch. Duplicate project details remain under STUDIO-002.
+
+### Previous release and review
+
 - STUDIO-001 · done · Added [editing for 34 URLs](shop-admin.md#services-and-portfolio-editor), per-page metadata, service and project schema, updated search and a dedicated sitemap. Migration 0012 and release 607fe21 are live. All 34 public pages and authenticated editor forms passed production checks.
 - STUDIO-002 · todo · Review repeated Coastal Harmony Home records with the owner for project-specific details and image permissions. Keep pending content visible until reviewed.
 

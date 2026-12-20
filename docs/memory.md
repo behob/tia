@@ -1,6 +1,6 @@
 # Project memory
 
-The [services and portfolio editor](shop-admin.md#services-and-portfolio-editor) covers 34 fixed URLs. Migration 0012 and the editor are live in production. See the [release record](runbook.md#studio-pages-release). Public edits use D1, while offline verification uses bundled defaults. Keep the editor scripts external for the dashboard CSP.
+The [split Services and Portfolio editors](shop-admin.md#services-and-portfolio-editor) retain 34 fixed public URLs. The last recorded production editor uses 0012. Apply [0013 before releasing galleries](runbook.md#studio-gallery-rollout). Keep CRM attachments private and editor scripts external. Public edits use D1 and offline verification uses bundled defaults. STUDIO-002 still needs owner review.
 
 Last updated: 20 December 2026. Read [rules](rules.md), [PRD](prd.md) and relevant source before changes. This is a handoff, not a substitute for inspection.
 
