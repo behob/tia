@@ -107,6 +107,7 @@ for (const s of [
   ...serviceDetails,
   {
     detailSlug: '',
+    planningFaq: undefined,
     title: 'Interior design project planning',
     desc: 'Plan your Dubai interior project from the first measurements to the selection of finishes.',
   },
@@ -141,8 +142,9 @@ for (const s of [
     fields['featureText' + i] = f.desc;
   });
   serviceFaqs.forEach((f, i) => {
-    fields['question' + i] = f.question;
-    fields['answer' + i] = f.answer;
+    const faq = i === 0 && s.planningFaq ? s.planningFaq : f;
+    fields['question' + i] = faq.question;
+    fields['answer' + i] = faq.answer;
   });
   const path = s.detailSlug ? serviceHref(s.detailSlug) : '/service-details/';
   add(path, 'Services', fields);
@@ -157,6 +159,12 @@ export const projectPaths: Record<string, string> = {
   commercial: '/portfolio-2/',
   hospitality: '/portfolio-3/',
   legacy: '/portfolio/',
+};
+const projectFocus = {
+  residential: 'room layouts, finishes and lighting for everyday living',
+  commercial: 'circulation, lighting and finishes in a commercial space',
+  hospitality: 'lighting, finishes and circulation in guest spaces',
+  legacy: 'the bedroom, bathroom, workspace and kitchen layout',
 };
 for (const p of [...portfolioDetailPages, portfolioDetail]) {
   const edition = p.title === 'Coastal Harmony Home' ? ' · ' + p.date : '';
@@ -173,7 +181,7 @@ for (const p of [...portfolioDetailPages, portfolioDetail]) {
     strategy: p.strategy,
     date: p.date,
     seoTitle: p.title + ' | ' + p.category + ' interiors, Dubai' + edition + ' | TIA Interior',
-    seoDescription: `${p.title} in Dubai${edition}. Explore the ${p.category.toLowerCase()} layout, room dimensions and finishes selected for this ${p.terms.replace(' months', '-month')} project.`,
+    seoDescription: `${p.title} in Dubai${edition}. Explore ${projectFocus[p.listingGroup]}. See room sizes and the design approach.`,
     ...(p.listingGroup === 'legacy' ? {} : { cardImage: p.image, cardAlt: p.title + ' – ' + p.category + ' interior' }),
     heroImage: p.heroImage,
     heroAlt: p.title + ' – ' + p.projectType,

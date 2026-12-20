@@ -7,5 +7,9 @@
   "desc": "Plan circulation, work areas, customer spaces and finishes around the needs of your business.",
   "group": "customFurnitureServices",
   "order": 1,
-  "reviewStatus": "pending"
+  "reviewStatus": "pending",
+  "planningFaq": {
+    "question": "How can I plan a fit-out while my business stays open?",
+    "answer": "Map the routes customers, staff and deliveries use. Mark the areas that must stay open and ask building management about working hours before deciding whether to phase the work."
+  }
 }

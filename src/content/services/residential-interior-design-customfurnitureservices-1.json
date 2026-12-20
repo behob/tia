@@ -7,5 +7,9 @@
   "desc": "Plan living spaces around daily routines, storage, light and the way your household uses each room.",
   "group": "customFurnitureServices",
   "order": 0,
-  "reviewStatus": "pending"
+  "reviewStatus": "pending",
+  "planningFaq": {
+    "question": "How can I compare layouts for a Dubai apartment or villa?",
+    "answer": "Trace a typical day from the entrance to the kitchen, bedrooms and living areas. Mark where you need storage, then check that doors and drawers can open around your furniture."
+  }
 }

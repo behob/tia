@@ -3,8 +3,12 @@
   "detailOrder": 0,
   "icon": "/assets/img/icon/service-icon-1.webp",
   "title": "Architectural Design",
-  "desc": "Dream it, we will design it! From big picture layouts to the tiniest details, our architectural magic brings your ideas to life.",
+  "desc": "Plan entrances, room layouts and daylight around your site and the way you live.",
   "group": "iconServices",
   "order": 0,
-  "reviewStatus": "pending"
+  "reviewStatus": "pending",
+  "planningFaq": {
+    "question": "How does the direction of my Dubai plot affect the layout?",
+    "answer": "Mark north on the site plan and note where neighbouring buildings cast shade. Compare the afternoon sun on living areas with the privacy you need at windows and entrances."
+  }
 }

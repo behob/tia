@@ -12,15 +12,15 @@ interface Props {
 const { project } = Astro.props;
 const path = project.listingGroup === 'legacy' ? '/portfolio-details/' : projectPath(project.slug);
 const parent = projectPaths[project.listingGroup];
-const pages = await readPages(Astro.isPrerendered, [path, parent]);
-const fields = pages.get(path)!.fields;
-const section = pages.get(parent)!.fields.title;
 const service =
   project.listingGroup === 'commercial'
     ? '/services/commercial-interior-design/'
     : project.listingGroup === 'hospitality'
       ? '/services/interior-design-and-planning/'
       : '/services/residential-interior-design/';
+const pages = await readPages(Astro.isPrerendered, [path, parent, service]);
+const fields = pages.get(path)!.fields;
+const section = pages.get(parent)!.fields.title;
 const features = project.features.map((_, i) => ({
   title: fields['featureTitle' + i],
   desc: fields['featureText' + i],
@@ -121,21 +121,39 @@ const schema = {
             }
           </ul>
         </div>
+        <h2 class="details-title-2">Room sizes</h2>
         <div class="project-details-items">
           {
             rooms.map((room) => (
               <div class="project-details-item text-center">
-                <h3 class="title">({room.size})</h3>
+                <h3 class="title">{room.size.replace(/(\d)\s*m2$/i, '$1 m²')}</h3>
                 <span>{room.label}</span>
               </div>
             ))
           }
         </div>
-        <h3 class="details-title-2">Project outcome</h3>
+        <h2 class="details-title-2">Project outcome</h2>
         <p>{fields.result}</p>
-        <p><a href={parent}>More {section}</a> · <a href={service}>Explore design services</a></p>
+        <nav aria-label="Explore similar work">
+          <a href={parent}>More from {section} ↗</a>
+          <a href={service}>{pages.get(service)!.fields.title} ↗</a>
+        </nav>
         <StudioEnquiry fields={fields} project url={url} />
       </div>
     </div>
   </section>
 </Layout>
+
+<style>
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 24px;
+  }
+  nav a {
+    padding: 12px 0;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    overflow-wrap: anywhere;
+  }
+</style>

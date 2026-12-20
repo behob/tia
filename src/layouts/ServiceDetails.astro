@@ -6,6 +6,7 @@ import Layout from '../layouts/Layout.astro';
 import PageHeader from '../components/ui/PageHeader.astro';
 import ServiceFaqAccordion from '../components/sections/ServiceFaqAccordion.astro';
 import { site } from '../data/site';
+import { enquiryHref } from '../lib/studio/details';
 import { categoryUrl } from '../lib/shop/taxonomy';
 import { readPages, servicePaths } from '../lib/studio/pages';
 import {
@@ -21,9 +22,20 @@ interface Props {
 }
 const { service } = Astro.props;
 const path = service ? serviceHref(service.detailSlug) : '/service-details/';
-const pages = await readPages(Astro.isPrerendered, [...servicePaths, '/service-details/']);
+const portfolios: Record<string, string> = {
+  'commercial-interior-design': '/portfolio-2/',
+  'residential-interior-design': '/portfolio/',
+  'interior-design-and-planning': '/portfolio-3/',
+};
+const portfolio = service && portfolios[service.detailSlug];
+const pages = await readPages(Astro.isPrerendered, [
+  ...servicePaths,
+  '/service-details/',
+  ...(portfolio ? [portfolio] : []),
+]);
 const fields = pages.get(path)!.fields;
 const title = fields.title;
+const contact = enquiryHref(title, path);
 const faqs = serviceFaqs.map((f, i) => ({ ...f, question: fields['question' + i], answer: fields['answer' + i] }));
 const url = new URL(path, Astro.site).href;
 const schema = {
@@ -91,7 +103,7 @@ const otherServices = serviceDetails.map(({ detailSlug }) => ({
               <a class="number" href={`tel:${site.phoneRaw}`}>{site.phone}</a>
               <a class="mail" href={`mailto:${site.email}`}>{site.email}</a>
               <div class="cta-btn">
-                <a href={'/contact/?topic=' + encodeURIComponent(title) + '#enquiry'}>Get a call <br /> Back</a>
+                <a href={contact}>Discuss your <br /> project</a>
               </div>
             </div>
           </div>
@@ -104,9 +116,7 @@ const otherServices = serviceDetails.map(({ detailSlug }) => ({
             <h2 class="details-title">What the service covers</h2>
             <p>{fields.summary}</p>
 
-            <a class="tl-primary-btn" href={'/contact/?topic=' + encodeURIComponent(title) + '#enquiry'}
-              >Request a quote</a
-            >
+            <a class="tl-primary-btn" href={contact}>Request a quote</a>
             <StudioDetails fields={fields} />
             <div class="service-details-items">
               {
@@ -150,6 +160,13 @@ const otherServices = serviceDetails.map(({ detailSlug }) => ({
               )
             }
             <ServiceFaqAccordion faqs={faqs} />
+            {
+              portfolio && (
+                <p>
+                  <a href={portfolio}>View projects in {pages.get(portfolio)!.fields.title} ↗</a>
+                </p>
+              )
+            }
             <StudioEnquiry fields={fields} url={url} />
           </div>
         </div>

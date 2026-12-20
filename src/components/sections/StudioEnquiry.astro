@@ -1,6 +1,7 @@
 ---
 import { readPages, type Fields } from '../../lib/studio/pages';
 import { chatLink } from '../../lib/shop/quotes';
+import { enquiryHref } from '../../lib/studio/details';
 import StudioImage from '../ui/StudioImage.astro';
 interface Props {
   fields: Fields;
@@ -44,14 +45,10 @@ const message = [
   <a href={project ? '/service/' : '/portfolio/'}>{project ? 'Browse all services' : 'Browse portfolio'} ↗</a>
 </nav>
 <div class="studio-enquiry">
-  <a
-    href={'/contact/?topic=' +
-      encodeURIComponent(fields.title) +
-      '&studio=' +
-      encodeURIComponent(new URL(url).pathname) +
-      '#enquiry'}>{project ? 'Request a similar project' : 'Request a quote'}</a
+  <a href={enquiryHref(fields.title, new URL(url).pathname)}
+    >{project ? 'Request a similar project' : 'Request a quote'}</a
   >
-  <a target="_blank" rel="noopener" href={chatLink(message)}>WhatsApp ↗</a>
+  <a target="_blank" rel="noopener" href={chatLink(message)}>Review WhatsApp draft ↗</a>
 </div>
 <style>
   .connections {

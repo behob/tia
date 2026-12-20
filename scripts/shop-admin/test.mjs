@@ -1021,7 +1021,10 @@ try {
   await visitor.goto(comparison);
   await visitor.locator('#comparison table').waitFor();
   assert.equal(await visitor.locator('#board-items select').first().inputValue(), '3');
-  await visitor.locator('#close-board').click();
+  await visitor.locator('#comparison-quote').click();
+  assert.match(await visitor.locator('#quote-message').inputValue(), /× 3/);
+  assert.equal((await visitor.locator('#quote [name=designs]').inputValue()).split(',').length, 2);
+  await visitor.keyboard.press('Escape');
   await visitor.goto(shared);
   await visitor.getByText('Shared mood board', { exact: true }).waitFor();
   await visitor.locator('#board-items input').first().waitFor();

@@ -2,6 +2,12 @@
 
 Updated 20 December 2026. **Confirmed direction:** preserve the purchased Antra-based architecture/interior design appearance. This is documentation of the current system, not a redesign approval. See [requirements](prd.md) and [coding rules](rules.md).
 
+## Enquiry paths
+
+The first homepage slide leads to a quote and the second to the design catalogue. The mobile menu puts the quote link first. A comparison of two or three designs has a second quote action below the table, using the same selection and quantities as the mood board. WhatsApp links open drafts for review.
+
+Project details group the design approach, room sizes and outcome under separate headings. The project group and associated design service are linked before the enquiry actions.
+
 ## Shop workspace
 
 Product photos keep their aspect ratio and determine the gallery height. Below 992px, product details follow the gallery with a 32px gap. Wider screens show the photo and details side by side.

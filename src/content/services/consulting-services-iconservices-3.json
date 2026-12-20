@@ -3,8 +3,12 @@
   "detailOrder": 2,
   "icon": "/assets/img/icon/service-icon-3.webp",
   "title": "Consulting Services",
-  "desc": "Expert guidance to help you make the right design decisions for your space.",
+  "desc": "Compare proposals, finish samples and specifications before you commit to a design.",
   "group": "iconServices",
   "order": 2,
-  "reviewStatus": "pending"
+  "reviewStatus": "pending",
+  "planningFaq": {
+    "question": "Can I bring two competing proposals for review?",
+    "answer": "Bring both drawings and itemised scopes. Compare what each includes for finishes, installation and site work so you can see which decisions affect the total cost."
+  }
 }

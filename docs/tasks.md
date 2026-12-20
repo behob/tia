@@ -1,8 +1,16 @@
 # Tasks and progress
 
+## Conversion and content review
+
+Phase 2 adds a mobile quote shortcut, separate homepage paths for quotes and designs, a quote action after comparison, and quantity-aware WhatsApp links. Service enquiries keep their source across all detail-page actions.
+
+Phase 3 adds individual planning questions to the ten canonical service records, cross-links services and project groups, and updates the original project pages and metadata. The studio integration suite checks all 34 original URLs.
+
+CONTENT-001 remains open. Confirm whether the six commercial and four hospitality entries named “Coastal Harmony Home” are distinct projects and confirm their names, dates, dimensions and image rights. Check the residential classification of “Titan Office Interior”. Preserve existing slugs and pending review status until the owner confirms corrections. Verify awards, counts and commercial terms separately.
+
 ## Contact email migration
 
-Phase 1 local changes guard the production mail destination, suppress repeat sends for recorded references and preserve pending edits. See [retry reconciliation](runbook.md#retry-reconciliation). No deployment or migration performed.
+Phase 1 changes in `534814c` guard the production mail destination, suppress repeat sends for recorded references and preserve pending edits. See [retry reconciliation](runbook.md#retry-reconciliation). No database migration required.
 
 MAIL-002 completed on 21 December 2026 (Dubai). See the [contact verification](runbook.md#production-contact-verification) for live inbox and dashboard evidence. Failure and timeout tests used mocks.
 

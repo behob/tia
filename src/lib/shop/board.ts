@@ -39,12 +39,14 @@ function selectedCards() {
 function selectionMessage() {
   return selectionText(selectedCards(), quantities);
 }
-quote.onclick = () => {
+const comparisonQuote = find<HTMLButtonElement>('comparison-quote');
+function requestQuote() {
   const refs = selection().join(',');
   const text = selectionMessage();
   dialog.close();
   window.dispatchEvent(new CustomEvent('tia:quote', { detail: { refs, text } }));
-};
+}
+quote.onclick = comparisonQuote.onclick = requestQuote;
 const contact = find<HTMLAnchorElement>('board-contact');
 const copy = find<HTMLButtonElement>('copy-board');
 const link = find<HTMLInputElement>('board-url');
@@ -82,6 +84,8 @@ function update() {
   controller?.abort();
   compare.hidden = ids.length < 2 || ids.length > 3;
   if (compare.hidden) panel.hidden = true;
+  comparisonQuote.hidden = panel.hidden;
+  quote.textContent = ids.length === 1 ? 'Get a quote' : 'Get a joint quote';
   compare.setAttribute('aria-expanded', String(!panel.hidden));
   compare.textContent = panel.hidden ? 'Compare designs' : 'Hide comparison';
   copy.textContent = panel.hidden ? 'Copy link' : 'Copy comparison link';
@@ -107,7 +111,9 @@ function update() {
   const count = items.querySelectorAll('input').length;
   toggle.hidden = count < 2;
   toggle.textContent = ids.length === count ? 'Deselect all' : 'Select all';
-  result.textContent = count ? ids.length + ' of ' + count + ' selected' : '';
+  const hint =
+    ids.length > 3 ? ' · Select two or three to compare' : !ids.length ? ' · Select a design to enquire' : '';
+  result.textContent = count ? ids.length + ' of ' + count + ' selected' + hint : '';
 }
 function render(checked?: string[]) {
   items.replaceChildren();

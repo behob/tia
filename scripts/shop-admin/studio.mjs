@@ -13,6 +13,7 @@ export async function checkStudio(page, base, headers) {
   const titles = new Set(),
     descriptions = new Set();
   const media = new Set();
+  const planningQuestions = new Set();
   for (const path of paths) {
     const response = await fetch(base + path);
     assert.equal(response.status, 200, path);
@@ -26,6 +27,17 @@ export async function checkStudio(page, base, headers) {
       : path.startsWith('/service')
         ? 'Service'
         : 'CreativeWork';
+    if (path.startsWith('/services/')) {
+      const question = html.match(/id="headingOne"[\s\S]*?<button[^>]*>([^<]+)/)?.[1].trim();
+      assert(question, path);
+      planningQuestions.add(question);
+      const links = [...html.matchAll(/href="(\/contact\/\?topic=[^"]*#enquiry)"/g)];
+      assert(links.length >= 3, path);
+      for (const [, link] of links) {
+        assert.equal(new URL(link.replaceAll('&amp;', '&'), base).searchParams.get('studio'), path);
+      }
+    }
+    if (kind === 'CreativeWork') assert(html.includes('Explore similar work') && html.includes('Room sizes'), path);
     assert(
       schema.some((s) => s['@type'] === kind),
       path,
@@ -34,6 +46,7 @@ export async function checkStudio(page, base, headers) {
     descriptions.add(html.match(/<meta name="description" content="([^"]+)"/)[1]);
   }
   assert.equal(titles.size, paths.length);
+  assert.equal(planningQuestions.size, 10);
   assert.equal(descriptions.size, paths.length);
   for (const src of media) {
     const res = await fetch(base + src, { method: 'HEAD' });

@@ -68,7 +68,7 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
         name="message"
         class="form-control"
         rows="5"
-        placeholder="Tell us about your project"
+        placeholder="What would you like to change? Include the room, location and timing if known."
         maxlength="5000"
         required></textarea>
     </div>
@@ -157,7 +157,7 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
       'Hello TIA Interior, please quote ' +
         designInput.value
           .split(',')
-          .map((id, i) => 'TIA-' + id + (ids.length ? ' × ' + readQuantity(quantities[i]) : ''))
+          .map((id, i) => 'TIA-' + id + ' × ' + readQuantity(ids.length ? quantities[i] : params.get('quantity') || ''))
           .join(', '),
     );
     alternative.href = url.href;

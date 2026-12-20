@@ -3,8 +3,12 @@
   "detailOrder": 3,
   "icon": "/assets/img/icon/service-icon-4.webp",
   "title": "Project Management",
-  "desc": "We oversee every aspect of your project to ensure timely and budget-friendly delivery.",
+  "desc": "Track approvals, material orders and site milestones through installation and handover.",
   "group": "iconServices",
   "order": 3,
-  "reviewStatus": "pending"
+  "reviewStatus": "pending",
+  "planningFaq": {
+    "question": "What should I track before installation starts?",
+    "answer": "Keep a dated list of drawing approvals, finish samples and delivery dates. For a Dubai apartment, include lift bookings, delivery access and any work hours set by building management."
+  }
 }

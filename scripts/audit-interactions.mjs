@@ -142,6 +142,8 @@ try {
       await page.getByRole('button', { name: 'Open navigation menu' }).click();
       const nav = page.getByRole('dialog', { name: 'Navigation', exact: true });
       await nav.waitFor({ state: 'visible' });
+      assert.equal(await nav.locator('.mobile-quote').getAttribute('href'), '/contact/#enquiry');
+      assert.equal(await nav.locator('.side-menu-head img').getAttribute('src'), '/assets/img/logo/tia-dark.svg');
       await page.keyboard.press('Shift+Tab');
       assert.equal(await nav.evaluate((el) => el.contains(document.activeElement)), true);
       await page.keyboard.press('Escape');
@@ -149,6 +151,10 @@ try {
         await page.getByRole('button', { name: 'Open navigation menu' }).getAttribute('aria-expanded'),
         'false',
       );
+      await page.getByRole('button', { name: 'Open navigation menu' }).click();
+      await nav.locator('.mobile-quote').click();
+      await page.waitForURL('**/contact/#enquiry');
+      assert.equal(await page.locator('#mobile-navigation').getAttribute('aria-hidden'), 'true');
     }
     await page.goto(base + '/search?q=lighting', { waitUntil: 'networkidle' });
     const results = page.locator('[data-search-item]:visible');
@@ -156,7 +162,9 @@ try {
     for (const text of await results.allTextContents()) assert(text.toLowerCase().includes('lighting'));
     await page.locator('#site-query').fill('zzzz-no-matching-title');
     assert(await page.locator('[data-search-empty]').isVisible());
-    await page.goto(base + '/contact', { waitUntil: 'networkidle' });
+    await page.goto(base + '/contact/?ref=TIA-example&quantity=4', { waitUntil: 'networkidle' });
+    const draft = new URL(await page.locator('#enquiry .chat-fallback').getAttribute('href'));
+    assert.match(draft.searchParams.get('text'), /TIA-example × 4/);
     await page.route('**/api/mail', (route) =>
       route.fulfill({ status: 400, body: 'Please complete the security check.' }),
     );

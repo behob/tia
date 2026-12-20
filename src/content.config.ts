@@ -46,6 +46,7 @@ const serviceCopy = z.object({
   reviewStatus: z.enum(['pending', 'approved']),
 });
 const serviceLink = serviceCopy.extend({
+  planningFaq: z.object({ question: z.string().min(1), answer: z.string().min(1) }).optional(),
   detailSlug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
   // Only the listing that supplies the detail page declares its navigation order.
   detailOrder: z.number().int().nonnegative().optional(),

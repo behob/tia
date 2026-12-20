@@ -7,5 +7,9 @@
   "desc": "Assess the existing layout, decide what to retain and plan changes to finishes, lighting and joinery.",
   "group": "customFurnitureServices",
   "order": 4,
-  "reviewStatus": "pending"
+  "reviewStatus": "pending",
+  "planningFaq": {
+    "question": "What should I check before changing an apartment layout?",
+    "answer": "Identify walls, plumbing points and air-conditioning routes on the existing plan. Check proposed changes with building management and the relevant technical specialists before ordering materials."
+  }
 }

@@ -3,8 +3,12 @@
   "detailOrder": 1,
   "icon": "/assets/img/icon/service-icon-2.webp",
   "title": "Interior Design & Planning",
-  "desc": "We create beautiful, functional interiors that reflect your personality and lifestyle.",
+  "desc": "Coordinate furniture, storage and lighting on a measured floor plan.",
   "group": "iconServices",
   "order": 1,
-  "reviewStatus": "pending"
+  "reviewStatus": "pending",
+  "planningFaq": {
+    "question": "When should I decide where sockets and lighting go?",
+    "answer": "Place the main furniture on a measured plan first. Check where you will read, work and charge devices before finalising electrical points and built-in joinery."
+  }
 }

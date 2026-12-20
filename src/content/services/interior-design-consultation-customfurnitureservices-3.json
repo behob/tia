@@ -7,5 +7,9 @@
   "desc": "Review your plans, priorities, material choices and budget with a designer before work begins.",
   "group": "customFurnitureServices",
   "order": 2,
-  "reviewStatus": "pending"
+  "reviewStatus": "pending",
+  "planningFaq": {
+    "question": "Can I book a consultation before receiving the keys?",
+    "answer": "You can start with the developer’s plan, handover date and a list of priorities. Treat dimensions as provisional until they can be checked on site."
+  }
 }

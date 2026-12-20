@@ -7,5 +7,9 @@
   "desc": "Compare furniture placement, proportions and circulation in floor plans and three-dimensional views.",
   "group": "customFurnitureServices",
   "order": 5,
-  "reviewStatus": "pending"
+  "reviewStatus": "pending",
+  "planningFaq": {
+    "question": "Should I start with a floor plan or a 3D view?",
+    "answer": "Use a measured floor plan to check clearances, door swings and furniture sizes. Once the layout works, use a 3D view to compare sightlines, lighting and finishes."
+  }
 }

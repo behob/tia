@@ -6,12 +6,13 @@ import { site } from '../../data/site';
 <div id="mobile-navigation" class="mobile-side-menu" role="dialog" aria-modal="true" aria-label="Navigation">
   <div class="side-menu-content">
     <div class="side-menu-head">
-      <a href="/"><BrandLogo /></a>
+      <a href="/"><BrandLogo dark /></a>
       <button class="mobile-side-menu-close" aria-label="Close navigation menu"
         ><i class="fa-regular fa-xmark"></i></button
       >
     </div>
     <nav class="mobile-navigation-links" aria-label="Mobile navigation">
+      <a class="mobile-quote" href="/contact/#enquiry">Request a quote ↗</a>
       <a href="/">Home</a>
       <details><summary>Spaces</summary>{site.nav.home.map((item) => <a href={item.href}>{item.label}</a>)}</details>
       <details>
@@ -21,7 +22,7 @@ import { site } from '../../data/site';
         <summary>Portfolio</summary>{site.nav.portfolio.map((item) => <a href={item.href}>{item.label}</a>)}
       </details>
       <details><summary>Studio</summary>{site.nav.pages.map((item) => <a href={item.href}>{item.label}</a>)}</details>
-      <a href="/shop/">Designs</a><a href="/blog-grid/">Blog</a><a href="/contact/">Contact</a>
+      <a href="/shop/">Browse designs</a><a href="/blog-grid/">Blog</a><a href="/contact/">Contact</a>
     </nav>
     <div class="side-menu-contact">
       <div class="side-menu-header">

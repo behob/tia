@@ -1,3 +1,7 @@
+export function enquiryHref(title: string, path: string) {
+  return '/contact/?topic=' + encodeURIComponent(title) + '&studio=' + encodeURIComponent(path) + '#enquiry';
+}
+
 export const serviceSections = {
   'Service overview': {
     overview: 'Detailed introduction',

@@ -149,6 +149,11 @@ interface Props {}
       });
     });
     document.querySelectorAll(config.close).forEach((button) => button.addEventListener('click', close));
+    if (config.id === 'mobile-navigation') {
+      panel.addEventListener('click', (event) => {
+        if (event.target instanceof Element && event.target.closest('nav a[href]')) close();
+      });
+    }
     panel.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') {
         event.preventDefault();
@@ -252,14 +257,30 @@ interface Props {}
   }
   .mobile-navigation-links {
     display: grid;
-    gap: 15px;
+    gap: 4px;
     padding: 20px 0;
+  }
+  .mobile-navigation-links > a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .mobile-navigation-links .mobile-quote {
+    justify-content: center;
+    color: #24221e;
+    background: #dfc398;
+    font-weight: 600;
+    border-radius: 3px;
+    margin-bottom: 8px;
   }
   .mobile-navigation-links details a {
     display: block;
-    padding: 8px 16px;
+    min-height: 44px;
+    padding: 10px 16px;
   }
   .mobile-navigation-links summary {
+    min-height: 44px;
+    padding-block: 10px;
     cursor: pointer;
   }
   [data-animation] {

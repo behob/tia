@@ -62,6 +62,7 @@ interface Props {
     <a id="board-chat" data-chat="board" target="_blank" rel="noopener noreferrer" hidden>WhatsApp ↗</a>
   </div>
   <div id="comparison" role="region" aria-label="Design comparison" tabindex="0" hidden></div>
+  <button type="button" id="comparison-quote" hidden>Request a quote for these designs</button>
   <input readonly hidden id="board-url" aria-label="Shareable link" />
   <p role="status" id="board-result"></p>
 </dialog>
@@ -97,6 +98,11 @@ interface Props {
     right: 12px;
     bottom: 18px;
   }
+  #design-board #comparison-quote {
+    width: 100%;
+    margin-top: 16px;
+  }
+  #design-board #comparison-quote,
   #design-board #board-quote {
     background: #24221e;
     color: white;

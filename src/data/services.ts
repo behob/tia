@@ -10,8 +10,8 @@ export const serviceDetailsFeatures = listings.filter((item) => item.group === '
 
 const linked = listings.filter((item) => item.group !== 'serviceDetailsFeatures');
 export const serviceDetails = linked
-  .flatMap(({ detailOrder, detailSlug, title, desc }) =>
-    detailOrder === undefined ? [] : [{ detailOrder, detailSlug, title, desc }],
+  .flatMap(({ detailOrder, detailSlug, title, desc, planningFaq }) =>
+    detailOrder === undefined ? [] : [{ detailOrder, detailSlug, title, desc, planningFaq }],
   )
   .sort((a, b) => a.detailOrder - b.detailOrder);
 
