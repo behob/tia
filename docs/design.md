@@ -104,6 +104,8 @@ The dashboard places status totals and period comparisons above the filter form.
 
 ## Admin CRM
 
+Missing form receipts show a confirmation action beside the Dubai date and reference. Quotation editors use the browser leave warning while edited. A conflict keeps the current form visible and offers a separate tab for the latest revision. The print button identifies the saved revision.
+
 The separate enquiry board uses five status columns with counts, horizontal scrolling on narrow screens, and a native editing dialog. Status menus support keyboard and touch alongside drag and drop. Search filters in memory to keep private terms out of URLs.
 
 ## Services and portfolio publishing

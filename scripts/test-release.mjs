@@ -3,6 +3,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 import { auditRelease } from './audit-release.mjs';
+import { checkStudioRelease } from './studio-release.mjs';
 
 const environment = {
   PUBLIC_TURNSTILE_SITE_KEY: '0x4AAAA-valid-public-fixture',
@@ -49,3 +50,36 @@ try {
   rmSync(root, { recursive: true, force: true });
 }
 console.log('Release checks passed: missing/test keys, stale builds, missing widgets and public secret leakage.');
+
+const service = '/services/architectural-design/';
+const project = '/portfolio/coastal-harmony-home-commercial-2/';
+const site = 'https://tiadecors.com';
+const fixture =
+  (target, overrides = {}) =>
+  (path) => {
+    if (overrides[path]) return overrides[path];
+    if (path.startsWith('/admin/'))
+      return target === 'production'
+        ? Response.redirect('https://studio.cloudflareaccess.com/login', 302)
+        : new Response(null, { status: 403 });
+    if (path === '/studio-sitemap.xml')
+      return new Response([service, project].map((p) => '<loc>' + site + p + '</loc>').join(''));
+    return new Response(
+      `<link rel="canonical" href="${site}${path}"><a href="/contact/?topic=Test&amp;studio=${encodeURIComponent(path)}#enquiry">Contact</a>`,
+    );
+  };
+for (const target of ['production', 'staging']) await checkStudioRelease(fixture(target), target);
+for (const [path, response] of [
+  ['/admin/crm/', new Response('public')],
+  ['/admin/quote/', new Response(null, { status: 404 })],
+  ['/admin/services/', Response.redirect('https://example.org/', 302)],
+  ['/studio-sitemap.xml', new Response('<loc>' + site + service + '</loc>')],
+  [project, new Response(null, { status: 404 })],
+  [service, new Response(`<link rel="canonical" href="${site}${service}">`)],
+  [project, new Response(`<link rel="canonical" href="${site}${service}">`)],
+]) {
+  await assert.rejects(checkStudioRelease(fixture('production', { [path]: response }), 'production'), (error) =>
+    error.message.includes(path),
+  );
+}
+console.log('Studio release fixtures passed for both environments and seven failure cases.');

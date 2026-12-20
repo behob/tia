@@ -91,7 +91,7 @@ const meta = routeMeta['/admin/quote'];
               <br />
               <strong>Total AED {amount(current.total)}</strong>
             </div>
-            <button id="print">Print saved revision / Save PDF</button>
+            <button id="print">Print saved revision {current.version} / Save PDF</button>
           </section>
         )
       }
@@ -169,6 +169,9 @@ const meta = routeMeta['/admin/quote'];
             <output aria-live="polite" />
             <button type="submit">Save revision</button>
             <p role="status" />
+            <a id="latest" href={base} target="_blank" rel="noopener" hidden>
+              Open latest in a new tab
+            </a>
           </form>
         ) : (
           !version && <p>This enquiry is {lead.status}. Reopen it to prepare a quotation.</p>
@@ -182,7 +185,12 @@ const meta = routeMeta['/admin/quote'];
       if (form) {
         const list = form.querySelector('#items')!;
         const add = form.querySelector<HTMLButtonElement>('#add')!;
+        const snapshot = () => JSON.stringify(Array.from(new FormData(form)));
+        const original = snapshot();
+        const warn = (event: BeforeUnloadEvent) => event.preventDefault();
         const show = () => {
+          if (snapshot() !== original) window.addEventListener('beforeunload', warn);
+          else window.removeEventListener('beforeunload', warn);
           const result = calculation(new FormData(form));
           form.querySelector('output')!.textContent = result
             ? 'Revision total AED ' + amount(result.total)
@@ -211,21 +219,27 @@ const meta = routeMeta['/admin/quote'];
           const status = form.querySelector<HTMLElement>('[role=status]')!;
           if (button.disabled) return;
           button.disabled = true;
+          form.inert = true;
           try {
             const res = await fetch('/admin/crm-api', {
               method: 'POST',
               headers: { 'x-shop-admin': '1' },
               body: new FormData(form),
+              redirect: 'error',
             });
             if (res.ok) {
+              window.removeEventListener('beforeunload', warn);
               location.reload();
               return;
             }
-            status.textContent =
-              res.status === 409 ? 'Enquiry changed. Reload before saving.' : 'Unable to save. Check values and dates.';
+            if (res.status === 409) {
+              status.textContent = 'Enquiry changed. Keep this tab open and copy your edits into the latest revision.';
+              form.querySelector<HTMLAnchorElement>('#latest')!.hidden = false;
+            } else status.textContent = 'Unable to save. Check values and dates.';
           } catch {
             status.textContent = 'Check the latest revision before retrying.';
           }
+          form.inert = false;
           button.disabled = false;
         };
       }

@@ -189,6 +189,8 @@ Migration 0013 adds `studio_gallery`. During confirmed publication the browser p
 
 ### Studio publishing and sales data
 
+The protected lead endpoint can recover a missing form after staff confirmation. One conditional insert reads the reference and Dubai date from an accepted receipt. A reference conflict leaves the original lead untouched. The existing insert trigger attributes a recovered form to Unattributed once. No delivery service is called.
+
 The 34 original pages remain seeded by the collections. Migration 0014 adds a listing hub, visibility state and order for editor-created paths. Public reads add only published entries to routes, search, listings and the studio sitemap. Offline snapshots continue to use defaults. Migration 0015 records one previous text projection and adds file and usage views over page photos, gallery rows and retained unused bytes. Media reads distinguish public usage from private editor access. The CRM store stays separate.
 
 Migration 0016 adds a validated originating path to enquiries and an independent reference receipt after provider acceptance. The dashboard compares receipts with lead rows. If both writes fail, reconciliation requires logs and the mail inbox. The browser guards in-flight submissions and reuses the provider idempotency reference for unchanged retries. Dubai-day conversion totals add enquiry starts and exits before confirmation. They cannot identify individual journeys.

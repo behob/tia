@@ -1,5 +1,17 @@
 # Tasks and progress
 
+## Studio reliability
+
+Local work on top of `2a15893` follows the [five-hour plan](next-five-hours.md). No migration or release is required to run the tests.
+
+1. Done locally. Staff can recover an inbox-matched receipt once. The isolated suite checks cancellation, denied and unknown requests, a failed save, duplicate protection, the original Dubai date and a single demand increment.
+2. Done locally. Quotation edits warn before navigation. Chromium tested conflicting tabs, failed saves, row changes, saved print totals and PDF output.
+3. Done locally. Release checks cover signed-out admin routes, studio sitemap entries, canonical URLs and attributed Contact links. Both environment fixtures and seven failures passed. The built Worker passed the read-only checks against isolated D1.
+4. Done locally. `npm run test:restore` passed empty and populated SQL round trips and rejected simulated schema, receipt, quotation and image damage. Added the rehearsal to CI.
+5. Done locally on 20 December 2026. `npm run verify` passed with zero Astro diagnostic errors, warnings or hints across 365 files. The build still logs the existing dynamic-route warnings. `npm run test:shop` passed with 2,790 verified original WebPs, all 34 studio routes and checks at 390px and 1440px. `npm run audit:release -- --built`, Prettier on changed source and scripts, and `git diff --check` passed.
+
+The isolated browser could not resolve the live Turnstile script. Provider tests used mocks. No real messages, live edits, remote restore, deployment or authenticated staging checks were performed. See the [release gates](runbook.md#release-and-recovery-checks).
+
 ## Studio sales batch
 
 Implemented on `codex/studio-sales`. [Release steps](runbook.md#studio-sales-rollout) and [editor instructions](shop-admin.md#new-studio-entries-and-photos) cover the four migrations. Merged into main after staging and production reached 0017.

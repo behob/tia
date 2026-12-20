@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
+import { checkStudioRelease } from '../studio-release.mjs';
 
 export async function checkStudio(page, base, headers) {
+  await checkStudioRelease((path) => fetch(base + path, { redirect: 'manual' }), 'staging');
   const api = base + '/admin/studio-api';
   const editor = base + '/admin/studio/';
   assert.equal((await fetch(editor)).status, 403);

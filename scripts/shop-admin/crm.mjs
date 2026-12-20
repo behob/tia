@@ -54,6 +54,12 @@ export async function checkCrm(page, base, headers) {
   await page.setViewportSize({ width: 390, height: 844 });
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   const editor = page.locator('form');
+  let warnings = 0;
+  const onDialog = (dialog) => {
+    warnings++;
+    return dialog.accept();
+  };
+  page.on('dialog', onDialog);
   await editor.locator('[name=description]').fill('Panel');
   await editor.locator('[name=quantity]').fill('3');
   await editor.locator('[name=unit]').fill('50.05');
@@ -68,6 +74,7 @@ export async function checkCrm(page, base, headers) {
   const invalid = page.waitForResponse((r) => r.url() === api);
   await save.click();
   assert.equal((await invalid).status(), 400);
+  assert.equal(await editor.locator('[name=description]').last().inputValue(), 'Assembly');
   await editor.locator('[name=discount]').fill('5.12');
   assert.match(await editor.locator('output').innerText(), /165\.03/);
   const stale = new FormData();
@@ -79,8 +86,49 @@ export async function checkCrm(page, base, headers) {
     409,
   );
   assert.match(await page.locator('h1').innerText(), /Rev 1/);
+  const other = await page
+    .context()
+    .browser()
+    .newPage({ extraHTTPHeaders: headers, viewport: { width: 1440, height: 960 } });
+  await other.goto(quote);
+  const dirty = () => other.evaluate(() => !dispatchEvent(new Event('beforeunload', { cancelable: true })));
+  assert.equal(await dirty(), false);
+  await other.locator('#add').click();
+  assert(await dirty());
+  await other.locator('[data-remove]').last().click();
+  assert.equal(await dirty(), false);
+  await other.locator('[name=description]').first().fill('Unsaved alternative');
+  assert(await dirty());
+  const warning = other.waitForEvent('dialog');
+  const leave = other.getByText('Latest', { exact: true }).click();
+  const dialog = await warning;
+  assert.equal(dialog.type(), 'beforeunload');
+  await dialog.dismiss();
+  await leave;
   await editor.locator('[name=quantity]').first().fill('4');
   await submit(save);
+  page.off('dialog', onDialog);
+  assert.equal(warnings, 0);
+  await other.locator('[type=submit]').click();
+  await other.locator('#latest').waitFor();
+  assert(await other.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await other.setViewportSize({ width: 390, height: 844 });
+  assert(await other.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  assert(await dirty());
+  assert.equal(await other.locator('[name=description]').first().inputValue(), 'Unsaved alternative');
+  assert.match(await other.locator('#print').innerText(), /revision 1/);
+  await other.emulateMedia({ media: 'print' });
+  assert.match(await other.locator('strong').innerText(), /165\.03/);
+  assert.doesNotMatch(await other.locator('body').innerText(), /Unsaved alternative/);
+  await other.emulateMedia({ media: 'screen' });
+  const opened = other.waitForEvent('popup');
+  await other.locator('#latest').click();
+  const latest = await opened;
+  assert.match(await latest.locator('h1').innerText(), /Rev(?:ision)? 2/);
+  assert.equal(await latest.locator('[name=description]').first().inputValue(), 'Panel');
+  await latest.close();
+  await other.close();
+  console.log('Quotation leave warning, failed save, two-tab conflict and saved print totals passed.');
   assert.match(await page.locator('strong').innerText(), /215\.08/);
   await page.goto(quote + '&version=1');
   assert.match(await page.locator('strong').innerText(), /165\.03/);

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { checkStudioRelease } from './studio-release.mjs';
 const [prod, stage] = ['wrangler.json', 'wrangler.staging.json'].map((file) => JSON.parse(readFileSync(file)));
 assert.equal(stage.name, 'tia-staging');
 assert.equal(prod.workers_dev, false);
@@ -21,15 +22,14 @@ const target = process.argv[2];
 const host = { production: 'https://tiadecors.com', staging: 'https://tia-staging.b2bijith.workers.dev' }[target];
 if (target) {
   assert(typeof host === 'string');
+  const request = (path, headers = {}) =>
+    fetch(host + path, { headers, redirect: 'manual', signal: AbortSignal.timeout(30000) });
   async function get(path, status = 200, headers = {}) {
-    const r = await fetch(host + path, { headers, redirect: 'manual', signal: AbortSignal.timeout(30000) });
+    const r = await request(path, headers);
     assert.equal(r.status, status, path);
     return r;
   }
-  for (const path of ['/admin/', '/admin/api', '/admin/blog/', '/admin/studio/']) {
-    const r = await get(path, target === 'production' ? 302 : 403);
-    if (r.status === 302) assert(new URL(r.headers.get('location')).hostname.endsWith('.cloudflareaccess.com'));
-  }
+  await checkStudioRelease(request, target);
   const cards = await get('/api/shop/catalogue?cards=1');
   const etag = cards.headers.get('etag');
   assert(etag);
@@ -47,7 +47,7 @@ if (target) {
     assert.equal(image.headers.get('x-shop-storage'), 'r2');
     assert.equal(image.headers.get('content-type'), 'image/webp');
   }
-  for (const path of ['/shop-sitemap.xml', '/blog-sitemap.xml', '/studio-sitemap.xml']) {
+  for (const path of ['/shop-sitemap.xml', '/blog-sitemap.xml']) {
     const xml = await (await get(path)).text();
     assert(xml.includes('<loc>') && !xml.includes('/admin/'));
   }

@@ -3,7 +3,8 @@ import { checkStudio } from './studio.mjs';
 import { checkBlog } from './blog.mjs';
 import assert from 'node:assert/strict';
 import { spawn, execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { globSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
 import { resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from '@playwright/test';
@@ -38,6 +39,7 @@ try {
     stdio: 'pipe',
   });
   const leadId = 'aaaa0000-aaaa-4000-8000-000000000000';
+  const missingId = crypto.randomUUID();
   execFileSync(
     process.execPath,
     [
@@ -50,7 +52,7 @@ try {
       db,
       '--command',
       `INSERT INTO enquiries(reference,received,designs) VALUES('${leadId}',date('now','+4 hours','-90 days'),'[]');
-      INSERT INTO accepted_forms(reference,received) VALUES('${leadId}',date('now')),('missing-example',date('now'));
+       INSERT INTO accepted_forms(reference,received) VALUES('${leadId}',date('now')),('${missingId}','2024-01-02');
       UPDATE enquiries SET studio_path='/services/residential-interior-design/' WHERE reference='${leadId}';
       INSERT INTO enquiries(reference,received,designs,status,follow_up) VALUES
       ('closed-case',date('now','+4 hours','-30 days'),'[]','closed','2020-01-01'),
@@ -335,6 +337,10 @@ try {
   const page = await browser.newPage({ extraHTTPHeaders: headers, viewport: { width: 1440, height: 1070 } });
   page.setDefaultTimeout(8000);
   const errors = [];
+  page.on('requestfailed', (request) => {
+    if (request.failure()?.errorText === 'net::ERR_NAME_NOT_RESOLVED')
+      console.error('DNS lookup failed for', new URL(request.url()).hostname, request.resourceType());
+  });
   page.on('response', async (res) => {
     if (res.url() === api && !res.ok()) console.error('Admin API:', res.status(), (await res.json()).error);
   });
@@ -1051,7 +1057,7 @@ try {
   assert.match(await page.locator('.demand .leaders').innerText(), /Walls · 1 sent/);
   assert.equal(await leads.locator('dl dd').count(), 5);
   const missing = await leads.locator('.missing-receipts').innerText();
-  assert(missing.includes('missing-example') && !missing.includes(leadId));
+  assert(missing.includes(missingId) && !missing.includes(leadId));
   assert.match(await leads.locator('.periods').innerText(), /1 won of 2 received .50.0%/);
   assert.match(await leads.locator('.periods').innerText(), /0 won of 1 received .0.0%/);
   assert(await leads.evaluate((el) => el.scrollWidth <= el.clientWidth));
@@ -1111,6 +1117,40 @@ try {
   assert.equal(await leads.locator('summary').count(), 0);
   await page.goto(base + '/admin/?reference=' + manualId);
   assert.match(await leads.locator('summary').innerText(), /Lost · budget/);
+  const recovery = { recover: true, reference: missingId };
+  assert.equal((await leadChange(recovery, {})).status, 403);
+  assert.equal((await leadChange({ recover: true })).status, 409);
+  assert.equal((await leadChange({ recover: true, reference: leadId })).status, 409);
+  const recover = leads.getByRole('button', { name: 'Recover form ' + missingId });
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  assert(await leads.evaluate((el) => el.scrollWidth <= el.clientWidth));
+  page.once('dialog', (dialog) => dialog.dismiss());
+  await recover.click();
+  assert(await recover.isVisible());
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route('**/admin/api?lead', (route) => route.fulfill({ status: 503 }), { times: 1 });
+  page.once('dialog', (dialog) => dialog.accept());
+  await recover.click();
+  await leads.getByText(/Unable to recover/).waitFor();
+  assert(await leads.evaluate((el) => el.scrollWidth <= el.clientWidth));
+  page.once('dialog', (dialog) => dialog.accept());
+  await recover.click();
+  await page.waitForURL('**/?reference=' + missingId + '#leads');
+  assert.equal(await leads.locator('.missing-receipts').count(), 0);
+  assert.match(await leads.locator('summary').innerText(), /2024-01-02.*new.*Form/s);
+  assert.equal((await leadChange(recovery)).status, 409);
+  const [database] = globSync('v3/d1/**/*.sqlite', { cwd: db }).filter((file) => !file.endsWith('metadata.sqlite'));
+  const check = new DatabaseSync(resolve(db, database), { readOnly: true });
+  try {
+    assert.equal(check.prepare('SELECT designs FROM enquiries WHERE reference=?').get(missingId).designs, '[]');
+    assert.equal(
+      check.prepare("SELECT sum(count) AS n FROM design_demand WHERE day='2024-01-02' AND event='sent'").get().n,
+      1,
+    );
+  } finally {
+    check.close();
+  }
+  console.log('Form recovery passed with original date, access checks and one demand increment.');
   await checkCrm(page, base, headers);
   await checkStudio(page, base, headers);
   assert.deepEqual(errors, []);

@@ -90,6 +90,10 @@ Accept up to six service or twelve project gallery photos, with descriptions, ca
 
 ## Studio sales workflow
 
+Warn staff before leaving an edited quotation. On a revision conflict, preserve the current inputs and offer the latest version in another tab. The print action identifies the saved revision.
+
+After matching an accepted receipt to the inbox, staff can recover one missing form lead with the original date and reference. Recovery must preserve existing leads, avoid duplicate demand counts and never resend email.
+
 Staff can reserve a new URL from a blank page or a text copy, manage publication and ordering, reuse approved photos and recover the preceding text. Keep draft-only media private. Support featured projects, category navigation and keyboard, touch and zoom access to project photos.
 
 Visitors can carry a selected project or service into a guided enquiry and review a WhatsApp draft. Keep contact details out of tab storage and event analytics. Track accepted forms missing lead metadata. Staff can prepare itemised, versioned AED estimates for open enquiries and print a saved revision. Saving must preserve earlier revisions, reject stale writes and never send a message.

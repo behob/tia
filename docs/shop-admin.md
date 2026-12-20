@@ -124,7 +124,11 @@ Open **Studio media** at `/admin/media/` to search saved studio photos by filena
 
 ### Enquiry guide and quotations
 
-The optional guide retains project fields in the current tab. Clear them for a different project. Contact WhatsApp drafts can include the originating studio page, selection and optional details. Staff should check **Studio enquiries** for accepted references missing a lead and match them against the inbox before manual entry. When D1 itself is unavailable, check Worker logs for the reference. No contact text is copied into this reconciliation record.
+Unsaved quotation edits stay in the current page only. If the enquiry changes while you are editing, use **Open latest in a new tab**, compare the versions and copy the changes you still need. The print button names the saved revision it prints. Save first to include new edits.
+
+The optional guide retains project fields in the current tab. Clear them for a different project. Contact WhatsApp drafts can include the originating studio page, selection and optional details.
+
+In **Studio enquiries**, match a missing form reference against the inbox and check that staff have not already entered it manually. Choose **Recover form** and confirm. This restores the reference, original Dubai date and form source without sending email. Check the inbox for design choices, appointment and contact details. These are absent from the receipt. If another editor already recovered the form, reload the list. When D1 was unavailable for both writes, check Worker logs and the inbox for the reference.
 
 Use **Quotation** on the CRM card or **Itemised quotation** under Studio enquiries. For an open enquiry, enter up to 30 lines with whole quantities from 1 to 9,999 and AED unit prices. Apply an optional fixed AED discount up to the subtotal. Set validity and an optional follow-up in Dubai dates. Keep personal information out of line items. Saving updates the estimate and follow-up. Mark sent or negotiating separately after contacting the customer.
 

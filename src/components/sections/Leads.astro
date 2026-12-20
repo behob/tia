@@ -119,11 +119,19 @@ const periods = (['current', 'previous'] as const).map((key) => {
       receipts.results.length > 0 && (
         <div class="missing-receipts">
           <strong>Accepted forms missing from enquiries</strong>
-          <p>Check the studio inbox for these references before adding a record. Showing up to 25.</p>
+          <p>
+            Match the reference in the inbox first. Recovery restores only the reference and date. Showing up to 25.
+          </p>
           {receipts.results.map((row) => (
-            <p>
-              {row.received} · {row.reference}
-            </p>
+            <form method="post" data-reference={row.reference} data-recover>
+              <p>
+                {row.received} · {row.reference}
+              </p>
+              <button type="submit" aria-label={'Recover form ' + row.reference}>
+                Recover form
+              </button>
+              <output aria-live="polite" />
+            </form>
           ))}
         </div>
       )
@@ -389,6 +397,7 @@ const periods = (['current', 'previous'] as const).map((key) => {
   }
 
   #leads {
+    overflow-wrap: anywhere;
     margin: 24px 0;
     background: white;
     border: 1px solid #e8e6e0;

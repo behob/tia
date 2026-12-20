@@ -74,6 +74,7 @@
     "build:release": "npm run audit:release && npm run build:legacy && npm run build && npm run audit:release -- --built",
     "backup:studio": "node scripts/shop-admin/recovery.mjs",
     "restore:check": "node scripts/shop-admin/recovery.mjs --verify",
+    "test:restore": "node scripts/shop-admin/test-restore.mjs",
     "test:shop": "node scripts/shop-admin/test.mjs",
     "smoke:release": "node scripts/check-release.mjs"
   },

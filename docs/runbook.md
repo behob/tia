@@ -70,6 +70,8 @@ To suspend shop/blog editing without touching data, revoke the Cloudflare Access
 
 ## Release and recovery checks
 
+Local reliability verification on 20 December 2026 used the working tree based on `2a15893`. The [execution record](tasks.md#studio-reliability) covers the local checks. No migration is needed beyond 0017. Before releasing, verify the candidate commit on staging, run the targeted smoke suite and check both staff workflows with authorized test data. Confirm the production Worker version separately after release and repeat the signed-out checks. The database ledger alone does not confirm either deployment.
+
 Run npm run verify, npm run test:shop with the complete design fixtures, then npm run audit:release -- --built. Use npm run smoke:release -- staging after deploying with the isolated config. After the owner pushes, verify the actual production version, then run npm run smoke:release -- production. CI verification and the Workers build are independent. Wait for both, including when an administrator can bypass branch checks.
 
 Before schema changes, pause editorial writes and run npm run backup:studio with an authenticated Wrangler account. Optionally point SHOP_DESIGN_DIR at the verified original WebPs to avoid downloading matching bytes. A timestamped private .wrangler/backups folder contains D1 SQL, WebPs and a hash manifest. Protect this directory, keep an encrypted copy outside the working tree and exclude it from Git. Repeat before each migration and schedule daily on a protected authenticated host. Backups are separate reads, so repeat if media changed during export.
@@ -130,6 +132,10 @@ On 20 December 2026 staging applied 0011, 0012 and 0013 in order. Production app
 Recovery used Cloudflare Time Travel bookmarks in the ignored `.wrangler/backups/studio-0013/` directory. The verified local media copy matched all 2,790 staging and 2,823 production R2 objects. No D1 export was downloaded. Staging Worker 355aec70 predates the studio routes. Its existing smoke checks passed, while the current suite reported 404 for `/admin/studio/` on that Worker.
 
 ## Studio sales rollout
+
+Run `npm run test:restore` for a disposable local D1 rehearsal with synthetic data. CI runs this separately. It exports empty and populated databases and reloads the SQL into SQLite. It checks receipts, revisions, photo hashes and deliberately damaged fixture copies. `npm run restore:check -- SNAPSHOT_NAME` also requires a migration ledger at 0017 or later and the studio schema. Treat older or unversioned backups as historical and use their matching code for recovery. Compare real counts against a separately recorded inventory before cutover. Neither check rehearses Cloudflare Time Travel.
+
+Use `npm run smoke:release` without a target for offline configuration isolation. With a staging or production target the read-only suite also checks signed-out CRM, quotation, media and editor routes, the studio sitemap and two original detail pages. The detail checks require production canonicals and Contact links carrying the originating studio path. A successful Access redirect alone cannot verify the Worker. Compare the deployed version and build commit separately. The write-only studio API is exercised only in isolated local tests.
 
 The branch requires [0014](../migrations/0014_studio_entries.sql), [0015](../migrations/0015_studio_library.sql), [0016](../migrations/0016_project_guide.sql) and [0017](../migrations/0017_quotations.sql) in sequence after 0013. The migration record below covers both remote databases.
 

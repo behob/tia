@@ -1,4 +1,4 @@
-import { DatabaseSync } from 'node:sqlite';
+import { restoreDatabase } from './restore.mjs';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, mkdirSync, writeFileSync } from 'node:fs';
@@ -86,10 +86,7 @@ if (!verify) {
 }
 const { keys, sql } = read(manifest);
 assert.equal(hash(readFileSync(file)), sql);
-const db = new DatabaseSync(':memory:');
-db.exec(readFileSync(file, 'utf8'));
-assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check, 'ok');
-assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), []);
+const db = restoreDatabase(readFileSync(file, 'utf8'));
 for (const [digest, image] of designs) assert.equal(keys['designs/' + image], digest);
 for (const row of db
   .prepare('SELECT object_key FROM blog_media UNION SELECT object_key FROM shop_media WHERE object_key IS NOT NULL')

@@ -16,6 +16,18 @@ function validDate(date: unknown) {
 }
 export async function writeLead(db: D1Database, input: Record<string, unknown>) {
   const { reference, revision, status, date, quotation = '', value = '', reason = '', design = '' } = input;
+  if (input.recover === true) {
+    if (typeof reference !== 'string' || !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(reference)) return 400;
+    const result = await db
+      .prepare(
+        `INSERT INTO enquiries(reference,received,designs,source)
+         SELECT reference,received,'[]','form' FROM accepted_forms WHERE reference=?
+         ON CONFLICT(reference) DO NOTHING`,
+      )
+      .bind(reference)
+      .run();
+    return result.meta.changes ? 200 : 409;
+  }
   if (
     typeof reference !== 'string' ||
     !/^[a-f0-9-]{36}$/.test(reference) ||

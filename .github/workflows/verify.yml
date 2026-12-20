@@ -19,6 +19,7 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run verify
+      - run: npm run test:restore
       - run: npm run test:shop
       - uses: actions/upload-artifact@v6
         if: failure()
