@@ -1,6 +1,14 @@
 # Tiadecors
 
-Architecture & interior design website built with [Astro](https://astro.build) and deployed on [Cloudflare Workers](https://workers.cloudflare.com).
+[Visit the website](https://tiadecors.com) · [Getting started](#getting-started) · [Configuration](#environment-variables) · [Commands](#scripts) · [Project structure](#project-structure)
+
+Tiadecors is an architecture and interior design website built with [Astro](https://astro.build) and deployed on [Cloudflare Workers](https://workers.cloudflare.com). This repository powers the public site, a blog and an enquiry-based design catalogue, together with protected content administration.
+
+## Maintainer documentation
+
+[Blog administration](docs/blog-admin.md) · [Shop administration](docs/shop-admin.md) · [Implementation and publishing](docs/website-audit-implementation.md) · [Launch readiness](docs/launch-readiness.md) · [Security policy](SECURITY.md)
+
+Local verification and live-service checks are distinct. Follow the release guidance before changing production configuration or deploying.
 
 ## Stack
 
@@ -16,14 +24,16 @@ Architecture & interior design website built with [Astro](https://astro.build) a
 
 Use Node 24 to match CI. Astro 7.5.2 requires at least Node 22.23.4.
 
+Copy `.env.example` to `.env` and fill in the values for the services you need; see [Environment Variables](#environment-variables). Then install dependencies and start the development server:
+
 ```bash
 npm ci
 npm run dev
 ```
 
-### Local agent toolchain
+### Optional local agent toolchain
 
-This checkout has an ignored project-local Node 24/npm 11 toolchain and Playwright Chromium in `.cache/`. To use them in a shell from the project root:
+Some environments may have an ignored project-local Node 24/npm 11 toolchain and Playwright Chromium in `.cache/`. If present, use them in a shell from the project root:
 
 ```bash
 export PATH="$PWD/.cache/toolchain/node_modules/.bin:$PATH"
