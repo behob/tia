@@ -55,6 +55,7 @@ export async function handleForm(
     ['budget', 'Budget (AED)'],
     ['timeline', 'Timeline'],
     ['reply', 'Preferred reply'],
+    ['project', 'Project type'],
   ];
   if (
     kind === 'contact' &&

@@ -5,6 +5,19 @@ interface Props {}
 <details open>
   <summary>Project details (optional)</summary>
   <label
+    >Project type
+    <select aria-label="Project type" name="project" class="form-control">
+      <option value="">Select a project type (optional)</option>
+      <option>Apartment</option>
+      <option>Villa</option>
+      <option>Office or workspace</option>
+      <option>Retail</option>
+      <option>Restaurant or cafe</option>
+      <option>Hotel or resort</option>
+      <option>Furniture or joinery only</option>
+    </select>
+  </label>
+  <label
     >Room dimensions<input class="form-control" maxlength="80" name="dimensions" placeholder="e.g. 4 × 5 m" /></label
   >
   <label

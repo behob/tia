@@ -37,7 +37,21 @@ assert.equal(calls.length, 2);
 assert.equal(JSON.parse(calls[1][1].body).reply_to, valid.email);
 assert.equal(JSON.parse(calls[1][1].body).to[0], env.CONTACT_EMAIL);
 reset();
-for (const invalid of [{ area: 'a'.repeat(81) }, { reply: 'invalid' }, { timeline: 'first\nsecond' }]) {
+for (const project of ['', 'Villa', 'a'.repeat(80)]) {
+  assert.equal((await handleForm(request({ ...valid, project }), env, 'contact', mock)).status, 200);
+  const { text } = JSON.parse(calls[1][1].body);
+  if (project) assert(text.includes('Project type: ' + project));
+  else assert(!text.includes('Project type:'));
+  reset();
+}
+for (const invalid of [
+  { project: 'a'.repeat(81) },
+  { project: 'Villa\nOffice' },
+  { project: 'Villa\rOffice' },
+  { area: 'a'.repeat(81) },
+  { reply: 'invalid' },
+  { timeline: 'first\nsecond' },
+]) {
   assert.equal((await handleForm(request({ ...valid, ...invalid }), env, 'contact', mock)).status, 400);
 }
 assert.equal(calls.length, 0);
