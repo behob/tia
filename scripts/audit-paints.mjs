@@ -94,8 +94,35 @@ function checkDns(path) {
     'Expected a secure resolver job',
   );
   const config = events.findLast((e) => e.type === types.DNS_CONFIG_CHANGED && +e.time <= +query.time)?.params;
+  const configuredTemplates = config?.doh_config?.templates;
+  const templates =
+    typeof configuredTemplates === 'string'
+      ? [configuredTemplates]
+      : Array.isArray(configuredTemplates)
+        ? configuredTemplates
+        : [];
+  const isCloudflareDoh = templates.length > 0 && templates.every((template) => {
+    if (typeof template !== 'string') return false;
+
+    let url;
+    try {
+      url = new URL(template.replace('{?dns}', ''));
+    } catch (error) {
+      if (error instanceof TypeError) return false;
+      throw error;
+    }
+
+    return (
+      url.protocol === 'https:' &&
+      url.hostname === 'cloudflare-dns.com' &&
+      url.port === '' &&
+      url.pathname === '/dns-query' &&
+      url.username === '' &&
+      url.password === ''
+    );
+  });
   assert(
-    config?.secure_dns_mode === 2 && JSON.stringify(config.doh_config).includes('cloudflare-dns.com'),
+    config?.secure_dns_mode === 2 && isCloudflareDoh,
     'Expected strict Cloudflare DNS over HTTPS',
   );
 }

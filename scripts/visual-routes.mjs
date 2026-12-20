@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync, existsSync, statSync, createReadStream } from 'node:fs';
 import { join, extname } from 'node:path';
 import http from 'node:http';
+import { resolveStaticFile } from './visual-route-files.mjs';
 
 const routes = [
   '/',
@@ -67,24 +68,8 @@ if (!baseURL) {
     '.ico': 'image/x-icon',
   };
 
-  const resolveFile = (pathname) => {
-    let clean = decodeURIComponent(pathname.split('?')[0]);
-    if (clean.endsWith('/')) clean += 'index.html';
-    let target = join(distDir, clean);
-    if (existsSync(target) && statSync(target).isDirectory()) {
-      target = join(target, 'index.html');
-    }
-    if (!existsSync(target) && existsSync(target + '.html')) {
-      target = target + '.html';
-    }
-    if (!existsSync(target) && existsSync(join(target, 'index.html'))) {
-      target = join(target, 'index.html');
-    }
-    return existsSync(target) && statSync(target).isFile() ? target : null;
-  };
-
   localServer = http.createServer((req, res) => {
-    const file = resolveFile(req.url || '/');
+    const file = resolveStaticFile(distDir, req.url || '/');
     if (!file) {
       res.writeHead(404, { 'Content-Type': 'text/plain' });
       return res.end('Not Found: ' + req.url);
