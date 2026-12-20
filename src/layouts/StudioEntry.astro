@@ -1,0 +1,72 @@
+---
+import type { StudioPage } from '../lib/studio/pages';
+import Layout from './Layout.astro';
+import PageHeader from '../components/ui/PageHeader.astro';
+import StudioImage from '../components/ui/StudioImage.astro';
+import StudioDetails from '../components/sections/StudioDetails.astro';
+import StudioEnquiry from '../components/sections/StudioEnquiry.astro';
+interface Props {
+  page: StudioPage;
+}
+const { page } = Astro.props;
+const { fields: f, path, group } = page;
+const project = group === 'Portfolio',
+  url = new URL(path, Astro.site).href;
+const schema = {
+  '@context': 'https://schema.org',
+  '@type': project ? 'CreativeWork' : 'Service',
+  url,
+  name: f.title,
+  description: f.summary,
+  image: new URL(f.heroImage, Astro.site).href,
+};
+---
+
+<Layout
+  title={f.seoTitle}
+  description={f.seoDescription}
+  canonical={url}
+  ogImage={f.heroImage}
+  jsonLd={schema}
+  breadcrumb={[
+    { name: 'Home', href: '/' },
+    { name: group, href: page.hub! },
+    { name: f.title, href: path },
+  ]}
+>
+  <PageHeader title={f.title} parentLabel={group} parentHref={page.hub!} currentPage={f.title} />
+  <article class="entry container">
+    {project && <p>{[f.projectType, f.location, f.year, f.client].filter(Boolean).join(' · ')}</p>}
+    <StudioImage src={f.heroImage} alt={f.heroAlt} loading="eager" />
+    <p class="lead">{f.summary}</p>
+    <StudioDetails fields={f} project={project} />
+    {
+      f.result && (
+        <section>
+          <>
+            <h2>Project outcome</h2>
+            <p>{f.result}</p>
+          </>
+        </section>
+      )
+    }
+    <StudioEnquiry fields={f} project={project} url={url} />
+  </article>
+</Layout>
+<style>
+  .entry {
+    max-width: 1140px;
+    padding-block: 60px;
+    overflow-wrap: anywhere;
+  }
+  .entry :global(> img) {
+    width: 100%;
+    height: auto;
+  }
+  .lead {
+    margin: 30px 0;
+    white-space: pre-line;
+    font-size: 21px;
+    line-height: 1.6;
+  }
+</style>

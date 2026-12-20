@@ -1,11 +1,15 @@
 ---
+import StudioEntry from '../../layouts/StudioEntry.astro';
+import { readPages } from '../../lib/studio/pages';
 import ProjectDetails from '../../layouts/ProjectDetails.astro';
 import { portfolioDetailPages } from '../../data/detailPages';
 export function getStaticPaths() {
   return portfolioDetailPages.map((p) => ({ params: { slug: p.slug } }));
 }
 const project = portfolioDetailPages.find((p) => p.slug === Astro.params.slug);
-if (!project) return new Response('Project not found', { status: 404 });
+const path = '/portfolio/' + Astro.params.slug + '/';
+const page = project ? null : (await readPages(Astro.isPrerendered, [path])).get(path);
+if (!page && !project) return new Response('Project not found', { status: 404 });
 ---
 
-<ProjectDetails project={project} />
+{page ? <StudioEntry page={page} /> : <ProjectDetails project={project!} />}

@@ -20,6 +20,9 @@ export interface StudioPage {
   fields: Fields;
   revision: number;
   updated?: string;
+  state?: string;
+  hub?: string;
+  position?: number;
   categories?: string[];
 }
 const originals = new Map<string, StudioPage>();
@@ -194,6 +197,24 @@ export function initialPage(path: string) {
   return originals.get(path);
 }
 export const paths = [...originals.keys()];
+export function validHub(hub: string, project: boolean) {
+  return hubs.some(([path, group]) => path === hub && group === (project ? 'Portfolio' : 'Services'));
+}
+export function newFields(project: boolean): Fields {
+  const image = '/assets/img/service/service-details-img-1.webp';
+  return {
+    title: '',
+    summary: '',
+    seoTitle: '',
+    seoDescription: '',
+    heroImage: image,
+    heroAlt: '',
+    cardImage: image,
+    cardAlt: '',
+    ...extraFields(project),
+    ...(project ? { client: '', location: '', projectType: '', year: '', result: '' } : {}),
+  };
+}
 export async function readPages(snapshot: boolean, pathsToLoad = paths, strict = false) {
   const pages = new Map<string, StudioPage>();
   for (const path of pathsToLoad) {
@@ -203,14 +224,35 @@ export async function readPages(snapshot: boolean, pathsToLoad = paths, strict =
   if (!snapshot) {
     try {
       const rows = await env.SHOP_DB.prepare(
-        'SELECT path,content,revision,updated FROM studio_pages WHERE path IN (SELECT value FROM json_each(?))',
+        `SELECT path,content,revision,updated,hub,state,position FROM studio_pages WHERE (? OR state='published') AND (path IN (SELECT value FROM json_each(?)) OR (hub IS NOT NULL AND (? OR hub IN (SELECT value FROM json_each(?))))) ORDER BY position,path`,
       )
-        .bind(JSON.stringify(pathsToLoad))
-        .all<{ path: string; content: string; updated: string; revision: number }>();
+        .bind(Number(strict), JSON.stringify(pathsToLoad), Number(pathsToLoad === paths), JSON.stringify(pathsToLoad))
+        .all<{
+          path: string;
+          content: string;
+          updated: string;
+          revision: number;
+          state: string;
+          hub: string;
+          position: number;
+        }>();
       for (const row of rows.results) {
-        const base = pages.get(row.path)!;
+        const project = row.path.startsWith('/portfolio/');
+        const base = pages.get(row.path) ?? {
+          group: project ? 'Portfolio' : 'Services',
+          path: row.path,
+          fields: newFields(project),
+          categories: [
+            project
+              ? ['Residential', 'Commercial', 'Hospitality'][hubs.findIndex((h) => h[0] === row.hub) - 3]
+              : initialPage(row.hub)?.fields.title || 'Services',
+          ],
+        };
         pages.set(row.path, {
           ...base,
+          state: row.state,
+          hub: row.hub,
+          position: row.position,
           revision: row.revision,
           updated: row.updated,
           fields: { ...base.fields, ...JSON.parse(row.content) },
@@ -234,8 +276,14 @@ export async function listing(path: string, snapshot: boolean) {
     ...(services ? servicePaths : projects.map((p) => projectPath(p.slug))),
   ]);
   const fields = pages.get(path)!.fields;
+  const additions = [...pages.values()].filter((p) => p.hub === path);
+  function insert<T>(original: T[], make: (page: StudioPage) => T) {
+    const out = original.slice();
+    for (const p of additions) out.splice(Math.min(out.length, (p.position || 1) - 1), 0, make(p));
+    return out;
+  }
   function cards<T extends { detailSlug: string; title: string; desc: string }>(items: T[]) {
-    return items.map((s) => {
+    const defaults = items.map((s) => {
       const page = pages.get(serviceHref(s.detailSlug))!;
       const { title, summary, cardImage, cardAlt } = page.fields;
       return {
@@ -246,7 +294,20 @@ export async function listing(path: string, snapshot: boolean) {
         alt: cardAlt ?? title,
       };
     });
+    if (!items.length || Object.is(items, iconServices)) return defaults;
+    return insert(defaults, (p) => ({
+      ...defaults[0],
+      title: p.fields.title,
+      desc: p.fields.summary,
+      detailSlug: p.path.split('/')[2],
+      cover: p.fields.cardImage,
+      alt: p.fields.cardAlt,
+    }));
   }
+  const projectLinks = insert(
+    projects.map((p) => projectPath(p.slug)),
+    (p) => p.path,
+  );
   const cardsForPath =
     path === '/service/'
       ? [...featureServices, ...iconServices]
@@ -255,7 +316,7 @@ export async function listing(path: string, snapshot: boolean) {
         : customFurnitureServices;
   const items = services
     ? cards([...cardsForPath]).map((s) => ({ name: s.title, href: serviceHref(s.detailSlug) }))
-    : projects.map((p) => ({ name: pages.get(projectPath(p.slug))!.fields.title, href: projectPath(p.slug) }));
+    : projectLinks.map((href) => ({ name: pages.get(href)!.fields.title, href }));
   const meta = {
     canonical: 'https://tiadecors.com' + path,
     ogImage: pages.get(items[0]?.href)?.fields.cardImage,
@@ -277,13 +338,12 @@ export async function listing(path: string, snapshot: boolean) {
     fields,
     meta,
     cards,
-    projects: projects.map((p) => {
-      const href = projectPath(p.slug);
+    projects: projectLinks.map((href) => {
       const f = pages.get(href)!.fields;
       return {
         href,
         title: f.title,
-        category: f.category,
+        category: f.category || pages.get(href)?.categories?.[0] || fields.title,
         image: f.cardImage,
         alt: f.cardAlt,
         location: f.location,

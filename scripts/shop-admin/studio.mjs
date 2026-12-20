@@ -40,7 +40,7 @@ export async function checkStudio(page, base, headers) {
   }
   for (const path of ['/services/unknown/', '/portfolio/unknown/'])
     assert.equal((await fetch(base + path)).status, 404);
-  const form = page.locator('form');
+  const form = page.locator('#editor');
   const noOverflow = async () =>
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Overflow at ' + page.url());
   const snapshot = async (name) => page.screenshot({ path: '.astro/studio-' + name + '.jpg' });
@@ -150,14 +150,18 @@ export async function checkStudio(page, base, headers) {
       .toString(),
     'WEBP',
   );
-  const galleryUrls = await photos.locator('img').evaluateAll((imgs) => imgs.map((img) => img.src));
+  const galleryUrls = await photos
+    .locator('img')
+    .evaluateAll((imgs) => imgs.map((img) => img.src.replace('/admin/studio-photo', '/api/studio-image')));
   assert.equal(galleryUrls.length, 2);
   for (const url of galleryUrls) {
     const r = await fetch(url);
     assert.equal(r.status, 200);
     assert.equal(r.headers.get('content-type'), 'image/webp');
   }
-  const photo = base + (await form.locator('.image img').first().getAttribute('src'));
+  const photo =
+    base +
+    (await form.locator('.image img').first().getAttribute('src')).replace('/admin/studio-photo', '/api/studio-image');
   assert(photo.includes('/api/studio-image?'));
   await form
     .locator('.image img')
@@ -255,5 +259,55 @@ export async function checkStudio(page, base, headers) {
   await form.locator('[name=summary]').fill('Studio check introduction');
   await publish();
   assert((await (await fetch(base + '/portfolio-2/')).text()).includes('Studio check introduction'));
+  for (const [section, hub] of [
+    ['services', '/service/'],
+    ['portfolio', '/portfolio-2/'],
+  ]) {
+    const path = '/' + section + '/release-sample/';
+    await page.goto(base + '/admin/' + section + '/');
+    await page.locator('.new-entry summary').click();
+    const create = page.locator('#create');
+    await create.locator('[name=title]').fill('Release sample');
+    assert.equal(await create.locator('[name=slug]').inputValue(), 'release-sample');
+    await create.locator('[name=hub]').selectOption(hub);
+    if (section === 'services') await create.locator('[name=copy]').selectOption(service);
+    await create.locator('button').click();
+    await form.waitFor();
+    assert.equal(await form.locator('[name=path]').inputValue(), path);
+    assert.equal((await fetch(base + path)).status, 404);
+    const saveEntry = async (state) => {
+      await form.locator('[name=state]').selectOption(state);
+      page.once('dialog', (d) => d.accept());
+      const loaded = page.waitForEvent('load');
+      await form.locator('[type=submit]').click();
+      await loaded;
+      assert.equal(await form.locator('[name=state]').inputValue(), state);
+    };
+    await form.locator('[name=summary]').fill('Example description');
+    await form.locator('[name=heroAlt]').fill('Example photo');
+    await form.locator('[name=heroImage]').setInputFiles(file);
+    await saveEntry('draft');
+    const src =
+      base +
+      (await form.locator('.image img').first().getAttribute('src')).replace(
+        '/admin/studio-photo',
+        '/api/studio-image',
+      );
+    assert.equal((await fetch(src)).status, 404);
+    await form
+      .locator('.image img')
+      .first()
+      .evaluate((img) => img.decode());
+    await saveEntry('published');
+    assert.equal((await fetch(src)).status, 200);
+    assert.equal((await fetch(base + path)).status, 200);
+    for (const url of [hub, '/search/', '/studio-sitemap.xml'])
+      assert((await (await fetch(base + url)).text()).includes(path), url);
+    await saveEntry('archived');
+    assert.equal((await fetch(src)).status, 404);
+    assert.equal((await fetch(base + path)).status, 404);
+    for (const url of [hub, '/search/', '/studio-sitemap.xml'])
+      assert(!(await (await fetch(base + url)).text()).includes(path), url);
+  }
   console.log('Studio editing, media, access, sitemap, 34 public routes and search passed.');
 }

@@ -1,6 +1,6 @@
 import { galleryData } from './gallery';
 import { webpDimensions, ShopError } from '../shop/store';
-import { initialPage, readPages, type Fields } from './pages';
+import { initialPage, newFields, validHub, readPages, type Fields } from './pages';
 
 export function limit(key: string) {
   if (key === 'seoTitle') return 120;
@@ -14,10 +14,25 @@ export function limit(key: string) {
   return 200;
 }
 export async function publish(db: D1Database, data: FormData) {
-  const path = String(data.get('path')),
-    original = initialPage(path);
-  if (!original) throw new ShopError('Unknown page.', 404);
-  const current = (await readPages(false, [path], true)).get(path)!;
+  const path = String(data.get('path'));
+  const pages = await readPages(false, undefined, true);
+  const current = pages.get(path);
+  if (!current) throw new ShopError('Unknown page.', 404);
+  const project = current.group === 'Portfolio';
+  const original = initialPage(path) ?? { fields: newFields(project), group: current.group };
+  const hub = current.hub ? String(data.get('hub')) : null;
+  const position = hub ? Number(data.get('position')) : 1;
+  const state = hub ? String(data.get('state')) : 'published';
+  if (
+    hub &&
+    (!validHub(hub, project) ||
+      !Number.isInteger(position) ||
+      position < 1 ||
+      position > 999 ||
+      !['draft', 'published', 'archived'].includes(state))
+  )
+    throw new ShopError('Check listing, position and status.');
+  if (current.hub && !hub) throw new ShopError('Choose a listing.');
   const revision = Number(data.get('revision'));
   if (!data.has('revision') || revision !== current.revision)
     throw new ShopError('Another editor saved first. Copy your changes and reload.', 409);
@@ -34,7 +49,7 @@ export async function publish(db: D1Database, data: FormData) {
       if (
         links.length > 6 ||
         links.some((link) => {
-          const target = typeof link === 'string' && initialPage(link);
+          const target = typeof link === 'string' && pages.get(link);
           return !target || !target.fields.heroImage || target.group === original.group;
         })
       )
@@ -60,6 +75,21 @@ export async function publish(db: D1Database, data: FormData) {
         throw new ShopError('Check the field ' + key + '.');
       fields[key] = value.trim();
     }
+  }
+  if (hub) {
+    if (!fields.title) throw new ShopError('Enter a page title.');
+    fields.seoTitle ||= fields.title.slice(0, 120);
+    fields.seoDescription ||= fields.summary.slice(0, 320);
+    if (state === 'published' && (!fields.summary || !fields.heroAlt || !fields.heroImage.startsWith('/api/')))
+      throw new ShopError('Add an introduction, hero photograph and alternative text before publishing.');
+    if (
+      !fields.cardImage.startsWith('/api/') ||
+      (fields.cardImage === current.fields.heroImage && !uploads.some((u) => u.key === 'cardImage'))
+    ) {
+      fields.cardImage = fields.heroImage;
+      fields.cardAlt = fields.heroAlt;
+    }
+    fields.cardAlt ||= fields.title;
   }
   if (fields.client && fields.client !== current.fields.client.trim() && data.get('clientPermission') !== 'confirmed')
     throw new ShopError('Confirm permission to publish the new client name or leave it blank.');
@@ -113,9 +143,9 @@ export async function publish(db: D1Database, data: FormData) {
           .bind(path, content, ...selection)
       : db
           .prepare(
-            `UPDATE studio_pages SET content=?,revision=revision+1,updated=CURRENT_TIMESTAMP WHERE path=? AND revision=? AND ${available}`,
+            `UPDATE studio_pages SET content=?,state=?,hub=?,position=?,revision=revision+1,updated=CURRENT_TIMESTAMP WHERE path=? AND revision=? AND ${available}`,
           )
-          .bind(content, path, revision, ...selection);
+          .bind(content, state, hub, position, path, revision, ...selection);
   const [result] = await db.batch([write, ...images]);
   if (!result.meta.changes) throw new ShopError('Page changed or upload expired. Copy your changes and reload.', 409);
   return { revision: revision + 1, fields };

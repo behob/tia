@@ -1,5 +1,5 @@
 import { webpDimensions, ShopError } from '../shop/store';
-import { initialPage } from './pages';
+import { readPages } from './pages';
 import { galleryItems, maxGallery, type Photo } from './details';
 
 async function image(file: FormDataEntryValue | null, small = false) {
@@ -12,7 +12,7 @@ async function image(file: FormDataEntryValue | null, small = false) {
 }
 export async function uploadGallery(db: D1Database, data: FormData) {
   const path = String(data.get('path'));
-  if (!initialPage(path)?.fields.heroImage) throw new ShopError('Choose a detail page.');
+  if (!(await readPages(false, [path], true)).get(path)?.fields.heroImage) throw new ShopError('Choose a detail page.');
   const revision = data.get('revision');
   if (typeof revision !== 'string' || !/^\d+$/.test(revision) || !Number.isSafeInteger(Number(revision)))
     throw new ShopError('Reload this page before uploading.');

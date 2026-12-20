@@ -1,4 +1,6 @@
 ---
+import StudioEntry from '../../layouts/StudioEntry.astro';
+import { readPages } from '../../lib/studio/pages';
 import ServiceDetails from '../../layouts/ServiceDetails.astro';
 import { serviceDetails } from '../../data/services';
 export function getStaticPaths() {
@@ -7,7 +9,9 @@ export function getStaticPaths() {
   }));
 }
 const service = serviceDetails.find((s) => s.detailSlug === Astro.params.slug);
-if (!service) return new Response('Service not found', { status: 404 });
+const path = '/services/' + Astro.params.slug + '/';
+const page = service ? null : (await readPages(Astro.isPrerendered, [path])).get(path);
+if (!page && !service) return new Response('Service not found', { status: 404 });
 ---
 
-<ServiceDetails service={service} />
+{page ? <StudioEntry page={page} /> : <ServiceDetails service={service!} />}

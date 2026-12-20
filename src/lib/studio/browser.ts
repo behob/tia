@@ -44,7 +44,7 @@ async function post(data: FormData) {
     body: data,
     redirect: 'error',
   });
-  const body = (await response.json()) as { error?: string; id?: string };
+  const body = (await response.json()) as { error?: string; path?: string; id?: string };
   if (!response.ok) throw Error(body.error || 'Could not publish. Check your connection and try again.');
   return body;
 }
@@ -144,7 +144,7 @@ function edit(form: HTMLFormElement) {
     const role = find<HTMLSelectElement>('select', row);
     if (photo) {
       row.dataset.id = photo.id;
-      image.src = galleryUrl(photo.id, true);
+      image.src = galleryUrl(photo.id, true).replace('/api/studio-image?', '/admin/studio-photo?');
       find<HTMLInputElement>('.alt', row).value = photo.alt;
       find<HTMLInputElement>('.caption', row).value = photo.caption;
       if (role) role.value = photo.role;
@@ -246,7 +246,13 @@ function edit(form: HTMLFormElement) {
       return message('Select one Before and one After photo.', true);
     if (
       !confirm(
-        'Publish changes to ' + data.get('path') + ' now? This replaces the live content and any removed photos.',
+        data.has('state')
+          ? 'Save ' +
+              data.get('path') +
+              ' as ' +
+              data.get('state') +
+              '? Draft and archived pages are removed from the public site.'
+          : 'Publish changes to ' + data.get('path') + ' now? This replaces the live content and any removed photos.',
       )
     )
       return;
@@ -290,5 +296,35 @@ function edit(form: HTMLFormElement) {
     }
   };
 }
-const form = document.querySelector('form');
+const form = document.querySelector<HTMLFormElement>('#editor');
 if (form) edit(form);
+
+const create = document.querySelector<HTMLFormElement>('#create');
+if (create) {
+  const title = create.querySelector<HTMLInputElement>('[name=title]')!,
+    slug = create.querySelector<HTMLInputElement>('[name=slug]')!;
+  let edited = false;
+  slug.oninput = () => {
+    edited = !!slug.value;
+  };
+  title.oninput = () => {
+    if (!edited)
+      slug.value = title.value
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .slice(0, 90)
+        .replace(/^-|-$/g, '');
+  };
+  create.onsubmit = async (e) => {
+    e.preventDefault();
+    const btn = create.querySelector('button')!;
+    btn.disabled = true;
+    try {
+      const result = await post(new FormData(create));
+      location.assign('?page=' + encodeURIComponent(result.path!));
+    } catch (error) {
+      create.querySelector('[role=status]')!.textContent = String(error);
+      btn.disabled = false;
+    }
+  };
+}
