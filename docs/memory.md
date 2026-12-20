@@ -1,6 +1,6 @@
 # Project memory
 
-Production contact forms use [Cloudflare Email Sending](runbook.md#contact-email-cutover) only. PR #9 removed newsletter signup and Resend. PR #10 removed the staging mail binding. Keep staging free of mail bindings and form secrets. Retries can duplicate email.
+Production uses Cloudflare Email Sending only. On 21 December 2026 (Dubai), [end-to-end contact verification](runbook.md#production-contact-verification) passed and the single test enquiry was closed. Keep staging free of mail bindings and form secrets (HTTP 503). Retries can duplicate email.
 
 [Studio reliability](tasks.md#studio-reliability) adds inbox-matched receipt recovery, quotation edit warnings and expanded release checks locally. Use `npm run test:restore` for synthetic D1 exports. Current restore verification requires a 0017 or newer ledger. No live rollout in this batch.
 

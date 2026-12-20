@@ -2,7 +2,7 @@
 
 ## Contact email migration
 
-Prepared locally with mocked acceptance, rejection, timeout and retry checks. MAIL-002 remains blocked pending [cutover prerequisites](runbook.md#contact-email-cutover) and authorized inbox verification.
+MAIL-002 completed on 21 December 2026 (Dubai). See the [contact verification](runbook.md#production-contact-verification) for live inbox and dashboard evidence. Failure and timeout tests used mocks.
 
 ## Studio reliability
 
@@ -82,7 +82,7 @@ The [live performance comparison](performance-baseline.md#before-shop-024-throug
 9. Link article closers to the enquiry form without retagging posts.
 10. Prefill the home process enquiry with Interior design.
 
-Released through 7fdab09. All ten changes passed production checks at 390 and 1440 pixels. CONTENT-001 still awaits owner review of proof figures, experience claims and testimonials. Pending team pages and testimonials stay visible. Pricing stays indexed and unchanged. Keep /service-2/ and /portfolio-2/ stable. MAIL-002 remains blocked pending approval and a test inbox. Form tests use mocks. No real message was sent.
+Released through 7fdab09. All ten changes passed production checks at 390 and 1440 pixels. CONTENT-001 still awaits owner review of proof figures, experience claims and testimonials. Pending team pages and testimonials stay visible. Pricing stays indexed and unchanged. Keep /service-2/ and /portfolio-2/ stable. This release used mocked form tests. See MAIL-002 for subsequent live verification.
 
 ## Shop experience and sales, 20 December 2026
 
@@ -201,7 +201,7 @@ Released in 57f9794. See the [verification run](https://github.com/behob/tia/act
 | A11Y-004    | P2       | done        | Replace generic image alternatives with decorative or content-specific alternatives.               | A11Y-001                                                      | Production decorative homepage assets have empty alternatives; informative imagery has content-specific text and none of the original generic values remain. The strengthened audit passes all 95 routes.                                                        |
 | DOC-002     | P2       | done        | Reconcile historical project descriptions without discarding migration history.                    | DOC-001                                                       | Date/correct obsolete MailChannels, global-script and teaser-only descriptions in older docs; retain migration facts and active guardrails; links remain valid.                                                                                                  |
 | MAIL-001 | P1 | done | Configure contact delivery. | — | Production uses [Cloudflare Email Sending](runbook.md#contact-email-cutover) with Turnstile. Staging has no mail binding or form secrets. |
-| MAIL-002    | P1       | blocked     | Verify received contact delivery and failure UX.                                                   | MAIL-001; owner-selected test inbox and authorization to send | Approved test arrives in the chosen inbox with correct reply-to; failure/timeout preserves input; record sanitized evidence. API acceptance alone is insufficient.                                                                                               |
+| MAIL-002 | P1 | done | Verify contact delivery and failure feedback. | MAIL-001 | Live [contact verification](runbook.md#production-contact-verification) passed. The test enquiry was closed. Mocked checks cover provider errors, timeouts and input retention after validation failure. |
 | NEWS-001    | P1       | retired     | Owner retired website subscriptions. | Preserve existing data. |
 | NEWS-002    | P1       | retired     | Replace signup forms with project enquiries. | Local candidate, pending release. |
 | CONTENT-001 | P1       | blocked     | Obtain review of retained business claims and editorial content.                                   | Owner review pending; keep content visible                    | Owner supplies approvals/corrections for staff, projects, services, testimonials, awards/statistics and article copy; record which items were reviewed without storing private evidence.                                                                         |

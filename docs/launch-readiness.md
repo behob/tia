@@ -2,6 +2,10 @@
 
 Production contact forms use [Cloudflare Email Sending](runbook.md#contact-email-cutover) and Turnstile. The website no longer uses Resend or accepts newsletter signups. The September 2026 checks below are historical.
 
+## Production verification on 21 December 2026
+
+The [live contact form check](runbook.md#production-contact-verification) passed Turnstile, inbox delivery, Reply-To and dashboard matching. The test enquiry was closed. Staging returned HTTP 503 as intended.
+
 ## September 2026 findings
 
 On 22 September 2026, the production Turnstile widget and build-time site key were verified. The signup flow tested then has since been retired.

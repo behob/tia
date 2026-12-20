@@ -157,6 +157,14 @@ Production uses Cloudflare Email Sending on `notify.tiadecors.com` since PR #8. 
 
 The website no longer uses Resend or accepts newsletter signups. No marketing credentials are required. Preserve historical records. Use mocks for automated tests. With explicit authorization, verify a controlled enquiry in the inbox and dashboard, including the reply address and reference. Monitor 502 and 503 responses and missing leads.
 
+### Production contact verification
+
+On 21 December 2026 (Dubai), one authorized test enquiry passed Turnstile on the live `/contact/` form at commit `6120c36` (Worker `565e3e25`). The form showed success. Cloudflare Email Sending delivered the message through Email Routing to the studio Gmail inbox. The received `Reply-To` header matched the address entered on the form.
+
+The email reference matched one accepted receipt and one enquiry in production D1. The same reference appeared under **All enquiries** in the admin dashboard with source **Form** and status **new**. Only that test enquiry was marked **closed**. The dashboard confirmed the saved status.
+
+Staging had no mail binding or form secrets and returned HTTP 503. Provider rejection and timeout checks used mocks. No production configuration changes were needed.
+
 ### Retry and reconciliation
 
 The browser blocks concurrent submits and reuses a UUID until input or success. Previously [Resend](https://resend.com/docs/dashboard/emails/idempotency-keys) deduplicated identical requests with `enquiry/<uuid>` for 24 hours. The [Workers API](https://developers.cloudflare.com/email-service/api/send-emails/workers-api/) documents no equivalent key or cancellation. Each validated request attempts one send, without fallback. Missing configuration returns 503. Rejection, missing message ID or a 15-second deadline returns 502 without dashboard capture. A message ID confirms acceptance only. Dashboard failure after acceptance still returns success.
