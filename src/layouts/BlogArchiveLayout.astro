@@ -6,7 +6,7 @@ import BlogPagination from '../components/ui/BlogPagination.astro';
 import BlogPostCard from '../components/cards/BlogPostCard.astro';
 import BlogArchiveCard from '../components/cards/BlogArchiveCard.astro';
 import BlogSidebar from '../components/sections/BlogSidebar.astro';
-import NewsletterSection from '../components/sections/NewsletterSection.astro';
+import EnquirySection from '../components/sections/EnquirySection.astro';
 import { getBlogPosts, type BlogPost } from '../data/blog';
 import { getBlogArchiveHref, paginateBlogPosts, type BlogView } from '../data/blogPagination';
 
@@ -76,7 +76,7 @@ const { posts, totalPages } = paginateBlogPosts(allPosts, currentPage);
       }
     </div>
   </section>
-  {view === 'grid' && <NewsletterSection />}
+  {view === 'grid' && <EnquirySection />}
 </Layout>
 
 <style>

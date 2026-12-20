@@ -3,7 +3,7 @@ import { serviceHref } from '../data/services';
 import OptimizedImage from '../components/ui/StudioImage.astro';
 import Layout from '../layouts/Layout.astro';
 import PageHeader from '../components/ui/PageHeader.astro';
-import NewsletterSection from '../components/sections/NewsletterSection.astro';
+import EnquirySection from '../components/sections/EnquirySection.astro';
 import { fitOutServices } from '../data/services';
 import { listing } from '../lib/studio/pages';
 const { fields, meta, cards } = await listing('/service-2/', Astro.isPrerendered);
@@ -40,5 +40,5 @@ const { fields, meta, cards } = await listing('/service-2/', Astro.isPrerendered
     </div>
   </section>
 
-  <NewsletterSection extraClass="pt-130" />
+  <EnquirySection extraClass="pt-130" />
 </Layout>

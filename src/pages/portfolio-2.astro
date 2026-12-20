@@ -2,7 +2,7 @@
 import PortfolioGrid from '../components/sections/PortfolioGrid.astro';
 import Layout from '../layouts/Layout.astro';
 import PageHeader from '../components/ui/PageHeader.astro';
-import NewsletterSection from '../components/sections/NewsletterSection.astro';
+import EnquirySection from '../components/sections/EnquirySection.astro';
 
 import { listing } from '../lib/studio/pages';
 const { fields, meta, projects } = await listing('/portfolio-2/', Astro.isPrerendered);
@@ -12,5 +12,5 @@ const { fields, meta, projects } = await listing('/portfolio-2/', Astro.isPreren
   <PageHeader title={fields.title} currentPage="Commercial Projects" />
   <PortfolioGrid projects={projects} intro={fields.summary} />
 
-  <NewsletterSection />
+  <EnquirySection />
 </Layout>

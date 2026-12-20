@@ -16,7 +16,6 @@ export const CONVERSION_EVENTS = [
   'enquiry_start',
   'enquiry_exit',
   'enquiry',
-  'newsletter',
   'phone',
   'email',
   'whatsapp',
@@ -36,7 +35,7 @@ function ensureTable(db: D1Database): Promise<void> {
         db.prepare(
           `CREATE TABLE IF NOT EXISTS conversion_counts (
             day TEXT NOT NULL,
-            event TEXT NOT NULL CHECK(event IN ('enquiry_start','enquiry_exit','enquiry','newsletter','phone','email','whatsapp','category')),
+            event TEXT NOT NULL CHECK(event IN ('enquiry_start','enquiry_exit','enquiry','phone','email','whatsapp','category')),
             path TEXT NOT NULL,
             count INTEGER NOT NULL DEFAULT 0,
             PRIMARY KEY (day, event, path)
@@ -123,9 +122,9 @@ export async function conversionSummary(db: D1Database): Promise<ConversionSumma
   const paths = await db
     .prepare(
       `SELECT path, event, SUM(count) AS count FROM conversion_counts
-       WHERE day >= ? GROUP BY path, event ORDER BY count DESC, path LIMIT 10`,
+       WHERE day >= ? AND event IN (${CONVERSION_EVENTS.map(() => '?').join(',')}) GROUP BY path, event ORDER BY count DESC, path LIMIT 10`,
     )
-    .bind(since30)
+    .bind(since30, ...CONVERSION_EVENTS)
     .all<{ path: string; event: ConversionEvent; count: number }>();
   return {
     today,

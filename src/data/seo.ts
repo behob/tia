@@ -117,7 +117,7 @@ export const routeMeta = {
   },
   '/privacy': {
     title: 'Privacy - TIA Interior',
-    description: 'How TIA Interior handles enquiries and newsletter subscriptions.',
+    description: 'How TIA Interior handles project enquiries and personal information.',
     schemaType: 'utility',
   },
   '/contact': {

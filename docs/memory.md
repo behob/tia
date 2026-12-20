@@ -1,6 +1,6 @@
 # Project memory
 
-[Contact email cutover](runbook.md#contact-email-cutover) is local only. Sender onboarding is pending. Preserve Resend Contacts and account for duplicate enquiry emails on retry.
+PR #8 deployed [Cloudflare contact delivery](runbook.md#contact-email-cutover). The local contact-only change replaces signups with enquiries. Previous provider credentials and historical data remain untouched. Retries can duplicate email.
 
 [Studio reliability](tasks.md#studio-reliability) adds inbox-matched receipt recovery, quotation edit warnings and expanded release checks locally. Use `npm run test:restore` for synthetic D1 exports. Current restore verification requires a 0017 or newer ledger. No live rollout in this batch.
 

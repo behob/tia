@@ -191,22 +191,25 @@ try {
   }
   await page.setViewportSize({ width: 390, height: 900 });
   await page.goto(base, { waitUntil: 'networkidle' });
-  const newsletter = page.locator('form[action="/api/newsletter"]').first();
-  await newsletter.scrollIntoViewIfNeeded();
-  assert.equal(await newsletter.locator('input[name="cf-turnstile-response"]').inputValue(), '');
-  assert.equal(await newsletter.getByRole('button', { name: 'Subscribe to newsletter' }).isEnabled(), true);
-  await page.route('**/api/newsletter', async (route) => {
+  const enquiry = page.locator('form#enquiry[action="/api/mail"]');
+  await enquiry.scrollIntoViewIfNeeded();
+  await page.route('**/api/mail', async (route) => {
     const body = new URLSearchParams(route.request().postData());
     assert.equal(body.get('cf-turnstile-response'), 'browser-test-token');
-    await route.fulfill({ status: 200, body: 'Thank you! You are subscribed to the TIA Interior newsletter.' });
+    assert.equal(body.get('message'), 'A local project enquiry.');
+    assert(body.get('reference'));
+    await route.fulfill({ status: 200, body: 'Thank you! Your message has been sent.' });
   });
-  await newsletter.getByLabel('Email address for newsletter').fill('subscriber@example.test');
-  await newsletter.getByRole('checkbox').check();
-  await newsletter.getByRole('button', { name: 'Subscribe to newsletter' }).click();
-  await newsletter.getByRole('status').filter({ hasText: 'You are subscribed' }).waitFor();
-  assert.equal(await newsletter.getByLabel('Email address for newsletter').inputValue(), '');
-  assert.deepEqual(await page.evaluate(() => window.conversions), ['newsletter']);
-  await page.unroute('**/api/newsletter');
+  await enquiry.locator('[name=fullname]').fill('Test Visitor');
+  await enquiry.locator('[name=phone]').fill('+971500000000');
+  await enquiry.locator('[name=email]').fill('visitor@example.test');
+  await enquiry.locator('[name=message]').fill('A local project enquiry.');
+  assert.equal(await enquiry.locator('input[name="cf-turnstile-response"]').inputValue(), '');
+  await enquiry.getByRole('button', { name: 'Send Message' }).click();
+  await enquiry.getByRole('status').filter({ hasText: 'Your message has been sent' }).waitFor();
+  assert.equal(await enquiry.locator('[name=email]').inputValue(), '');
+  assert.deepEqual(await page.evaluate(() => window.conversions), ['enquiry_start', 'enquiry']);
+  await page.unroute('**/api/mail');
   const routes = [
     '/',
     '/spaces/apartments',

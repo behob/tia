@@ -19,7 +19,7 @@ import HomeTeam from '../components/sections/home/HomeTeam.astro';
 import HomeVideo from '../components/sections/home/HomeVideo.astro';
 import HomeBlog from '../components/sections/home/HomeBlog.astro';
 import HomeGallery from '../components/sections/home/HomeGallery.astro';
-import HomeNewsletter from '../components/sections/home/HomeNewsletter.astro';
+import EnquirySection from '../components/sections/EnquirySection.astro';
 // At 480px and below the hero is at least 582px tall. Keep the same centered
 // cover crop while discarding the landscape edges outside the phone viewport.
 const phoneMedia = '(max-width: 480px)';
@@ -72,5 +72,5 @@ const [firstPhone, secondPhone] = await Promise.all(
   <HomeVideo />
   <HomeBlog />
   <HomeGallery />
-  <HomeNewsletter />
+  <EnquirySection />
 </Layout>

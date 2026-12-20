@@ -27,15 +27,16 @@ export function auditRelease({ environment, root = process.cwd(), built = false 
     const text = readFileSync(path, 'utf8');
     const name = relative(root, path);
     // Never include secret values or matching source text in diagnostics.
-    for (const key of ['RESEND_API_KEY', 'TURNSTILE_SECRET_KEY']) {
-      const value = environment[key];
-      if (value && value.length >= 8 && text.includes(value)) {
-        failures.push(`${name}: ${key} was included in public output.`);
-      }
+    const secret = environment.TURNSTILE_SECRET_KEY;
+    if (secret && secret.length >= 8 && text.includes(secret)) {
+      failures.push(`${name}: TURNSTILE_SECRET_KEY was included in public output.`);
     }
     if (!path.endsWith('.html')) continue;
     for (const match of text.matchAll(/<form\b[^>]*data-enhanced-form[^>]*>[\s\S]*?<\/form>/g)) {
       forms++;
+      if (!/\saction="\/api\/mail"/.test(match[0].split('>')[0])) {
+        failures.push(`${name}: unexpected form action. Use /api/mail for project enquiries.`);
+      }
       const key = match[0].match(/data-turnstile-key="([^"]*)"/)?.[1];
       if (!siteKey || key !== siteKey) {
         failures.push(`${name}: a form is missing the current production Turnstile key. Rebuild with the correct key.`);
