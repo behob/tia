@@ -47,7 +47,16 @@ try {
       '--persist-to',
       db,
       '--command',
-      "INSERT INTO enquiries(reference,received,designs) VALUES('" + leadId + "','2026-01-01','[]')",
+      `INSERT INTO enquiries(reference,received,designs) VALUES('${leadId}',date('now','+4 hours','-90 days'),'[]');
+      INSERT INTO enquiries(reference,received,designs,status,follow_up) VALUES
+      ('closed-case',date('now','+4 hours','-30 days'),'[]','closed','2020-01-01'),
+      ('won-case',date('now','+4 hours'),'[]','won','2020-01-01'),
+      ('today-case',date('now','+4 hours'),'[]','new',date('now','+4 hours')),
+      ('future-case',date('now','+4 hours','-90 days'),'[]','new','2099-01-01');
+      INSERT INTO design_demand(day,event,category,product,count) VALUES(date('now','+4 hours'),'sent','Walls','design-test',1);
+      WITH RECURSIVE seq(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM seq WHERE n<26)
+      INSERT INTO enquiries(reference,received,designs,follow_up)
+      SELECT 'late-'||n,date('now','+4 hours','-90 days'),'[]',date('now','+4 hours','-1 day') FROM seq`,
     ],
     { ...common, stdio: 'pipe' },
   );
@@ -212,6 +221,7 @@ try {
     ['/shop/directory/', directory],
     ['/shop-sitemap.xml', sitemapResponse],
     [detailPath, await fetch(base + detailPath)],
+    ['/shop/', await fetch(base + '/shop/')],
   ];
   const etags = new Set();
   for (const [path, response] of cacheChecks) {
@@ -244,6 +254,10 @@ try {
   assert(wallsHtml.includes('Feature wall designs in Dubai'));
   assert.match(wallsHtml, /<h1[ >]/);
   assert(wallsHtml.includes('389 designs'));
+  assert(wallsHtml.includes('/services/interior-design-and-planning/'));
+  const serviceHtml = await (await fetch(base + '/services/interior-design-and-planning/')).text();
+  assert(serviceHtml.includes('/shop/category/walls/'));
+  assert((await (await fetch(base + '/shop/1/')).text()).includes('"@type":"Product"'));
   assert(wallsHtml.includes('rel="canonical" href="https://tiadecors.com/shop/category/walls/"'));
   assert(wallsHtml.includes('"@type":"ItemList"'));
   assert(wallsHtml.includes('"@type":"BreadcrumbList"'));
@@ -304,6 +318,8 @@ try {
   assert(!homeHtml.includes('/shop/?category='));
   const directoryHtml = await (await fetch(base + '/shop/directory/')).text();
   assert(directoryHtml.includes('href="/shop/category/bathroom/"'));
+  assert(!directoryHtml.includes('/assets/js/'));
+  assert(!directoryHtml.includes('venobox.min.css') && !directoryHtml.includes('/assets/css/animation.css'));
   browser = await chromium.launch();
   await checkBlog(browser, base, headers);
   const page = await browser.newPage({ extraHTTPHeaders: headers, viewport: { width: 1440, height: 1070 } });
@@ -437,6 +453,13 @@ try {
   // The SSR pager is visible before the client catalogue binds its handlers;
   // the sidebar links only exist once enhancement has run.
   await visitor.locator('.sidebar-list a.category-link').first().waitFor();
+  const query = visitor.locator('.shop-grid input[type=search]');
+  await query.fill('missing-design-zzzzz');
+  await visitor.locator('#empty-products button').click();
+  assert.equal(await query.inputValue(), '');
+  assert.equal(await visitor.locator('[data-category]').count(), 12);
+  assert.match(await visitor.locator('.top-grid-content [role=status]').innerText(), /1–12/);
+  assert.equal(await visitor.locator('#board-status').innerText(), '');
   await visitor.getByRole('button', { name: 'Next', exact: true }).click();
   await visitor.waitForURL(/[?&]page=2/);
   assert.equal(await visitor.locator('.sidebar-list a.category-link[href="/shop/category/bathroom/"]').count(), 1);
@@ -474,7 +497,11 @@ try {
   assert(await visitor.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await visitor.locator('.collection-intro').evaluate((el) => el.scrollIntoView());
   await visitor.screenshot({ path: '.astro/catalogue-mobile.jpg' });
-  await visitor.locator('.collection-grid .title a').first().click();
+
+  const cardLink = visitor.locator('.collection-grid .title a').nth(4);
+  await cardLink.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  const previousScroll = await visitor.evaluate(() => scrollY);
+  await cardLink.click();
   await visitor.waitForSelector('.design-scope');
   await visitor.locator('.product-details-img img').evaluate((img) => img.decode());
   assert(await visitor.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -482,6 +509,14 @@ try {
   await visitor.screenshot({ path: '.astro/design-mobile.jpg' });
   assert((await visitor.locator('.product-inner .price').innerText()).includes('AED'));
   assert((await visitor.locator('h1').innerText()).toLowerCase().includes('vanity'));
+  await visitor.locator('#open-recent').click();
+  await visitor.locator('#board-items input').first().waitFor();
+  assert.equal(
+    await visitor.locator('#board-items input').first().inputValue(),
+    await visitor.locator('[data-product]').getAttribute('data-product'),
+  );
+  await visitor.locator('#clear-recent').click();
+  assert(await visitor.locator('#open-recent').isHidden());
   // Offline media fixtures can be square. Exercise a tall design on stacked and split layouts.
   const photo = visitor.locator('.product-details-img img');
   await photo.evaluate((img) => (img.style.aspectRatio = '9 / 16'));
@@ -499,8 +534,11 @@ try {
     else assert(info.x >= image.x + image.width, 'Details overlap photo at ' + width);
   }
   await visitor.setViewportSize({ width: 390, height: 844 });
+  await visitor.goBack();
+  await visitor.waitForFunction((y) => Math.abs(scrollY - y) < 24, previousScroll);
+  assert.equal(await visitor.locator('#design-type').inputValue(), 'Bathroom Vanity');
   await visitor.goto(base + '/shop/');
-  await visitor.locator('#product-pages:visible').waitFor();
+  await visitor.locator('.sidebar-list a.group-link').first().waitFor({ state: 'attached' });
   await visitor.setViewportSize({ width: 1440, height: 1000 });
   const searchBox = visitor.getByRole('searchbox', { name: 'Search products' });
   await searchBox.fill('TIA-01001');
@@ -812,7 +850,7 @@ try {
   await delay(300);
   const adminHtml = await (await fetch(base + '/admin/', { headers })).text();
   assert(adminHtml.includes('id="conversions"'));
-  assert(adminHtml.includes(leadId));
+  assert((await (await fetch(base + '/admin/?reference=' + leadId, { headers })).text()).includes(leadId));
   const leadPost = (date, auth = headers) =>
     fetch(api + '?lead', {
       method: 'POST',
@@ -827,10 +865,21 @@ try {
   const hearts = visitor.locator('.shop-item button[data-save]:visible');
   await hearts.first().click();
   await hearts.nth(1).click();
+  await visitor.locator('#quick-board').click();
+  await visitor.locator('#toggle-board').click();
+  assert(await visitor.locator('#board-contact').isHidden());
+  await visitor.locator('#toggle-board').click();
+  assert.equal(await visitor.locator('#board-items input:checked').count(), 2);
+  await visitor.locator('#close-board').click();
+  let catalogueRequests = 0;
+  visitor.on('request', (req) => {
+    if (req.url() === base + '/api/shop/catalogue?cards=1') catalogueRequests++;
+  });
   await visitor.reload();
   await visitor.locator('#open-board').click();
   await visitor.locator('#board-items input').first().waitFor();
   assert.equal(await visitor.locator('#board-items input:checked').count(), 2);
+  assert.equal(catalogueRequests, 1);
   const shared = await visitor.locator('#board-url').inputValue();
   assert(shared.startsWith(base + '/shop/#board='));
   await visitor.locator('#close-board').click();
@@ -849,8 +898,38 @@ try {
   assert(adminHtml.includes('<td>/shop/1</td>'));
   assert.equal((await fetch(base + '/admin/')).status, 403);
   await page.goto(base + '/admin/');
+  await page.setViewportSize({ width: 390, height: 844 });
+  const leads = page.locator('#leads');
+  assert.match(await page.locator('.demand .leaders').innerText(), /Walls · 1 sent/);
+  assert.equal(await leads.locator('dl dd').count(), 5);
+  assert.match(await leads.locator('.periods').innerText(), /1 won of 2 received .50.0%/);
+  assert.match(await leads.locator('.periods').innerText(), /0 won of 1 received .0.0%/);
+  assert(await leads.evaluate((el) => el.scrollWidth <= el.clientWidth));
+  const apply = async (reference, status, follow) => {
+    await leads.locator('[name=reference]').fill(reference);
+    await leads.locator('.filters [name=status]').selectOption(status);
+    await leads.locator('[name=follow]').selectOption(follow);
+    await leads.getByText('Apply filters').click();
+    await page.waitForURL(
+      (url) =>
+        url.searchParams.get('reference') === reference &&
+        url.searchParams.get('status') === status &&
+        url.searchParams.get('follow') === follow,
+    );
+  };
+  await apply('LATE', 'new', 'overdue');
+  assert.equal(await leads.locator('summary').count(), 25);
+  await leads.getByText('Next enquiries').click();
+  await page.waitForURL(/leads=2/);
+  assert.equal(await leads.locator('summary').count(), 1);
+  assert.equal(new URL(page.url()).searchParams.get('follow'), 'overdue');
+  await apply('', 'new', 'today');
+  assert.match(await leads.locator('summary').innerText(), /today-case/);
+  await apply('', 'new', 'upcoming');
+  assert.match(await leads.locator('summary').innerText(), /future-case/);
+  await apply('aaaa0000', '', '');
   await page.locator('#leads summary').first().click();
-  await page.locator('#leads select').first().selectOption('confirmed');
+  await page.locator('#leads details select').first().selectOption('confirmed');
   await page.getByRole('button', { name: 'Update enquiry' }).first().click();
   await page.locator('#leads summary').filter({ hasText: 'confirmed' }).first().waitFor();
   assert.deepEqual(errors, []);

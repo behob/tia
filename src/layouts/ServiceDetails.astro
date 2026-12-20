@@ -4,7 +4,14 @@ import Layout from '../layouts/Layout.astro';
 import PageHeader from '../components/ui/PageHeader.astro';
 import ServiceFaqAccordion from '../components/sections/ServiceFaqAccordion.astro';
 import { site } from '../data/site';
-import { serviceDetails, serviceHref, serviceDetailsFeatures, serviceFaqs } from '../data/services';
+import { categoryUrl } from '../lib/shop/taxonomy';
+import {
+  categoriesForService,
+  serviceDetails,
+  serviceHref,
+  serviceDetailsFeatures,
+  serviceFaqs,
+} from '../data/services';
 
 interface Props {
   service?: (typeof serviceDetails)[number];
@@ -20,6 +27,13 @@ const otherServices = serviceDetails.map(({ title: label, detailSlug }) => ({
 
 <Layout
   title={title + ' - TIA Interior'}
+  breadcrumb={service
+    ? [
+        { name: 'Home', href: '/' },
+        { name: 'Services', href: '/service/' },
+        { name: title, href: serviceHref(service.detailSlug) },
+      ]
+    : undefined}
   description={service?.desc ?? 'Explore interior design, planning and project management services in Dubai.'}
 >
   <PageHeader title={title} currentPage="Services" />
@@ -49,7 +63,7 @@ const otherServices = serviceDetails.map(({ title: label, detailSlug }) => ({
               >
               </div>
               <div class="icon">
-                <OptimizedImage src="/assets/img/icon/service-details-cta.webp" alt="icon" loading="lazy" />
+                <OptimizedImage src="/assets/img/icon/service-details-cta.webp" alt="" loading="lazy" />
               </div>
               <span>Do You Need Help?</span>
               <a class="number" href={`tel:${site.phoneRaw}`}>{site.phone}</a>
@@ -65,7 +79,7 @@ const otherServices = serviceDetails.map(({ title: label, detailSlug }) => ({
             <div class="service-details-img">
               <OptimizedImage
                 src="/assets/img/service/service-details-img-1.webp"
-                alt="service details"
+                alt="Interior floor plan with room layouts on a phone"
                 loading="lazy"
               />
             </div>
@@ -92,10 +106,18 @@ const otherServices = serviceDetails.map(({ title: label, detailSlug }) => ({
             </div>
             <div class="service-details-img-wrap">
               <div class="details-img">
-                <OptimizedImage src="/assets/img/service/service-details-img-2.webp" alt="service" loading="lazy" />
+                <OptimizedImage
+                  src="/assets/img/service/service-details-img-2.webp"
+                  alt="Two people reviewing finish samples and a tablet"
+                  loading="lazy"
+                />
               </div>
               <div class="details-img">
-                <OptimizedImage src="/assets/img/service/service-details-img-3.webp" alt="service" loading="lazy" />
+                <OptimizedImage
+                  src="/assets/img/service/service-details-img-3.webp"
+                  alt="Double-height living area with wood panelling and a floating staircase"
+                  loading="lazy"
+                />
               </div>
             </div>
             <h2 class="details-title">Planning your project</h2>
@@ -107,6 +129,20 @@ const otherServices = serviceDetails.map(({ title: label, detailSlug }) => ({
             <p class="mb-50">
               Photos, dimensions, a budget range and examples of finishes you like help us understand your brief.
             </p>
+            {
+              service && (
+                <nav aria-label="Related design categories">
+                  <h2 class="details-title">Explore related designs</h2>
+                  <ul>
+                    {categoriesForService(service.detailSlug).map((category) => (
+                      <li>
+                        <a href={categoryUrl(category)}>{category} designs ↗</a>
+                      </li>
+                    ))}
+                  </ul>
+                </nav>
+              )
+            }
             <ServiceFaqAccordion faqs={serviceFaqs} />
           </div>
         </div>

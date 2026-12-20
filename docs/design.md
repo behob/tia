@@ -85,3 +85,7 @@ Measure production mobile performance and audit contrast/screen-reader behavior 
 ## Saved designs and consultations
 
 Shop cards use a heart toggle. The mood board uses a native modal, labelled design selections and a copyable link. Product pages also have a text save action. Keep single-design forms intact. The contact form offers an optional Dubai date and time inside a disclosure. Only the studio can confirm availability.
+
+The shop shows **View saved designs** below the results when the board contains designs. **Recently viewed** opens the same dialog with a separate device history. Visitors can clear this history independently. Select all and deselect all act on available designs. Removal preserves the remaining selections. A search with no results offers a reset button that returns focus to search. The mobile enquiry bar uses 48px minimum touch targets and respects the bottom safe area.
+
+The dashboard places status totals and period comparisons above the filter form. The filters wrap into full-width fields on small screens. Service pages and design category pages link to related pages in both directions.

@@ -1,4 +1,5 @@
 ---
+import { serviceDetails, serviceHref, categoriesForService } from '../../data/services';
 import DesignBoard from './DesignBoard.astro';
 import { mobileHeader } from '../../lib/pageHeader';
 import Layout from '../../layouts/Layout.astro';
@@ -10,6 +11,7 @@ interface Props {
   data: CategoryPageData;
 }
 const { data } = Astro.props;
+const services = serviceDetails.filter((service) => categoriesForService(service.detailSlug).includes(data.category));
 const pageHref = (n: number) => {
   const base = data.canonicalPath.split('?')[0];
   return n > 1 ? base + '?page=' + n : base;
@@ -34,7 +36,14 @@ const lastShown = firstShown + data.products.length - 1;
   nextPath={data.nextPath}
   ogImage={data.products[0]?.images[0]}
 >
-  <link slot="hero-preload" rel="preload" as="image" href={mobileHeader().src} media="(max-width: 767px)" fetchpriority="high" />
+  <link
+    slot="hero-preload"
+    rel="preload"
+    as="image"
+    href={mobileHeader().src}
+    media="(max-width: 767px)"
+    fetchpriority="high"
+  />
   <PageHeader
     title={data.heading}
     headingTag="p"
@@ -123,6 +132,20 @@ const lastShown = firstShown + data.products.length - 1;
             ) : (
               <span aria-disabled="true">Next</span>
             )}
+          </nav>
+        )
+      }
+      {
+        services.length > 0 && (
+          <nav aria-label="Related services" class="subcategories">
+            <h2>Related services</h2>
+            <ul>
+              {services.map((service) => (
+                <li>
+                  <a href={serviceHref(service.detailSlug)}>{service.title}</a>
+                </li>
+              ))}
+            </ul>
           </nav>
         )
       }

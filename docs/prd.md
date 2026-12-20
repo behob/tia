@@ -22,7 +22,7 @@ The confirmed problems are duplicated template content, confusing blog navigatio
 | PRD-06 | Make an enquiry            | Valid submissions require the configured security check and provider success. Invalid input, provider failure and missing configuration yield honest feedback; failed submissions retain input. An email fallback remains available.                                | Code and production bindings active; mocked tests pass. Received delivery is not yet verified.                                                                                                   |
 | PRD-07 | Subscribe with consent     | Newsletter requires explicit consent, Turnstile and `NEWSLETTER_ENABLED=true`; it creates a Resend contact. No success is shown on provider failure. Campaigns require an unsubscribe process.                                                                      | Backend configuration and public widget are active. Production widget completion and callback-token handling are verified without submission. No subscriber or unsubscribe flow has been tested. |
 
-Publication is **build-time**, not a scheduler: changing JSON or reaching a future publication date does not update production until a new build/deployment. The weekly schedule is confirmed for the original 15 posts; a mandatory cadence for future posts is **TBD**.
+The D1 blog checks publication dates at request time in UTC. Static collection changes still require a build and deployment. The weekly schedule is confirmed for the original 15 posts; a mandatory cadence for future posts is **TBD**.
 
 ## Scope
 
@@ -36,7 +36,7 @@ Publication is **build-time**, not a scheduler: changing JSON or reaching a futu
 
 **Shop management:** Studio editors need private hosted access to add and edit products, organise categories, manage images and specifications, save drafts and publish directly to the enquiry shop. Visitors can filter designs by category and type, sort estimates, share filtered URLs, browse indexable category/subcategory landing pages and request a quote. Each library estimate must state its assumed supply and installation scope and exclusions. Editors can permanently delete a draft or an unused upload after confirmation. Deleting a draft retains its images. Protect bundled photos, cover images and gallery images referenced by drafts or published products. See [setup and limitations](shop-admin.md).
 
-**Outside the implemented product scope:** visitor accounts, general CMS editing, checkout/payment processing, working public comment/review submission, newsletter campaign delivery, and automatic scheduled publishing. Shop and pricing remain indexed for enquiries. Visitors can search and filter products, select a quantity and send an enquiry about a product, service or plan. Arabic/localization, CRM integration and these additional features require product decisions.
+**Outside the implemented product scope:** visitor accounts, general CMS editing, checkout/payment processing, working public comment/review submission, newsletter campaign delivery and scheduled publishing outside the blog. Shop and pricing remain indexed for enquiries. Visitors can search and filter products, select a quantity and send an enquiry about a product, service or plan. Arabic/localization, CRM integration and these additional features require product decisions.
 
 ## Nonfunctional requirements and dependencies
 
@@ -57,3 +57,9 @@ Related: [architecture](architecture.md), [design](design.md), [tasks](tasks.md)
 ## Studio enquiry workflow
 
 Visitors can keep up to twelve saved designs per browser, share a selection by link and request a joint quote. No user account or checkout. A future Dubai consultation preference is optional. Confirmation requires direct studio contact. Keep names, phone numbers, email and free text in email only. D1 may retain a random reference, published design IDs, dates, status and concurrency revision. Keep aggregate activity separate from customer records.
+
+### Design discovery and studio reporting
+
+Keep the 12 most recently viewed distinct designs in this browser, newest first. Visitors can clear that history without losing saved designs. They can select designs from history to save, share or enquire. Preserve catalogue filters, page and position when returning from a detail page. Give visitors a reset action when no results match.
+
+Editors can find enquiries by reference, status and follow-up date with filter-preserving pagination. Show all-time status counts, the current won share of requests received in two consecutive 30-day periods and the top attributed design categories by accepted enquiries. Use Dubai dates. Keep the summary independent of list filters. See [reporting definitions](shop-admin.md#working-the-enquiry-list).

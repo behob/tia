@@ -148,3 +148,11 @@ The original Antra migration used global jQuery scripts and MailChannels. The si
 Migration 0006 separates first-party daily design demand from the existing conversion counter. Contact mail uses a retry reference. After Resend accepts delivery, D1 resolves published IDs and inserts one enquiry per reference. The insert trigger counts it once. Email and database writes are independent. Migration 0007 stores canonical paths, aliases and SEO overrides in the catalogue revision transaction. Migration 0008 logs activity via D1 triggers. The dashboard reads these tables only after Access validation. Follow-up edits check origin, request type, revision and status.
 
 SSR page headers use matching build assets and responsive preload hints. Shop API and sitemap validators support conditional GET. Edge HTML transformations can remove an HTML ETag. Preserve immediate revalidation, Turnstile and bot protection. Avoid forcing shared HTML caching to recover a validator.
+
+## Catalogue and enquiry dashboard
+
+The shop grid and mood board share a single compact catalogue request per document in `src/lib/shop/cards.ts`. A failed request clears the cached promise so the next action can retry. The default grid keeps its server-rendered nodes when the revision matches. Filtered and paginated views use the client index. On conditional requests the Worker checks revision and published inventory before reading cards and totals. An empty shop still uses the original collection fallback. Shop cache version 7 invalidates earlier templates. The text-only directory uses the simple asset route, omitting the legacy main script, Venobox script and stylesheet, and animation stylesheet.
+
+The board keeps saved and recent IDs in separate local storage entries. Back navigation restores scroll from browser history after applying the URL filters. The service and design category links use one mapping in `src/data/services.ts` and the existing route helpers. Review that mapping when renaming a seeded category.
+
+The protected dashboard batches a parameterized enquiry page query and an unfiltered status summary. Both use the same Dubai date. Top categories reuse the 30-day demand report. No additional D1 tables, bindings or customer contact fields are required. See [shop administration](shop-admin.md#working-the-enquiry-list) for the reporting definitions.

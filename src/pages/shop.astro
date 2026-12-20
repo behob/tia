@@ -7,7 +7,7 @@ import { products } from '../data/products';
 import Layout from '../layouts/Layout.astro';
 import PageHeader from '../components/ui/PageHeader.astro';
 import { categoryUrl } from '../lib/shop/taxonomy';
-import { catalogueFirstPage, shopTaxonomy } from '../lib/shop/public-rows';
+import { publishedShopRevision, catalogueFirstPage, shopTaxonomy } from '../lib/shop/public-rows';
 import { ensureReady } from '../lib/shop/store';
 import { PUBLIC_CACHE, shopEtag, notModified } from '../lib/shop/http-cache';
 export const prerender = false;
@@ -32,10 +32,15 @@ try {
   // blog snapshot routes) instead of whatever the local D1 happens to hold.
   if (import.meta.env.MODE === 'snapshot') throw new Error('Snapshot build.');
   await ensureReady(env.SHOP_DB);
+  if (Astro.request.headers.has('if-none-match')) {
+    const revision = await publishedShopRevision(env.SHOP_DB);
+    if (revision !== null) {
+      const cached = notModified(Astro.request, shopEtag('shop-page', revision), security);
+      if (cached) return cached;
+    }
+  }
   const first = await catalogueFirstPage(env.SHOP_DB, PAGE_SIZE);
   if (first.total > 0) {
-    const cached = notModified(Astro.request, shopEtag('shop-page', first.revision), security);
-    if (cached) return cached;
     shop = first;
     const taxonomy = await shopTaxonomy(env.SHOP_DB);
     const counts = new Map<string, number>();
@@ -55,7 +60,14 @@ const pages = shop ? Math.ceil(shop.total / PAGE_SIZE) : 0;
   title="Interior Design Shop Dubai | TIA Interior"
   description="Explore made-to-measure interiors, furniture, feature walls and joinery in Dubai. Compare supply and installation estimates and request a tailored quote."
 >
-  <link slot="hero-preload" rel="preload" as="image" href={mobileHeader().src} media="(max-width: 767px)" fetchpriority="high" />
+  <link
+    slot="hero-preload"
+    rel="preload"
+    as="image"
+    href={mobileHeader().src}
+    media="(max-width: 767px)"
+    fetchpriority="high"
+  />
   <PageHeader title="Shop" currentPage="Shop" />
   <section class="shop-grid">
     <div class="container container-2">
@@ -113,7 +125,11 @@ const pages = shop ? Math.ceil(shop.total / PAGE_SIZE) : 0;
               {shop ? `1–${Math.min(PAGE_SIZE, shop.total)} of ${shop.total} items` : `${products.length} items`}
             </span><a href="/contact/#enquiry">Request a quote ↗</a>
           </div>
-          <div class="collection-grid" data-server-rendered={shop ? '1' : undefined}>
+          <div hidden id="empty-products">
+            <p>Try a room name or design number, or browse the full collection.</p>
+            <button type="button">Reset search and filters</button>
+          </div>
+          <div class="collection-grid" data-revision={shop?.revision} data-server-rendered={shop ? '1' : undefined}>
             {
               shop
                 ? shop.products.map((item, i) => (
@@ -133,6 +149,7 @@ const pages = shop ? Math.ceil(shop.total / PAGE_SIZE) : 0;
               >{shop && pages > 1 ? `1 / ${pages}` : ''}</span
             ><button type="button" disabled={shop ? pages < 2 : undefined}>Next</button>
           </nav>
+          <button type="button" hidden id="quick-board">View saved designs</button>
           <p class="mt-30"><a href="/shop/directory/">View the full design directory</a></p>
         </div>
       </div>
@@ -203,6 +220,13 @@ const pages = shop ? Math.ceil(shop.total / PAGE_SIZE) : 0;
     width: 100%;
     min-width: 0;
     color: #222;
+  }
+  #empty-products button,
+  #quick-board {
+    text-decoration: underline;
+    min-height: 44px;
+    font-weight: 500;
+    cursor: pointer;
   }
   .shop-grid button {
     color: inherit;

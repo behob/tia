@@ -1,11 +1,24 @@
+import { loadCards } from './cards';
 import { productUrl, thumbnail, type ShopCard } from './catalogue';
 const find = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const dialog = find<HTMLDialogElement>('design-board');
 const key = 'tia-designs-v1';
 const parse = (s: string) => [...new Set(s.split(',').filter((v) => /^[a-z0-9-]{1,80}$/.test(v)))].slice(0, 12);
+const recentKey = 'tia-recent-v1';
+let recent: string[] = [];
+let browsingRecent = false;
+const recentButton = find('open-recent');
+const quick = find('quick-board');
+const toggle = find<HTMLButtonElement>('toggle-board');
 let saved: string[] = [];
 try {
   saved = parse(localStorage.getItem(key) || '');
+  recent = parse(localStorage.getItem(recentKey) || '');
+  const current = document.querySelector<HTMLElement>('[data-product]')?.dataset.product;
+  if (current) {
+    recent = parse([current, ...recent].join(','));
+    localStorage.setItem(recentKey, recent.join(','));
+  }
 } catch {
   find('board-status').textContent = 'Changes last for this page only.';
 }
@@ -17,6 +30,8 @@ const copy = find<HTMLButtonElement>('copy-board');
 const link = find<HTMLInputElement>('board-url');
 const items = find('board-items');
 function sync() {
+  recentButton.hidden = !recent.length;
+  if (quick) quick.hidden = !saved.length;
   find('saved-total').textContent = String(saved.length);
   document.querySelectorAll<HTMLElement>('.shop-item[data-shop-id]').forEach((card) => {
     const photo = card.querySelector('.shop-thumb');
@@ -49,15 +64,23 @@ function update() {
   link.hidden = true;
   link.value = location.origin + '/shop/#board=' + ids.join(',');
   find('import-board').hidden = !shared.length || !ids.length;
-  result.textContent = '';
+  const count = items.querySelectorAll('input').length;
+  toggle.hidden = count < 2;
+  toggle.textContent = ids.length === count ? 'Deselect all' : 'Select all';
+  result.textContent = count ? ids.length + ' of ' + count + ' selected' : '';
 }
-function render() {
+function render(checked?: string[]) {
   items.replaceChildren();
   const ids = shared.length ? shared : saved;
-  find('board-title').textContent = shared.length ? 'Shared mood board' : 'My mood board';
+  find('board-title').textContent = browsingRecent
+    ? 'Recently viewed'
+    : shared.length
+      ? 'Shared mood board'
+      : 'My mood board';
   find('board-note').textContent = shared.length
     ? 'Choose the designs you want to save, share or enquire about.'
     : 'Save up to 12 designs on this device. Choose designs to share or enquire about together.';
+  find('clear-recent').hidden = !browsingRecent;
   for (const id of ids) {
     const row = document.createElement('article');
     const p = cards?.find((item) => item.id === id);
@@ -71,7 +94,7 @@ function render() {
       const label = document.createElement('label');
       const box = document.createElement('input');
       box.type = 'checkbox';
-      box.checked = true;
+      box.checked = !checked || checked.includes(id);
       box.value = id;
       label.appendChild(box);
       label.appendChild(document.createTextNode(' ' + p.name));
@@ -82,9 +105,10 @@ function render() {
       const remove = document.createElement('button');
       remove.textContent = 'Remove';
       remove.onclick = () => {
+        const checked = selection();
         saved = saved.filter((v) => v !== id);
         persist();
-        render();
+        render(checked);
         find('close-board').focus();
       };
       row.appendChild(remove);
@@ -94,7 +118,9 @@ function render() {
   update();
   if (!ids.length) result.textContent = 'Use the heart on a design to save it here.';
 }
-async function openBoard(ids: string[] = []) {
+async function openBoard(ids: string[] = [], historyMode = false) {
+  browsingRecent = historyMode;
+  find('clear-recent').hidden = true;
   shared = ids;
   dialog.showModal();
   items.replaceChildren();
@@ -102,9 +128,7 @@ async function openBoard(ids: string[] = []) {
   result.textContent = 'Loading designs…';
   try {
     if ((saved.length || shared.length) && !cards) {
-      const response = await fetch('/api/shop/catalogue?cards=1');
-      if (!response.ok) throw Error();
-      cards = ((await response.json()) as { products: ShopCard[] }).products;
+      cards = (await loadCards()).products;
     }
     render();
   } catch {
@@ -112,6 +136,41 @@ async function openBoard(ids: string[] = []) {
   }
 }
 items.onchange = update;
+toggle.onclick = () => {
+  const boxes = items.querySelectorAll<HTMLInputElement>('input');
+  const all = selection().length === boxes.length;
+  boxes.forEach((box) => (box.checked = !all));
+  update();
+};
+if (quick) quick.onclick = () => openBoard();
+recentButton.onclick = () => openBoard(recent, true);
+find('clear-recent').onclick = () => {
+  try {
+    localStorage.removeItem(recentKey);
+  } catch {
+    result.textContent = 'Unable to clear browser history.';
+    return;
+  }
+  recent = [];
+  sync();
+  dialog.close();
+  find('open-board').focus();
+};
+window.addEventListener('pageshow', (event) => {
+  if (!event.persisted) return;
+  try {
+    saved = parse(localStorage.getItem(key) || '');
+    recent = parse(localStorage.getItem(recentKey) || '');
+    sync();
+    if (dialog.open) {
+      if (browsingRecent) shared = recent;
+      if (browsingRecent && !recent.length) dialog.close();
+      else render(selection());
+    }
+  } catch {
+    /* Keep in-memory changes. */
+  }
+});
 find('open-board').onclick = () => openBoard();
 find('close-board').onclick = () => dialog.close();
 find('import-board').onclick = () => {
@@ -123,6 +182,7 @@ find('import-board').onclick = () => {
   saved = next;
   persist();
   shared = [];
+  browsingRecent = false;
   render();
   result.textContent = 'Saved to your board.';
 };

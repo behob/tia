@@ -56,3 +56,11 @@ Apply 0006–0008 before deployment. The private dashboard shows design demand s
 Search the studio inbox using the enquiry reference. Mark the request contacted, confirmed, won or closed and set an optional follow-up date. Due items appear first on dashboard load. Confirm by email or phone before marking a consultation confirmed. No automatic scheduling, reminder mail or client contact fields. Reload after a revision conflict. If a provider-accepted email has no dashboard record after a storage outage, use the inbox as the source of truth.
 
 The studio activity list shows the 50 latest database changes with UTC times and references. It does not identify individual editors. See the runbook for recovery.
+
+### Working the enquiry list
+
+In **Studio enquiries**, paste a full or partial reference from the inbox. Combine it with a status and a follow-up filter, then choose **Apply filters**. Overdue means before today in Dubai. Today and upcoming cover today and later dates separately. All three exclude won and closed records and records without a follow-up date. The list places due work first, with the newest requests first within each group. Previous and next links retain filters across pages of 25. Clear filters to return to the full list.
+
+Status counts cover all saved enquiries. The comparison groups enquiries by receipt date over the last 30 Dubai calendar days including today and the preceding 30 days. Each percentage is the number currently marked won divided by all requests received during that period. An empty period shows a dash. Updating a status can change a past period. These figures describe the stored queue, so compare with the inbox after a storage failure.
+
+The demand report highlights up to three categories with accepted enquiries in the last 30 days. General enquiries without an attributed category are excluded from this ranking. Counts use the primary design only. Filters on the enquiry list leave the summaries unchanged.

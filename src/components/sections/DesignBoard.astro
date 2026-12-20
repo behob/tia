@@ -13,6 +13,7 @@ interface Props {
     )
   }
   <button type="button" id="open-board">Mood board · <span id="saved-total">0</span></button>
+  <button type="button" id="open-recent" hidden>Recently viewed</button>
   <span role="status" id="board-status"></span>
 </div>
 <dialog id="design-board" aria-labelledby="board-title">
@@ -24,6 +25,8 @@ interface Props {
   <p id="board-note">Save up to 12 designs on this device. Select designs to share or enquire together.</p>
   <div id="board-items"></div>
   <div class="actions">
+    <button type="button" id="clear-recent" hidden>Clear history</button>
+    <button type="button" id="toggle-board" hidden>Select all</button>
     <button id="import-board" hidden>Save to my board</button>
     <button id="copy-board">Copy link</button>
     <a href="/contact/" id="board-contact">Enquire together</a>
@@ -35,6 +38,10 @@ interface Props {
   import '../../lib/shop/board';
 </script>
 <style>
+  .board-tools [hidden],
+  #design-board [hidden] {
+    display: none;
+  }
   .board-tools:not(.ready) {
     visibility: hidden;
   }

@@ -31,19 +31,17 @@ const product = live ? { ...live, image: live.images[0] } : item!.data;
 const size = imageSizes.get(product.image);
 const design = live?.estimate;
 const meta = live ? live.description.slice(0, 155) : product.description;
-const schema = live
-  ? {
-      '@context': 'https://schema.org',
-      '@type': 'Product',
-      name: live.name,
-      brand: { '@type': 'Brand', name: site.name },
-      description: live.description,
-      sku: 'TIA-' + id,
-      category: live.category,
-      image: live.images.map((src) => new URL(src, Astro.site).href),
-      url: new URL(Astro.url.pathname, Astro.site).href,
-    }
-  : undefined;
+const schema = {
+  '@context': 'https://schema.org',
+  '@type': 'Product',
+  name: product.name,
+  brand: { '@type': 'Brand', name: site.name },
+  description: product.description,
+  sku: 'TIA-' + id,
+  category: product.category,
+  image: (live?.images ?? [product.image]).map((src) => new URL(src, Astro.site).href),
+  url: new URL(Astro.url.pathname, Astro.site).href,
+};
 const enquiryProduct = { id, name: product.name, price: live?.price ?? null, estimate: live?.estimate };
 const enquiry = enquiryHref(enquiryProduct);
 const whatsapp = whatsappHref(site.phoneRaw, enquiryProduct, new URL(productUrl(id), Astro.site).href);
@@ -79,7 +77,14 @@ const relatedProducts =
     { name: product.name, href: productUrl(id) },
   ]}
 >
-  <link slot="hero-preload" rel="preload" as="image" href={mobileHeader().src} media="(max-width: 767px)" fetchpriority="high" />
+  <link
+    slot="hero-preload"
+    rel="preload"
+    as="image"
+    href={mobileHeader().src}
+    media="(max-width: 767px)"
+    fetchpriority="high"
+  />
   <div class="item-header">
     <PageHeader
       title={design ? 'Design library' : 'Shop Details'}
@@ -133,7 +138,9 @@ const relatedProducts =
                     )
                   }
                 </span>
-                {design ? <h1 class="title">{product.name}</h1> : <h2 class="title">{product.name}</h2>}<DesignBoard id={id} />
+                {design ? <h1 class="title">{product.name}</h1> : <h2 class="title">{product.name}</h2>}<DesignBoard
+                  id={id}
+                />
                 <p class="price">{priceLabel(live?.price ?? null, live?.estimate)}</p>
                 <p class="pricing-desc">{product.description}</p>
                 {
@@ -309,6 +316,10 @@ const relatedProducts =
       background: #1f6b4a;
       color: #fff;
     }
+    .sticky-enquire-bar a:focus-visible {
+      outline: 3px solid #79582f;
+      outline-offset: 3px;
+    }
     .sticky-enquire-bar,
     .sticky-enquire-spacer {
       display: none;
@@ -328,6 +339,11 @@ const relatedProducts =
         box-shadow: 0 -4px 18px rgb(0 0 0 / 8%);
       }
       .sticky-enquire-bar a {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 48px;
+        line-height: 1.3;
         flex: 1;
         padding: 12px 10px;
         border-radius: 100px;
@@ -343,7 +359,7 @@ const relatedProducts =
       }
       .sticky-enquire-spacer {
         display: block;
-        height: 76px;
+        height: calc(76px + env(safe-area-inset-bottom));
       }
     }
     .item-header :global(.page-header .page-header-content .title) {

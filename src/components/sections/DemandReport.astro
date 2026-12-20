@@ -12,6 +12,10 @@ const reports = await Promise.all(
     })),
   ),
 ).catch(() => []);
+const leaders = reports
+  .find((r) => r.days === 30 && !r.daily && !r.products)
+  ?.rows.filter((r) => r.sent > 0 && r.label !== 'Unattributed')
+  .slice(0, 3);
 ---
 
 <section class="demand">
@@ -20,6 +24,20 @@ const reports = await Promise.all(
     Dubai days · Up to 50 rows per report. Sent counts accepted enquiries by primary design. Clicks and views are
     directional, not unique visitors.
   </p>
+  {
+    leaders?.length ? (
+      <div class="leaders">
+        <strong>Top categories by enquiries · Last 30 days</strong>
+        <ol>
+          {leaders.map((row) => (
+            <li>
+              {row.label} · {row.sent} sent
+            </li>
+          ))}
+        </ol>
+      </div>
+    ) : null
+  }
   {!reports.length && <p>Reports unavailable. Check migration 0006.</p>}
   {
     reports.map(({ days, products, daily, rows }) => (
@@ -82,6 +100,12 @@ const reports = await Promise.all(
   .demand {
     padding: 1rem;
     min-width: 0;
+  }
+  .leaders {
+    background: #f7f5f1;
+    padding: 16px;
+    border-radius: 8px;
+    overflow-wrap: anywhere;
   }
   summary {
     cursor: pointer;

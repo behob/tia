@@ -134,7 +134,7 @@ export async function loadCategoryPage(
       ' in Dubai' +
       (page > 1 ? ' – page ' + page : '') +
       ' | TIA Interior';
-  const description =
+  const summary =
     meta?.description ||
     'Browse ' +
       total +
@@ -143,6 +143,7 @@ export async function loadCategoryPage(
       ' designs in Dubai with indicative AED supply-and-installation estimates. ' +
       (rangeLabel ? rangeLabel + '. ' : '') +
       'Enquire for a tailored quote.';
+  const description = page > 1 ? 'Page ' + page + ' of ' + pages + '. ' + summary : summary;
   // A subcategory that is the category's only group and covers every
   // design (Corner, Dining Room, Before vs After) duplicates the
   // category page, so it stays out of the index and the sitemap.

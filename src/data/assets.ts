@@ -40,6 +40,7 @@ export const legacyScriptAssets = [
 
 export function usesSimpleAssets(pathname: string) {
   return (
+    pathname === '/shop/directory' ||
     /^\/portfolio\/.+/.test(pathname) ||
     /^\/(?:blog(?:-|\/)|(?:contact|search|404|privacy|shop|team|portfolio-3|portfolio-details|error-page)(?:\/)?$)/.test(
       pathname,

@@ -1,4 +1,4 @@
-document.querySelectorAll<HTMLFormElement>('#leads form').forEach((form) => {
+document.querySelectorAll<HTMLFormElement>('#leads form[data-reference]').forEach((form) => {
   form.onsubmit = async (event) => {
     event.preventDefault();
     const output = form.querySelector('output')!;

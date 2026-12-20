@@ -15,6 +15,15 @@ export async function publicRevision(db: D1Database, publishedId?: string): Prom
   return row ? Number(row.revision) : null;
 }
 
+export async function publishedShopRevision(db: D1Database) {
+  const row = await db
+    .prepare(
+      "SELECT revision FROM shop_state WHERE id=1 AND EXISTS(SELECT 1 FROM shop_products WHERE status='published')",
+    )
+    .first<{ revision: number }>();
+  return row?.revision ?? null;
+}
+
 export async function productSelection(db: D1Database, id: string) {
   const revision = db.prepare('SELECT revision FROM shop_state WHERE id=1');
   // Start at this product and wrap around within its published category.

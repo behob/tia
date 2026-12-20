@@ -1,6 +1,8 @@
 # Project memory
 
-Last updated: 19 December 2026. Read [rules](rules.md), [PRD](prd.md) and relevant source before changes. This is a handoff, not a substitute for inspection.
+Last updated: 20 December 2026. Read [rules](rules.md), [PRD](prd.md) and relevant source before changes. This is a handoff, not a substitute for inspection.
+
+The local shop update uses cache version 7, a shared card index, separate recent and saved designs, and [enquiry filters and reporting](shop-admin.md#working-the-enquiry-list). Keep service links aligned with category edits. No new migrations. Local verification is separate from deployment.
 
 The [operations audit](operations-audit-2026-12-19.md) records live GitHub, Cloudflare, D1, R2 and Resend checks, deployment risks and outstanding owner decisions. The local form handler now verifies the Turnstile hostname.
 

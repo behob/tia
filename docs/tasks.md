@@ -1,8 +1,20 @@
 # Tasks and progress
 
-Updated 19 December 2026. Status vocabulary: `todo`, `in_progress`, `blocked`, `done`. IDs remain stable; mark work done only after its acceptance criteria are checked.
+Updated 20 December 2026. Status vocabulary: `todo`, `in_progress`, `blocked`, `done`. IDs remain stable; mark work done only after its acceptance criteria are checked.
 
 The December modernization and breadcrumb releases passed public checks. See [local verification](astro-modernization.md).
+
+## Local shop and studio improvements, 20 December 2026
+
+- SHOP-014 · done · Added reference, status and Dubai follow-up filters with retained pagination, mobile controls and status totals. The [dashboard guide](shop-admin.md#working-the-enquiry-list) explains the date boundaries.
+- SHOP-015 · done · Added separate recent history, board selection controls, quick access to saved designs, empty-search reset, return position and larger mobile enquiry targets.
+- SHOP-016 · done · Linked services and categories in both directions, added service breadcrumbs and Product data for the nine original pages, distinguished paginated category descriptions and reviewed service image alternatives.
+- SHOP-017 · done · Shared the compact index, kept unchanged server cards, limited eager loading, shortened shop revalidation and removed unused directory assets. The directory skips four files totalling 55,852 uncompressed bytes.
+- SHOP-018 · done · Compared enquiries received during consecutive 30-day periods by current won share and highlighted the three leading categories by sent requests.
+
+Node 24.14.0 passed `npm run verify`, `npm run audit:release -- --built` and `npm run test:shop` with isolated D1/R2 and the full design fixture. The media check verified checksums, dimensions and decoding for 2,790 WebPs. The integration suite covers one shared catalogue request, directory asset exclusions, browser Back, reference and date filters, pagination, category ranking and period calculations. Astro diagnostics were clean. Production-mode builds still report ignored snapshot paths on three dynamic blog routes. The form tests used mocks.
+
+These edits are local. The [live performance measurements](performance-baseline.md#live-comparison-20-december-2026) and read-only staging and production smoke tests cover the versions already deployed.
 
 ## Blog administration
 

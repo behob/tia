@@ -16,12 +16,66 @@ interface Lead {
   status: string;
   revision: number;
 }
-const rows = await env.SHOP_DB.prepare(
-  "SELECT * FROM enquiries ORDER BY CASE WHEN follow_up<=? AND status NOT IN ('won','closed') THEN 0 ELSE 1 END,received DESC,rowid DESC LIMIT 26 OFFSET ?",
-)
-  .bind(today, 25 * (page - 1))
-  .all<Lead>()
-  .catch(() => null);
+const statuses = ['new', 'contacted', 'confirmed', 'won', 'closed'];
+const params = Astro.url.searchParams;
+const reference = (params.get('reference') ?? '').trim().toLowerCase().slice(0, 36);
+const status = statuses.find((s) => s === params.get('status')) ?? '';
+const follow = ['overdue', 'today', 'upcoming'].find((s) => s === params.get('follow')) ?? '';
+const filters = new URLSearchParams({ reference, status, follow });
+const pageUrl = (n: number) => '?' + filters + '&leads=' + n + '#leads';
+const where: string[] = [];
+const values: string[] = [];
+if (reference) {
+  where.push('instr(lower(reference), ?) > 0');
+  values.push(reference);
+}
+if (status) {
+  where.push('status=?');
+  values.push(status);
+}
+if (follow) {
+  const comparison = follow === 'today' ? '=' : follow === 'overdue' ? '<' : '>';
+  where.push("status NOT IN ('won','closed') AND follow_up " + comparison + ' ?');
+  values.push(today);
+}
+interface Total {
+  status: string;
+  total: number;
+  current: number;
+  previous: number;
+}
+async function load() {
+  const db = env.SHOP_DB;
+  const [rows, totals] = await db.batch<Lead | Total>([
+    db
+      .prepare(
+        `SELECT * FROM enquiries ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
+      ORDER BY CASE WHEN follow_up<=? AND status NOT IN ('won','closed') THEN 0 ELSE 1 END,received DESC,rowid DESC LIMIT 26 OFFSET ?`,
+      )
+      .bind(...values, today, 25 * (page - 1)),
+    db
+      .prepare(
+        `SELECT status,count(*) AS total,
+      sum(received BETWEEN date(?1,'-29 days') AND ?1) AS current,
+      sum(received BETWEEN date(?1,'-59 days') AND date(?1,'-30 days')) AS previous
+      FROM enquiries GROUP BY status`,
+      )
+      .bind(today),
+  ]);
+  return { rows: rows.results as Lead[], totals: totals.results as Total[] };
+}
+const data = await load().catch(() => null);
+const rows = data?.rows;
+const periods = (['current', 'previous'] as const).map((key) => {
+  const total = data?.totals.reduce((n, r) => n + r[key], 0) ?? 0;
+  const won = data?.totals.find((r) => r.status === 'won')?.[key] ?? 0;
+  return {
+    label: key === 'current' ? 'Last 30 days' : 'Previous 30 days',
+    total,
+    won,
+    rate: total ? ((100 * won) / total).toFixed(1) + '%' : '—',
+  };
+});
 ---
 
 <section id="leads">
@@ -31,12 +85,72 @@ const rows = await env.SHOP_DB.prepare(
     separately.
   </p>
   {
+    data && (
+      <>
+        <h3>All enquiries</h3>
+        <dl>
+          {statuses.map((name) => (
+            <div>
+              <dt>{name}</dt>
+              <dd>{data.totals.find((r) => r.status === name)?.total ?? 0}</dd>
+            </div>
+          ))}
+        </dl>
+        <p>
+          By date received, including today. Won share uses the current status of each enquiry. Filters apply to the
+          list below.
+        </p>
+        <div class="periods">
+          {periods.map((period) => (
+            <div>
+              <strong>{period.label}</strong> · {period.won} won of {period.total} received ({period.rate})
+            </div>
+          ))}
+        </div>
+        <form method="get" action="/admin/#leads" class="filters">
+          <label>
+            Reference
+            <input
+              type="search"
+              name="reference"
+              maxlength="36"
+              placeholder="Full or partial reference"
+              value={reference}
+            />
+          </label>
+          <label>
+            Enquiry status
+            <select name="status">
+              <option value="">All statuses</option>
+              {statuses.map((name) => (
+                <option selected={status === name}>{name}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Follow-up
+            <select name="follow">
+              <option value="">Any date</option>
+              {['overdue', 'today', 'upcoming'].map((name) => (
+                <option selected={follow === name}>{name}</option>
+              ))}
+            </select>
+          </label>
+          <button type="submit" class="primary">
+            Apply filters
+          </button>
+          <a href="/admin/#leads">Clear filters</a>
+        </form>
+      </>
+    )
+  }
+  {
     !rows ? (
       <p>Enquiries unavailable. Check migration 0006.</p>
-    ) : !rows.results.length ? (
+    ) : !rows.length ? (
       <p>No enquiries on this page.</p>
     ) : (
-      rows.results.slice(0, 25).map((row) => (
+      rows.slice(0, 25).map((row) => (
         <details>
           <summary>
             {row.received} · {row.status} · {row.reference}
@@ -54,7 +168,7 @@ const rows = await env.SHOP_DB.prepare(
             <label>
               Status
               <select name="status">
-                {['new', 'contacted', 'confirmed', 'won', 'closed'].map((s) => (
+                {statuses.map((s) => (
                   <option selected={row.status === s}>{s}</option>
                 ))}
               </select>
@@ -72,10 +186,54 @@ const rows = await env.SHOP_DB.prepare(
       ))
     )
   }
-  {page > 1 && <a href={'?leads=' + (page - 1) + '#leads'}>Newer enquiries</a>}
-  {rows && rows.results.length > 25 && <a href={'?leads=' + (page + 1) + '#leads'}>Older enquiries</a>}
+  {page > 1 && <a href={pageUrl(page - 1)}>Previous enquiries</a>}
+  {rows && rows.length > 25 && <a href={pageUrl(page + 1)}>Next enquiries</a>}
 </section>
 <style>
+  dl,
+  .periods {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(115px, 100%), 1fr));
+    gap: 10px;
+  }
+  dl div,
+  .periods div {
+    background: #f7f5f1;
+    padding: 12px;
+    border-radius: 8px;
+  }
+  dt {
+    text-transform: capitalize;
+    font-size: 14px;
+  }
+  dd {
+    margin: 4px 0 0;
+    font-weight: 600;
+    font-size: 24px;
+  }
+  .periods {
+    grid-template-columns: repeat(auto-fit, minmax(min(275px, 100%), 1fr));
+    font-size: 14px;
+  }
+  .filters {
+    margin: 12px 0;
+  }
+  label,
+  input,
+  select {
+    max-width: 100%;
+    min-width: 0;
+  }
+  @media (max-width: 600px) {
+    label,
+    form button {
+      width: 100%;
+    }
+    #leads form {
+      gap: 10px;
+    }
+  }
+
   #leads {
     margin: 24px 0;
     background: white;

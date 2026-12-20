@@ -50,3 +50,18 @@ export const serviceFaqs: readonly FaqItem[] = [
       'Yes. Tell us how you use the room, what needs to fit and which pieces you want to keep. We can discuss bespoke furniture and joinery for the space.',
   },
 ] as const;
+
+// Public design categories relevant to each service, also used for reverse links.
+const designCategories: Record<string, string[]> = {
+  'architectural-design': ['Staircase', 'Railings', 'Villa Entrance'],
+  'commercial-interior-design': ['Partitions & Dividers', 'Lighting', 'Ceiling Designs'],
+  'consulting-services': ['Kitchen', 'Bathroom'],
+  'interior-2d-3d-layouts': ['Dining Room', 'Bedroom', 'Corner'],
+  'interior-design-and-planning': ['Walls', 'Lighting', 'Entryway & Foyer'],
+  'interior-design-consultation': ['Bedroom', 'Kids Bedroom', 'Dining Room'],
+  'outdoor-and-landscape-design': ['Villa Entrance', 'Railings'],
+  'project-management': ['Before vs After', 'Staircase'],
+  'renovation-and-remodeling': ['Before vs After', 'Bathroom', 'Kitchen'],
+  'residential-interior-design': ['Bedroom', 'Kitchen', 'Kids Bedroom'],
+};
+export const categoriesForService = (slug: string) => designCategories[slug] ?? [];

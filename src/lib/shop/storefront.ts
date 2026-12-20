@@ -1,3 +1,4 @@
+import { loadCards } from './cards';
 import {
   thumbnail,
   priceLabel,
@@ -8,21 +9,22 @@ import {
   matchesSearch,
   specs,
   type Product,
+  type ShopCard,
 } from './catalogue';
 import { categoryUrl } from './taxonomy';
 
-function replaceImage(img: HTMLImageElement, p: Product) {
+function replaceImage(img: HTMLImageElement, p: ShopCard) {
   img.alt = p.alt || p.name;
   if (img.getAttribute('src') === p.images[0]) return;
   img.removeAttribute('srcset');
   img.removeAttribute('sizes');
   img.src = p.images[0];
 }
-function link(el: HTMLAnchorElement, p: Product) {
+function link(el: HTMLAnchorElement, p: ShopCard) {
   el.textContent = p.name;
   el.href = productUrl(p.id);
 }
-function updateCard(card: HTMLElement, p: Product) {
+function updateCard(card: HTMLElement, p: ShopCard) {
   card.dataset.shopId = p.id;
   replaceImage(card.querySelector('img')!, { ...p, images: [thumbnail(p.images[0])] });
   const anchor = card.querySelector<HTMLAnchorElement>('.product-photo')!;
@@ -64,7 +66,8 @@ function browse(grid: HTMLElement) {
   const results = grid.querySelector<HTMLElement>('.collection-grid')!;
   const pager = grid.querySelector<HTMLElement>('#product-pages')!;
   const [prev, next] = pager.querySelectorAll('button');
-  const status = grid.querySelector<HTMLElement>('[role=status]')!;
+  const status = grid.querySelector<HTMLElement>('.top-grid-content [role=status]')!;
+  const empty = grid.querySelector<HTMLElement>('#empty-products')!;
   const original = [...results.querySelectorAll<HTMLElement>('[data-category]')];
   const template = original[0];
   const serverRendered = results.dataset.serverRendered === '1';
@@ -72,7 +75,7 @@ function browse(grid: HTMLElement) {
   const selected = new Set(params.getAll('category'));
   const size = 12;
   let page = Number.parseInt(params.get('page') || '1', 10) || 1;
-  let products: Product[] = [];
+  let products: ShopCard[] = [];
   field.value = params.get('q') || '';
   sort.value = params.get('sort') || '';
   if (matchMedia('(max-width:850px)').matches) grid.querySelector('details')!.open = false;
@@ -86,7 +89,7 @@ function browse(grid: HTMLElement) {
     type.replaceChildren(new Option('All design types', ''), ...[...new Set(all)].sort().map((n) => new Option(n, n)));
     type.value = all.includes(value) ? value : '';
   }
-  function render() {
+  function render(keepFirst = false) {
     const cats = checked();
     for (const button of list.querySelectorAll<HTMLButtonElement>('button[data-group]')) {
       const active = button.dataset.group === type.value && (!cats.length || cats.includes(button.dataset.parent!));
@@ -134,16 +137,21 @@ function browse(grid: HTMLElement) {
       pages = Math.ceil(count / size);
     page = Math.max(1, Math.min(page, pages));
     const offset = (page - 1) * size;
-    results.replaceChildren(
-      ...filtered.slice(offset, offset + size).map((p) => {
-        const el = template.cloneNode(true) as HTMLElement;
-        el.hidden = false;
-        el.dataset.category = p.category;
-        el.dataset.name = p.name;
-        updateCard(el.querySelector('.shop-item')!, p);
-        return el;
-      }),
-    );
+    empty.hidden = count > 0;
+    if (!keepFirst || query || cats.length || type.value || sort.value || page !== 1)
+      results.replaceChildren(
+        ...filtered.slice(offset, offset + size).map((p, i) => {
+          const el = template.cloneNode(true) as HTMLElement;
+          el.hidden = false;
+          const image = el.querySelector('img')!;
+          image.loading = i === 0 ? 'eager' : 'lazy';
+          image.fetchPriority = i === 0 ? 'high' : 'auto';
+          el.dataset.category = p.category;
+          el.dataset.name = p.name;
+          updateCard(el.querySelector('.shop-item')!, p);
+          return el;
+        }),
+      );
     status.textContent = count
       ? offset + 1 + '–' + Math.min(offset + size, count) + ' of ' + count + ' items'
       : 'No matches. Try clearing filters.';
@@ -158,7 +166,7 @@ function browse(grid: HTMLElement) {
     if (type.value) url.searchParams.set('type', type.value);
     if (sort.value) url.searchParams.set('sort', sort.value);
     if (page > 1) url.searchParams.set('page', String(page));
-    history.replaceState(null, '', url);
+    history.replaceState(history.state, '', url);
   }
   function filter() {
     page = 1;
@@ -174,12 +182,15 @@ function browse(grid: HTMLElement) {
     types('');
     filter();
   });
-  grid.querySelector<HTMLButtonElement>('#clear-products')!.onclick = () => {
+  empty.querySelector('button')!.onclick = grid.querySelector<HTMLButtonElement>('#clear-products')!.onclick = () => {
+    selected.clear();
+    params.delete('type');
     field.value = sort.value = '';
     list.querySelectorAll('input').forEach((el) => (el.checked = false));
     list.querySelectorAll('details').forEach((branch) => (branch.open = false));
     types('');
     filter();
+    field.focus();
   };
   function turn(step: number) {
     page += step;
@@ -190,7 +201,10 @@ function browse(grid: HTMLElement) {
   prev.onclick = () => turn(-1);
   next.onclick = () => turn(1);
   render();
-  return (items: Product[]) => {
+  window.addEventListener('pagehide', () => {
+    history.replaceState({ ...history.state, shopScroll: window.scrollY }, '');
+  });
+  return ({ products: items, revision }: Awaited<ReturnType<typeof loadCards>>) => {
     products = items;
     for (const c of checked()) selected.add(c);
     const groups = new Map<string, Map<string, number>>();
@@ -265,7 +279,9 @@ function browse(grid: HTMLElement) {
         }),
     );
     types(params.get('type') || '');
-    render();
+    render(serverRendered && results.dataset.revision === String(revision));
+    const y = history.state?.shopScroll;
+    if (typeof y === 'number' && !location.hash) window.scrollTo({ top: y, behavior: 'instant' });
   };
 }
 function details(products: Product[]) {
@@ -326,14 +342,17 @@ function details(products: Product[]) {
 async function refresh() {
   if (document.querySelector('[data-product][data-live]')) return;
   const grid = document.querySelector<HTMLElement>('.shop-grid');
-  const catalogue = grid ? browse(grid) : null;
+  if (grid) {
+    const apply = browse(grid);
+    apply(await loadCards());
+    return;
+  }
   const id = document.querySelector<HTMLElement>('[data-product]')?.dataset.product || '';
-  const response = await fetch('/api/shop/catalogue?' + (grid ? 'cards=1' : 'item=' + encodeURIComponent(id)));
+  const response = await fetch('/api/shop/catalogue?item=' + encodeURIComponent(id));
   if (!response.ok) return;
   const { products } = (await response.json()) as { products: Product[]; revision: number };
 
-  if (catalogue) catalogue(products);
-  else details(products);
+  details(products);
 }
 // The static catalogue and enquiries stay usable when storage is offline.
 void refresh().catch(() => console.warn('Live shop unavailable. Showing the original collection.'));

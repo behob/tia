@@ -6,7 +6,7 @@
 // The revision bumps on every catalogue mutation (see save() in store.ts).
 // Bump CACHE_VERSION when shop templates or payload shapes change in a way
 // that alters these responses without a catalogue edit.
-const CACHE_VERSION = 6;
+const CACHE_VERSION = 7;
 export const PUBLIC_CACHE = 'public, max-age=0, must-revalidate';
 
 export const shopEtag = (variant: string, revision: number) => `W/"shop-${variant}-r${revision}-v${CACHE_VERSION}"`;
