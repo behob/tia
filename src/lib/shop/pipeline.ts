@@ -3,7 +3,7 @@ import { dubaiDay } from '../conversions';
 export const statuses = ['new', 'contacted', 'confirmed', 'won', 'closed'];
 export const lostReasons = ['budget', 'timing', 'scope', 'unresponsive', 'other'];
 export const quotations = ['sent', 'negotiating'];
-export const channels = ['form', 'whatsapp'];
+export const channels = ['form', 'whatsapp', 'crm'];
 
 function validDate(date: unknown) {
   return (

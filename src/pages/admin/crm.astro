@@ -1,0 +1,559 @@
+---
+import { env } from 'cloudflare:workers';
+import { identity, protect } from '../../lib/shop/access';
+import { board } from '../../lib/shop/crm';
+import { statuses } from '../../lib/shop/pipeline';
+import { productUrl } from '../../lib/shop/catalogue';
+export const prerender = false;
+protect(Astro.response.headers);
+if (!(await identity(Astro.request, env)))
+  return new Response('Sign in through Cloudflare Access.', { status: 403, headers: Astro.response.headers });
+const cards = await board(env.SHOP_DB).catch(() => null);
+const photo = (id: string) => '/admin/crm-api?photo=' + id;
+---
+
+<!doctype html>
+<html lang="en">
+  <head
+    ><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /><title>
+      CRM board · TIA Interior
+    </title><link rel="stylesheet" href="/assets/css/brand-fonts.css" /></head
+  >
+  <body>
+    <header>
+      <a href="/admin/#leads">← Studio enquiries</a><img
+        src="/assets/img/logo/tia.svg"
+        alt="TIA Interior"
+        width="112"
+        height="28"
+      />
+    </header>
+    <main>
+      <div class="toolbar">
+        <h1>Enquiry board</h1>
+        <input type="search" placeholder="Search customers, designs or locations" aria-label="Search enquiries" />
+        <button id="add" disabled={!cards}>+ Add enquiry</button>
+      </div>
+      <p role="status">
+        {
+          cards
+            ? 'Drag a card or use its status menu. Select a customer to edit details.'
+            : 'Unable to load enquiries. Check the CRM migration and reload.'
+        }
+      </p>
+      <noscript>Enable JavaScript to edit enquiries.</noscript>
+      <div class="board">
+        {
+          statuses.map((status) => {
+            const rows = cards?.filter((c) => c.status === status) ?? [];
+            return (
+              <section data-stage={status}>
+                <h2>
+                  {status} <span>{rows.length}</span>
+                </h2>
+                {rows.map((c) => {
+                  const photos = JSON.parse(c.photos) as string[];
+                  const designs = [...new Set([c.design, ...(JSON.parse(c.designs) as string[])].filter(Boolean))];
+                  return (
+                    <article draggable="true" data-card={JSON.stringify(c)}>
+                      <small>
+                        {c.source === 'whatsapp' ? 'WhatsApp' : c.source} · {c.received}
+                      </small>
+                      <button class="edit">{c.name || 'Add customer details'}</button>
+                      {c.phone && <a href={'tel:' + c.phone.replace(/[^+\d]/g, '')}>{c.phone}</a>}
+                      {c.location && <p>{c.location}</p>}
+                      {c.brief && <p class="brief">{c.brief}</p>}
+                      <div class="photos">
+                        {c.cover && (
+                          <a href={productUrl(designs[0])} target="_blank" rel="noopener">
+                            <img src={c.cover} width="64" height="64" loading="lazy" alt={c.title || 'Design'} />
+                          </a>
+                        )}
+                        {photos.map((id, i) => (
+                          <a href={photo(id)} target="_blank" rel="noopener">
+                            <img src={photo(id)} width="64" height="64" loading="lazy" alt={'Reference ' + (i + 1)} />
+                          </a>
+                        ))}
+                      </div>
+                      {c.title && <p>{c.title}</p>}
+                      {designs.map((id) => (
+                        <a class="design" href={productUrl(id)} target="_blank" rel="noopener">
+                          TIA-{id}
+                        </a>
+                      ))}
+                      <a class="ref" href={'/admin/?reference=' + c.reference + '#leads'} title={c.reference}>
+                        #{c.reference}
+                      </a>
+                      <select aria-label={'Status for ' + (c.name || c.reference)}>
+                        {statuses.map((s) => (
+                          <option selected={s === status}>{s}</option>
+                        ))}
+                      </select>
+                    </article>
+                  );
+                })}
+                <p class="empty" hidden={!!rows.length}>
+                  No enquiries
+                </p>
+              </section>
+            );
+          })
+        }
+      </div>
+    </main>
+    <dialog aria-labelledby="heading">
+      <form method="post" autocomplete="off">
+        <h2 id="heading">Add enquiry</h2>
+        <label>Customer name<input name="name" required maxlength="100" autofocus /></label>
+        <label>Contact number<input name="phone" required type="tel" maxlength="32" placeholder="+971 …" /></label>
+        <label>Project location<input name="location" maxlength="180" /></label>
+        <label>Catalogue design<input name="design" placeholder="e.g. TIA-1" maxlength="84" /></label>
+        <label
+          >Design enquiry<textarea
+            name="brief"
+            rows="3"
+            maxlength="2000"
+            placeholder="Describe the design, finishes or custom work requested"></textarea></label
+        >
+        <label>Reference images · up to 4<input type="file" accept="image/jpeg,image/png,image/webp" multiple /></label>
+        <div id="existing"></div>
+        <label>Enquiry status<select name="status">{statuses.map((s) => <option>{s}</option>)}</select></label>
+        <p role="alert"></p>
+        <footer>
+          <button type="button" id="clear">Erase details</button><button type="button" id="cancel">Cancel</button
+          ><button type="submit">Save enquiry</button>
+        </footer>
+      </form>
+    </dialog>
+    <script>
+      import type { Card } from '../../lib/shop/crm';
+      const dialog = document.querySelector('dialog')!;
+      const form = document.querySelector('form')!;
+      const notice = document.querySelector<HTMLElement>('[role=status]')!;
+      const alertBox = form.querySelector('p')!;
+      const clear = document.querySelector<HTMLButtonElement>('#clear')!;
+      const search = document.querySelector<HTMLInputElement>('[type=search]')!;
+      const stages = document.querySelectorAll<HTMLElement>('[data-stage]');
+      const card = (el: HTMLElement): Card => JSON.parse(el.dataset.card!);
+      let current: Card | undefined,
+        reference = '',
+        busy = false;
+      function filter() {
+        const term = search.value.toLowerCase().trim();
+        for (const stage of stages) {
+          let count = 0;
+          for (const el of stage.querySelectorAll('article')) {
+            const data = card(el);
+            el.hidden = ![el.textContent, data.brief, data.reference, data.phone?.replace(/\D/g, '')]
+              .join(' ')
+              .toLowerCase()
+              .includes(term);
+            if (!el.hidden) count++;
+          }
+          stage.querySelector('span')!.textContent = String(count);
+          stage.querySelector<HTMLElement>('.empty')!.hidden = !!count;
+        }
+      }
+      search.oninput = filter;
+      function edit(row?: Card) {
+        if (busy) return;
+        current = row;
+        reference = row?.reference ?? crypto.randomUUID();
+        form.reset();
+        alertBox.textContent = '';
+        form.querySelector('h2')!.textContent = row ? 'Edit enquiry' : 'Add enquiry';
+        clear.hidden = !row?.name;
+        const existing = document.querySelector('#existing')!;
+        existing.replaceChildren();
+        if (row) {
+          for (const key of ['name', 'phone', 'location', 'brief', 'status', 'design'] as const) {
+            (form.elements.namedItem(key) as HTMLInputElement).value = row[key] ?? '';
+          }
+          for (const id of JSON.parse(row.photos)) {
+            const label = document.createElement('label');
+            const img = new Image(60, 60);
+            img.src = '/admin/crm-api?photo=' + id;
+            img.alt = 'Reference photo';
+            const box = document.createElement('input');
+            box.type = 'checkbox';
+            box.checked = true;
+            box.name = 'keep';
+            box.value = id;
+            label.appendChild(img);
+            label.appendChild(box);
+            label.appendChild(document.createTextNode('Keep'));
+            existing.appendChild(label);
+          }
+        }
+        dialog.showModal();
+      }
+      document.querySelector<HTMLButtonElement>('#add')!.onclick = () => edit();
+      document.querySelector<HTMLButtonElement>('#cancel')!.onclick = () => dialog.close();
+      dialog.oncancel = (e) => {
+        if (busy) e.preventDefault();
+      };
+      async function compress(file: File) {
+        const bitmap = await createImageBitmap(file).catch(() => null);
+        if (!bitmap) throw Error('Choose a readable JPEG, PNG or WebP image.');
+        try {
+          const canvas = document.createElement('canvas');
+          for (const size of [1400, 1000, 720]) {
+            const scale = Math.min(1, size / Math.max(bitmap.width, bitmap.height));
+            canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+            canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+            canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+            const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/webp', 0.8));
+            if (blob && blob.type === 'image/webp' && blob.size <= 300000) return blob;
+          }
+          throw Error('Use a smaller image or a browser with WebP support.');
+        } finally {
+          bitmap.close();
+        }
+      }
+      async function save(action: string, row: Card | undefined, status: string) {
+        if (busy) return false;
+        busy = true;
+        const message = dialog.open ? alertBox : notice;
+        message.textContent = 'Saving…';
+        const data = action === 'edit' || action === 'create' ? new FormData(form) : new FormData();
+        data.set('action', action);
+        data.set('status', status);
+        data.set('reference', row?.reference ?? reference);
+        data.set('revision', String(row?.revision ?? 0));
+        const controls = document.querySelectorAll('button,input,select,textarea');
+        controls.forEach((el) => el.setAttribute('disabled', ''));
+        try {
+          if (action === 'edit' || action === 'create') {
+            const files = form.querySelector<HTMLInputElement>('[type=file]')!.files!;
+            if (data.getAll('keep').length + files.length > 4) throw Error('Keep or select up to four images.');
+            for (const file of files) data.append('photo', await compress(file), 'photo.webp');
+          }
+          const response = await fetch('/admin/crm-api', {
+            method: 'POST',
+            headers: { 'x-shop-admin': '1' },
+            body: data,
+            redirect: 'error',
+          });
+          if (!response.ok)
+            throw Error(
+              response.status === 409
+                ? 'This enquiry changed. Reload before editing again.'
+                : response.status === 422
+                  ? 'Enter a published design reference or leave it blank.'
+                  : response.status === 400
+                    ? 'Check the customer name, phone number and images.'
+                    : 'Could not save. Check your sign-in and try again.',
+            );
+          message.textContent = 'Enquiry saved.';
+          return true;
+        } catch (error) {
+          message.textContent = error instanceof Error ? error.message : 'Could not save. Please retry.';
+          return false;
+        } finally {
+          busy = false;
+          controls.forEach((el) => el.removeAttribute('disabled'));
+        }
+      }
+      form.onsubmit = async (e) => {
+        e.preventDefault();
+        if (await save(current ? 'edit' : 'create', current, form.querySelector('select')!.value)) location.reload();
+      };
+      clear.onclick = async () => {
+        if (
+          current &&
+          confirm(
+            'Permanently erase customer details, CRM design and photos? The pipeline record and original design selections will remain.',
+          ) &&
+          (await save('clear', current, current.status))
+        )
+          location.reload();
+      };
+      let dragging: HTMLElement | null = null;
+      async function move(el: HTMLElement, status: string) {
+        const row = card(el);
+        const select = el.querySelector('select')!;
+        select.value = row.status;
+        if (row.status === status || !(await save('move', row, status))) return;
+        row.status = status;
+        row.revision++;
+        el.dataset.card = JSON.stringify(row);
+        select.value = status;
+        const heading = document.querySelector('[data-stage="' + status + '"] h2')!;
+        heading.parentNode!.insertBefore(el, heading.nextSibling);
+        filter();
+        select.focus();
+      }
+      for (const el of document.querySelectorAll('article')) {
+        el.querySelector('button')!.onclick = () => edit(card(el));
+        const select = el.querySelector('select')!;
+        select.onchange = () => move(el, select.value);
+        el.ondragstart = (e) => {
+          dragging = el;
+          e.dataTransfer?.setData('text/plain', 'Enquiry');
+        };
+        el.ondragend = () => (dragging = null);
+      }
+      for (const stage of stages) {
+        stage.ondragover = (e) => {
+          if (dragging) e.preventDefault();
+        };
+        stage.ondrop = (e) => {
+          if (dragging) {
+            e.preventDefault();
+            void move(dragging, stage.dataset.stage!);
+          }
+        };
+      }
+    </script>
+  </body>
+</html>
+<style>
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    margin: 0;
+    background: #f7f6f3;
+    color: #20211f;
+    font:
+      14px/1.5 'Golos Text',
+      sans-serif;
+  }
+  header,
+  .toolbar,
+  footer,
+  .photos,
+  #existing,
+  h2 {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  header {
+    background: #1c1c1d;
+    color: white;
+    justify-content: space-between;
+    padding: 18px 4vw;
+  }
+  main {
+    padding: 32px 4vw;
+  }
+  a {
+    color: inherit;
+    text-underline-offset: 3px;
+  }
+  h1,
+  h2 {
+    font:
+      400 42px/1.2 'Cal Sans',
+      sans-serif;
+    margin: 0 auto 0 0;
+  }
+  h2 {
+    font-size: 21px;
+    text-transform: capitalize;
+  }
+  section h2:before {
+    content: '';
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--tone, #c59442);
+  }
+  section:nth-child(2) {
+    --tone: #5482a6;
+  }
+  section:nth-child(3) {
+    --tone: #846ab0;
+  }
+  section:nth-child(4) {
+    --tone: #46856c;
+  }
+  section:nth-child(5) {
+    --tone: #888;
+  }
+  span {
+    font:
+      14px 'Golos Text',
+      sans-serif;
+    color: #595954;
+  }
+  .board {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(235px, 1fr));
+    gap: 12px;
+    overflow: auto;
+    align-items: stretch;
+    padding-bottom: 16px;
+  }
+  section {
+    background: #edebe6;
+    border-radius: 14px;
+    padding: 12px;
+    min-height: 50vh;
+  }
+  article {
+    margin-top: 12px;
+    padding: 14px;
+    background: white;
+    border: 1px solid #e2ded6;
+    border-radius: 10px;
+    overflow-wrap: anywhere;
+    cursor: grab;
+  }
+  p {
+    margin: 6px 0;
+  }
+  [role='status'] {
+    margin: 14px 0 22px;
+  }
+  small,
+  .ref,
+  .brief,
+  .empty,
+  [role='status'] {
+    color: #62615b;
+  }
+  small {
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .ref {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin: 10px 0;
+    font-size: 12px;
+  }
+  .design {
+    margin-right: 6px;
+  }
+  .brief {
+    white-space: pre-line;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .empty {
+    text-align: center;
+    padding: 36px 0;
+  }
+  input,
+  textarea,
+  select,
+  button {
+    font: inherit;
+    color: inherit;
+    background: white;
+    border: 1px solid #d6d3cb;
+    border-radius: 7px;
+    padding: 10px;
+    width: 100%;
+    min-width: 0;
+  }
+  select {
+    text-transform: capitalize;
+    cursor: pointer;
+  }
+  [type='search'] {
+    width: min(100%, 330px);
+  }
+  button {
+    background: #20211f;
+    color: white;
+    cursor: pointer;
+    width: auto;
+    padding: 11px 18px;
+    border: none;
+  }
+  button:hover {
+    background: #493e2c;
+  }
+  button:disabled {
+    opacity: 0.65;
+  }
+  .edit,
+  .edit:hover,
+  #clear,
+  #cancel {
+    padding: 0;
+    background: none;
+    color: inherit;
+  }
+  .edit {
+    display: block;
+    font:
+      20px 'Cal Sans',
+      sans-serif;
+    text-align: left;
+    margin: 6px 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  .edit:hover {
+    text-decoration: underline;
+  }
+  .photos {
+    gap: 6px;
+    margin: 8px 0;
+  }
+  .photos a {
+    display: flex;
+  }
+  article img,
+  dialog img {
+    border-radius: 6px;
+    object-fit: cover;
+  }
+  dialog {
+    border: 0;
+    border-radius: 14px;
+    width: min(94vw, 520px);
+    padding: 24px;
+    color: inherit;
+  }
+  dialog::backdrop {
+    background: #15140fc2;
+  }
+  label {
+    display: grid;
+    gap: 4px;
+    margin-top: 12px;
+    font-weight: 500;
+  }
+  label > * {
+    font-weight: 400;
+  }
+  footer {
+    justify-content: flex-end;
+    margin-top: 16px;
+  }
+  #clear,
+  [role='alert'] {
+    color: #933127;
+    margin-right: auto;
+  }
+  @media (max-width: 650px) {
+    main {
+      padding: 18px 12px;
+    }
+    h1 {
+      font-size: 34px;
+    }
+    .board {
+      grid-template-columns: repeat(5, 82vw);
+      scroll-snap-type: x proximity;
+    }
+    section {
+      scroll-snap-align: start;
+    }
+    input,
+    textarea,
+    select {
+      font-size: 16px;
+    }
+  }
+</style>

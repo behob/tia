@@ -36,7 +36,7 @@ The D1 blog checks publication dates at request time in UTC. Static collection c
 
 **Shop management:** Studio editors need private hosted access to add and edit products, organise categories, manage images and specifications, save drafts and publish directly to the enquiry shop. Visitors can filter designs by category and type, sort estimates, share filtered URLs, browse indexable category/subcategory landing pages and request a quote. Each library estimate must state its assumed supply and installation scope and exclusions. Editors can permanently delete a draft or an unused upload after confirmation. Deleting a draft retains its images. Protect bundled photos, cover images and gallery images referenced by drafts or published products. See [setup and limitations](shop-admin.md).
 
-**Outside the implemented product scope:** visitor accounts, general CMS editing, checkout/payment processing, working public comment/review submission, newsletter campaign delivery and scheduled publishing outside the blog. Shop and pricing remain indexed for enquiries. Visitors can search and filter products, select a quantity and send an enquiry about a product, service or plan. Arabic/localization, CRM integration and these additional features require product decisions.
+**Outside the implemented product scope:** visitor accounts, general CMS editing, checkout/payment processing, working public comment/review submission, newsletter campaign delivery and scheduled publishing outside the blog. Shop and pricing remain indexed for enquiries. Visitors can search and filter products, select a quantity and send an enquiry about a product, service or plan. Arabic/localization, third-party CRM integration and these additional features require product decisions.
 
 ## Nonfunctional requirements and dependencies
 
@@ -56,7 +56,7 @@ Related: [architecture](architecture.md), [design](design.md), [tasks](tasks.md)
 
 ## Studio enquiry workflow
 
-Visitors can keep up to twelve saved designs per browser, share a selection by link and request a joint quote. No user account or checkout. A future Dubai consultation preference is optional. Confirmation requires direct studio contact. Keep names, phone numbers, email and free text in email only. D1 may retain a random reference, published design IDs, dates, status, source, quotation stage, estimated project value, a fixed closed reason and concurrency revision. Keep aggregate activity separate from customer records.
+Visitors can keep up to twelve saved designs per browser, share a selection by link and request a joint quote. No user account or checkout. A future Dubai consultation preference is optional. Confirmation requires direct studio contact. For automatic form capture, keep names, phone numbers, email and free text in email only. D1 may retain a random reference, published design IDs, dates, status, source, quotation stage, estimated project value, a fixed closed reason and concurrency revision. Keep aggregate activity separate from customer records.
 
 ### Design discovery and studio reporting
 
@@ -74,4 +74,8 @@ Offer optional dimensions, installation area, budget, timeline and reply prefere
 
 Support minimum and maximum AED filters, thumbnail suggestions and clearable local search history. Let visitors compare up to three designs, adjust quantities, share the selection and request a joint quote. Exclude unpriced designs from numeric ranges and identify missing prices in estimates. Keep the catalogue enquiry-only.
 
-Visitors can resume a draft in the current tab, edit optional details or clear it before leaving for WhatsApp. Staff can log genuine WhatsApp enquiries independently of form submissions. Show outstanding quotations, follow-up dates and estimated won values by channel and Dubai receipt month. Keep contact information, chat transcripts and project notes out of the studio database.
+Visitors can resume a draft in the current tab, edit optional details or clear it before leaving for WhatsApp. Staff can log genuine WhatsApp enquiries independently of form submissions. Show outstanding quotations, follow-up dates and estimated won values by channel and Dubai receipt month. Keep contact information and project notes out of automatic capture. Do not store chat transcripts.
+
+## Private CRM
+
+Staff can add and edit customer details and reference images on a separate searchable Kanban board. Form and WhatsApp enquiries share their existing status and reference with the board. Only explicit staff entry stores customer details in D1. See [Customer CRM](shop-admin.md#customer-crm).

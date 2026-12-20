@@ -18,14 +18,14 @@ const peak = Math.max(1, ...(data?.summary.flatMap((r) => [r.current, r.previous
     <summary>Monthly pipeline by source</summary>
     <p>
       Enquiries received in the last six calendar months, including this month. Current status by Dubai receipt month.
-      WhatsApp leads are entered by staff. Values are estimates, exclude missing amounts and do not represent payments.
+      CRM and WhatsApp leads are entered by staff. Values are estimates, exclude missing amounts and do not represent payments.
     </p>
     {
       months?.length ? (
         months.map((m) => (
           <article>
             <h4>
-              {m.month} · {m.source === 'form' ? 'Forms' : 'WhatsApp'}
+              {m.month} · {m.source === 'form' ? 'Forms' : m.source === 'crm' ? 'CRM' : 'WhatsApp'}
             </h4>
             <p>
               {m.received} received · {m.confirmed} confirmed · {m.lost} closed · {m.won} won (

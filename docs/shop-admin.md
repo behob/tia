@@ -53,7 +53,7 @@ Before a migration, export D1 using Wrangler, copy R2 objects to an independent 
 
 Apply migrations through 0010 before deploying the new storefront and dashboard. The private dashboard shows design demand separately from historical conversions. Select 7 or 30 Dubai days for daily, category or product totals. Days without events are omitted. Landing visits and filter actions have separate columns. A sent enquiry counts once against the first published design in the selection or Unattributed. A click is an indication of interest. Ratios can exceed 100% because there is no visitor tracking. Do not combine these figures with historical category totals.
 
-Search the studio inbox using the enquiry reference. Mark the request contacted, confirmed, won or closed and set an optional follow-up date. Due items appear first on dashboard load. Confirm by email or phone before marking a consultation confirmed. No automatic scheduling, reminder mail or client contact fields. Reload after a revision conflict. If a provider-accepted email has no dashboard record after a storage outage, use the inbox as the source of truth.
+Search the studio inbox using the enquiry reference. Mark the request contacted, confirmed, won or closed and set an optional follow-up date. Due items appear first on dashboard load. Confirm by email or phone before marking a consultation confirmed. No automatic scheduling, reminder mail or automatic contact import. Reload after a revision conflict. If a provider-accepted email has no dashboard record after a storage outage, use the inbox as the source of truth.
 
 The studio activity list shows the 50 latest database changes with UTC times and references. It does not identify individual editors. See the runbook for recovery.
 
@@ -76,9 +76,17 @@ Look in the email for dimensions, installation area, budget, timeline and prefer
 ### Managing the sales pipeline
 
 1. Check whether a conversation already belongs to an existing enquiry. When it does, update that record to avoid duplicating the opportunity.
-2. For a new conversation use **Record a WhatsApp enquiry**. Enter an optional published design reference, estimated AED amount and follow-up date. Save and keep the generated reference with the conversation. Do not enter customer names, phone numbers or messages.
+2. For a new conversation use **Record a WhatsApp enquiry**. Enter an optional published design reference, estimated AED amount and follow-up date. Save and keep the generated reference with the conversation. Use the CRM board for customer details.
 3. Set the enquiry status to new, contacted, confirmed, won or closed. Track quotation progress separately as not sent, sent or negotiating. The outstanding filter includes sent and negotiating quotes that have not been won or closed. Follow-up reminders appear in the dashboard. They do not send messages.
 4. For closed enquiries choose a reason when known. Reopening clears the reason. A revision conflict requires a reload before another edit.
 5. Open **Monthly pipeline by source** for the current and preceding five Dubai calendar months. Only months and sources with leads appear. The won percentage divides currently won leads by leads recorded in that month and channel. Confirmed counts show the current status. Amounts are estimates in AED. Blank amounts are omitted and a dash means no amount was supplied.
 
-Status totals and due lists combine forms and manually entered WhatsApp enquiries. The 30-day form comparison in Sales activity and the demand report exclude manual leads. A shop WhatsApp click counts when the visitor continues from the guide. Opening or closing the guide alone does not count.
+Status totals and due lists combine forms, WhatsApp and CRM enquiries. The 30-day form comparison in Sales activity and the demand report exclude manual leads. A shop WhatsApp click counts when the visitor continues from the guide. Opening or closing the guide alone does not count.
+
+### Customer CRM
+
+Apply migration 0011 before opening **CRM board** at `/admin/crm/`. Back up D1 first. All current dashboard editors can see customer data. Review Access membership, retention and backup handling before entering real details. D1 exports now contain private contact details and images.
+
+Search by customer, reference, phone, design or location. Open an existing card to add customer details to a form or WhatsApp conversation. Use **Add enquiry** for a new opportunity. Enter a name and contact number. Project location, a published catalogue reference such as TIA-1, a design brief and up to four reference photos are optional. The browser converts photos to WebP. Open a thumbnail to see the saved image. Uncheck Keep and save to remove a photo.
+
+Drag a card between columns or change its status menu. Status and revision are shared with Studio enquiries. The reference link opens quotation and follow-up controls. New CRM entries appear separately in monthly reports and do not count as form conversions. **Erase details** removes the private fields and photos after confirmation. The pipeline record, original form or chat design IDs and earlier backups remain. Retention periods are TBD.

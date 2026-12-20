@@ -168,3 +168,7 @@ The first-page D1 batch selects a published cover in catalogue order for each fe
 ChatGuide intercepts shop actions before the document click counter. The outbound link carries the original entry point and design. Session storage keeps one unfinished draft in the tab. The panel uses plain text and the existing studio number. No external chat service runs during editing. Standard WhatsApp links remain usable without the guide.
 
 Migration 0010 extends the enquiry table. Existing records default to form. The demand trigger counts form inserts only. The protected admin API validates the design against published rows, a generated reference, dates, quotation stage, closed reason and AED value. Updates still require the current revision. Dashboard totals combine channels while form conversion metrics remain form-only. See [sales reporting](shop-admin.md#managing-the-sales-pipeline).
+
+## Customer CRM
+
+Migration 0011 extends the enquiry source constraint and recreates the three existing triggers after copying data. The Access-protected board joins private CRM fields to the pipeline by reference. D1 batches gate detail and photo changes on the successful revision write using a unique token. The private photo table holds up to four WebPs of 300 KB each per enquiry, allowing transactional removal without public media keys. The board loads all card metadata and lazy-loads images through the authenticated API. Revisit pagination and storage as volume grows. Form capture, activity and demand reporting never copy CRM fields.

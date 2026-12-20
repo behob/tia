@@ -222,7 +222,7 @@ const periods = (['current', 'previous'] as const).map((key) => {
         <details>
           <summary>
             {row.received} · {row.status} · {row.reference}
-            <span>{row.source === 'whatsapp' ? 'WhatsApp' : 'Form'}</span>
+            <span>{row.source === 'whatsapp' ? 'WhatsApp' : row.source === 'crm' ? 'CRM' : 'Form'}</span>
             {row.quotation && <span>Quote {row.quotation}</span>}
             {row.value_fils !== null && <span>Est. AED {(row.value_fils / 100).toLocaleString('en-AE')}</span>}
             {row.lost_reason && <span>Lost · {row.lost_reason}</span>}

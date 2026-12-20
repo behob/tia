@@ -101,3 +101,7 @@ The shop shows **View saved designs** below the results when the board contains 
 The optional AED budget bands use thresholds of 5,000, 15,000 and 50,000. Studio confirmation of these suggested bands is TBD. They do not affect estimates.
 
 The dashboard places status totals and period comparisons above the filter form. The filters wrap into full-width fields on small screens. Service pages and design category pages link to related pages in both directions.
+
+## Admin CRM
+
+The separate enquiry board uses five status columns with counts, horizontal scrolling on narrow screens, and a native editing dialog. Status menus support keyboard and touch alongside drag and drop. Search filters in memory to keep private terms out of URLs.

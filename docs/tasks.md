@@ -4,6 +4,10 @@ Updated 20 December 2026. Status vocabulary: `todo`, `in_progress`, `blocked`, `
 
 The December modernization and breadcrumb releases passed public checks. See [local verification](astro-modernization.md).
 
+## Customer CRM, 20 December 2026
+
+- SHOP-029 · done · [Private enquiry board](shop-admin.md#customer-crm) with customer details, design references, photos and shared statuses. Verified local creation, editing, drag and menu changes, mobile layout, photo access, stale writes and erasure. Migration 0011 and the CRM Worker are live in production. Staging remains on 0010.
+
 ## Shop discovery and sales follow-up, 20 December 2026
 
 - SHOP-024 · done · Added thumbnail suggestions, five clearable recent searches, inclusive AED range filters, live mobile result counts and alternatives for empty results.

@@ -99,3 +99,9 @@ Apply 0010 before publishing the new production Worker. After deployment check t
 Keep the current Access policy until the editor enrols a second factor and tests recovery in another session. Keep recovery codes offline and verify the recovery contact. Review CSP reports against forms, Access, analytics, fonts and video before enforcement. Confirm all subdomains support HTTPS before changing HSTS scope. Continue dependency reviews with npm audit and test upgrades on staging. The [SVGO override](tasks.md#astro-752) cleared the December CSS selector findings in the local npm audit. Recheck the dependency tree on Astro upgrades.
 
 Before a newsletter send, designate a studio inbox owner. Retain explicit subscription consent in the mailing system. Never import enquiry addresses. Check suppression requests before campaigns, mark unsubscribes in Resend and verify suppression with a consenting test address before sending. No live subscriber messages are part of verification.
+
+## CRM production release
+
+On 20 December 2026 production D1 was exported to the ignored local .astro/crm-release folder and restored in memory for a migration rehearsal. Migration 0011 preserved 1,404 products, 15 posts, zero enquiries and 332 demand rows. The production foreign-key check returned no violations. Staging was unchanged.
+
+Worker d1052105-43f5-4d67-a534-51a86494df40 replaced 51655dec-b5bb-4b90-b2ca-8bdf904838ea at 100% traffic. Production smoke checks passed, the privacy update was visible and both CRM endpoints redirected signed-out requests to Access. Authenticated edits were tested locally only. Keep the migration during a Worker rollback. The prior dashboard cannot distinguish CRM records reliably.
