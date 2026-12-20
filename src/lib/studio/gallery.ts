@@ -1,3 +1,4 @@
+import { filename } from './library';
 import { webpDimensions, ShopError } from '../shop/store';
 import { readPages } from './pages';
 import { galleryItems, maxGallery, type Photo } from './details';
@@ -23,10 +24,20 @@ export async function uploadGallery(db: D1Database, data: FormData) {
     db.prepare("DELETE FROM studio_gallery WHERE published=0 AND created<datetime('now','-1 day')"),
     db
       .prepare(
-        `INSERT INTO studio_gallery(id,path,photo,thumbnail,width,height)
- SELECT ?,?,?,?,?,? WHERE COALESCE((SELECT revision FROM studio_pages WHERE path=?),0)=?`,
+        `INSERT INTO studio_gallery(id,path,photo,thumbnail,width,height,filename)
+ SELECT ?,?,?,?,?,?,? WHERE COALESCE((SELECT revision FROM studio_pages WHERE path=?),0)=?`,
       )
-      .bind(id, path, photo.bytes, thumb.bytes, photo.width, photo.height, path, Number(revision)),
+      .bind(
+        id,
+        path,
+        photo.bytes,
+        thumb.bytes,
+        photo.width,
+        photo.height,
+        filename(data.get('photo') as File),
+        path,
+        Number(revision),
+      ),
   ]);
   if (!result.meta.changes) throw new ShopError('This page changed. Reload before uploading.', 409);
   return { id };

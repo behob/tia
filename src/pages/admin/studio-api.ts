@@ -1,3 +1,4 @@
+import { removeUnused } from '../../lib/studio/library';
 import { createEntry } from '../../lib/studio/entries';
 import { uploadGallery } from '../../lib/studio/gallery';
 import type { APIRoute } from 'astro';
@@ -23,6 +24,8 @@ export const POST: APIRoute = async ({ request, url }) => {
   try {
     const data = await request.formData().catch(() => null);
     if (!data) return reply('Invalid form.', 400);
+    if (data.get('action') === 'removeUnused')
+      return Response.json(await removeUnused(env.SHOP_DB, String(data.get('id'))), { headers });
     if (data.get('action') === 'create') return Response.json(await createEntry(env.SHOP_DB, data), { headers });
     if (data.get('action') === 'upload') return Response.json(await uploadGallery(env.SHOP_DB, data), { headers });
     return Response.json(await publish(env.SHOP_DB, data), { headers });

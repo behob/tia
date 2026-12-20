@@ -19,7 +19,7 @@ export default defineConfig({
   vite: {
     build: {
       assetsInlineLimit: (file) =>
-        /(?:^|\/)(?:StudioEditor|studio|crm|blog)\.astro[^/]*\.js$/.test(file) ? false : undefined,
+        /(?:^|\/)(?:StudioEditor|media|studio|crm|blog)\.astro[^/]*\.js$/.test(file) ? false : undefined,
     },
   },
   integrations: [

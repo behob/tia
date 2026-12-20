@@ -1,4 +1,6 @@
 ---
+import { env } from 'cloudflare:workers';
+import { library } from '../../lib/studio/library';
 import { routeMeta } from '../../data/seo';
 import { newFields, initialPage, type StudioPage } from '../../lib/studio/pages';
 import { sections, maxGallery } from '../../lib/studio/details';
@@ -17,6 +19,12 @@ const items = entries.filter((p) => p.fields.heroImage);
 const hubs = entries.filter((p) => !p.fields.heroImage);
 const categories = [...new Set(items.flatMap((p) => p.categories || []))];
 const selected = entries.find((p) => p.path === Astro.url.searchParams.get('page'));
+const assets = selected?.fields.heroImage ? await library(env.SHOP_DB) : [];
+const previous = selected?.revision
+  ? await env.SHOP_DB.prepare('SELECT previous_text FROM studio_pages WHERE path=? AND revision=?')
+      .bind(selected.path, selected.revision)
+      .first<string>('previous_text')
+  : null;
 const fields = selected?.fields || {};
 const path = selected?.path || '';
 const defaults = initialPage(path)?.fields || newFields(project);
@@ -234,6 +242,11 @@ const edit = (p: StudioPage) => '?page=' + encodeURIComponent(p.path);
                 {group} / {selected.revision ? 'Revision ' + selected.revision : 'Original content'}
               </small>
               <h1>{fields.title}</h1>
+              {previous && (
+                <button type="button" id="recover" data-text={previous}>
+                  Load previous text
+                </button>
+              )}
               {selected.hub && (
                 <fieldset>
                   <legend>Publication</legend>
@@ -320,6 +333,14 @@ const edit = (p: StudioPage) => '?page=' + encodeURIComponent(p.path);
                                 {label(key)}
                                 <input name={key} type="file" accept="image/jpeg,image/png,image/webp" />
                               </label>
+                              {assets.length > 0 && (
+                                <>
+                                  <button type="button" data-pick={key}>
+                                    Choose from library
+                                  </button>
+                                  <input type="hidden" name={'reuse-' + key} />
+                                </>
+                              )}
                               {fields[key].startsWith('/api/') && (
                                 <label>
                                   <input type="checkbox" name={'restore-' + key} /> Restore original image
@@ -446,6 +467,27 @@ const edit = (p: StudioPage) => '?page=' + encodeURIComponent(p.path);
                 <div id="review" />
               </>
             </dialog>
+            {assets.length > 0 && (
+              <dialog id="picker" aria-label="Choose a photo">
+                <button id="cancel-picker" type="button">
+                  Close
+                </button>
+                <label>
+                  Search media
+                  <input type="search" />
+                </label>
+                <div class="picker-grid">
+                  {assets.map((a) => (
+                    <button type="button" data-file={a.id}>
+                      <img loading="lazy" width="130" height="100" src={'/admin/studio-photo?asset=' + a.id} alt="" />
+                      <small>
+                        {a.filename} · {a.description} {a.usage}
+                      </small>
+                    </button>
+                  ))}
+                </div>
+              </dialog>
+            )}
           </>
         )
       }
@@ -554,6 +596,14 @@ const edit = (p: StudioPage) => '?page=' + encodeURIComponent(p.path);
   label > small {
     display: inline-block;
     margin-left: 7px;
+  }
+  .picker-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px;
+  }
+  .picker-grid button {
+    overflow-wrap: anywhere;
   }
   .new-entry summary {
     color: #155b45;

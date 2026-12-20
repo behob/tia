@@ -200,10 +200,14 @@ export async function checkStudio(page, base, headers) {
   assert.equal((await fetch(photo)).status, 404);
   for (const url of galleryUrls) assert.equal((await fetch(url)).status, 404);
   assert.equal(await photos.count(), 1);
+  assert.equal((await fetch(base + '/admin/media/')).status, 403);
   const servicePhoto = await photos.first().getAttribute('data-id');
   await page.setViewportSize({ width: 390, height: 844 });
   const project = '/portfolio/coastal-harmony-home-commercial-2/';
   await open(project);
+  await form.locator('[data-pick=heroImage]').click();
+  await page.locator('#picker input').fill('second design');
+  await page.locator('#picker [data-file]:visible').first().click();
   await form.locator('[name=title]').fill('Studio check project');
   await form.locator('[name=location]').fill('Example location');
   await form.locator('[name=brief]').fill('A private test brief');
@@ -239,6 +243,17 @@ export async function checkStudio(page, base, headers) {
   await publish();
   for (const path of [project, '/portfolio-2/', '/search/'])
     assert((await (await fetch(base + path)).text()).includes('Studio check project'), path);
+  await page.goto(base + '/admin/media/');
+  const used = page.locator('article').filter({ hasText: project });
+  assert.equal(await used.filter({ hasText: service }).count(), 1);
+  const deletion = new FormData();
+  deletion.set('action', 'removeUnused');
+  deletion.set('id', servicePhoto);
+  assert.equal(
+    (await fetch(api, { method: 'POST', headers: { ...headers, origin: base, 'x-studio-admin': '1' }, body: deletion }))
+      .status,
+    409,
+  );
   await page.goto(base + project);
   await noOverflow();
   assert.doesNotMatch(await page.locator('.project-details-meta').innerText(), /Client/i);
@@ -256,9 +271,14 @@ export async function checkStudio(page, base, headers) {
   assert.equal(new URL(await cta.first().getAttribute('href'), base).searchParams.get('topic'), 'Studio check project');
   assert(new URL(await cta.last().getAttribute('href')).searchParams.get('text').includes(project));
   await open('/portfolio-2/');
+  const oldIntro = await form.locator('[name=summary]').inputValue();
   await form.locator('[name=summary]').fill('Studio check introduction');
   await publish();
   assert((await (await fetch(base + '/portfolio-2/')).text()).includes('Studio check introduction'));
+  page.once('dialog', (d) => d.accept());
+  await form.locator('#recover').click();
+  assert.equal(await form.locator('[name=summary]').inputValue(), oldIntro);
+  await publish();
   for (const [section, hub] of [
     ['services', '/service/'],
     ['portfolio', '/portfolio-2/'],

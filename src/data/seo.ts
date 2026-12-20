@@ -156,6 +156,12 @@ export const routeMeta = {
     description: 'Browse our gallery of stunning interior design projects.',
     schemaType: 'portfolio',
   },
+  '/admin/media': {
+    title: 'Studio media · TIA Interior',
+    description: 'Manage studio photographs.',
+    robots: 'noindex, nofollow',
+    schemaType: 'utility',
+  },
   '/admin/services': {
     title: 'Services · TIA Interior',
     description: 'Private services management.',

@@ -1,0 +1,169 @@
+---
+import { env } from 'cloudflare:workers';
+import { identity, protect } from '../../lib/shop/access';
+import { library } from '../../lib/studio/library';
+import { routeMeta } from '../../data/seo';
+export const prerender = false;
+protect(Astro.response.headers);
+if (!(await identity(Astro.request, env)))
+  return new Response('Sign in first.', { status: 403, headers: Astro.response.headers });
+const assets = await library(env.SHOP_DB);
+const meta = routeMeta['/admin/media'];
+---
+
+<html lang="en">
+  <head
+    ><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /><meta
+      name="robots"
+      content={meta.robots}
+    /><title>{meta.title}</title><link rel="stylesheet" href="/assets/css/brand-fonts.css" /></head
+  >
+  <body
+    ><main>
+      <a href="/admin/">← Dashboard</a><h1>Studio media</h1>
+      <p>
+        Upload in <a href="/admin/services/">Services</a> or <a href="/admin/portfolio/">Portfolio</a>. Choose from the
+        library when editing a page image. Draft and archive references count as uses.
+      </p>
+      <label>Search by filename, description or page<input type="search" /></label>
+      <p role="status"></p>
+      <section>
+        {
+          assets.map((a) => (
+            <article>
+              <img
+                src={'/admin/studio-photo?asset=' + a.id}
+                alt={a.description}
+                loading="lazy"
+                width="320"
+                height="200"
+              />
+              <>
+                <h2>{a.filename || 'Studio photo'}</h2>
+                <p>{a.description}</p>
+              </>
+              {a.usage ? (
+                <>
+                  <strong>Used on</strong>
+                  {a.usage.split(',').map((path) => (
+                    <a
+                      href={
+                        '/admin/' +
+                        (path.startsWith('/service') ? 'services' : 'portfolio') +
+                        '/?page=' +
+                        encodeURIComponent(path)
+                      }
+                    >
+                      {path}
+                    </a>
+                  ))}
+                </>
+              ) : (
+                <button data-id={a.id}>Delete unused photo</button>
+              )}
+            </article>
+          ))
+        }
+      </section>
+    </main></body>
+</html>
+<script>
+  const filter = document.querySelector('input')!;
+  const status = document.querySelector('[role=status]')!;
+  function apply() {
+    let n = 0;
+    for (const item of document.querySelectorAll('article')) {
+      item.hidden = !item.textContent?.toLowerCase().includes(filter.value.trim().toLowerCase());
+      if (!item.hidden) n++;
+    }
+    status.textContent = n + ' photos';
+  }
+  filter.oninput = apply;
+  apply();
+  for (const btn of document.querySelectorAll('button'))
+    btn.onclick = async () => {
+      if (!confirm('Permanently delete this unused studio image?')) return;
+      const body = new FormData();
+      body.set('action', 'removeUnused');
+      body.set('id', btn.dataset.id!);
+      btn.disabled = true;
+      try {
+        const r = await fetch('/admin/studio-api', {
+          method: 'POST',
+          body,
+          headers: { 'x-studio-admin': '1' },
+          redirect: 'error',
+        });
+        if (!r.ok) throw Error();
+        btn.closest('article')!.remove();
+        apply();
+      } catch {
+        btn.disabled = false;
+        status.textContent = 'Could not delete. Refresh and check where the photo is used.';
+      }
+    };
+</script>
+<style>
+  body {
+    background: #f6f5f0;
+    color: #20251e;
+    font:
+      16px/1.55 'Golos Text',
+      sans-serif;
+    margin: 0;
+  }
+  main {
+    max-width: 1180px;
+    margin: auto;
+    padding: 36px 5vw;
+  }
+  h1,
+  h2 {
+    font:
+      400 44px/1.2 'Cal Sans',
+      sans-serif;
+  }
+  h2 {
+    font-size: 21px;
+  }
+  section {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr));
+    gap: 20px;
+  }
+  article {
+    padding: 18px;
+    background: white;
+    border-radius: 14px;
+    overflow-wrap: anywhere;
+  }
+  img {
+    width: 100%;
+    object-fit: contain;
+    background: #f5f4ef;
+  }
+  article a {
+    display: block;
+  }
+  a {
+    color: #17543f;
+  }
+  input,
+  button {
+    display: block;
+    border: 1px solid #d3d2ca;
+    border-radius: 8px;
+    background: white;
+    padding: 12px;
+    font: inherit;
+  }
+  input {
+    box-sizing: border-box;
+    width: 100%;
+    margin-top: 8px;
+  }
+  button {
+    color: #893a1d;
+    cursor: pointer;
+  }
+</style>

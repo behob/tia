@@ -105,17 +105,61 @@ function edit(form: HTMLFormElement) {
     }
     return true;
   }
+  const previous = find('#recover');
+  if (previous)
+    previous.onclick = () => {
+      if (
+        !confirm(
+          'Load the previous text into this form? Unsaved text will be replaced. Client names, links and photos stay unchanged.',
+        )
+      )
+        return;
+      for (const [key, value] of Object.entries(JSON.parse(previous.dataset.text!) as Record<string, string>)) {
+        const field = form.elements.namedItem(key);
+        if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) field.value = value;
+      }
+      changed();
+    };
+  const picker = find<HTMLDialogElement>('#picker');
+  let pick: (id: string) => void;
+  if (picker) {
+    find('#cancel-picker').onclick = () => picker.close();
+    const search = find<HTMLInputElement>('input', picker);
+    const buttons = picker.querySelectorAll<HTMLButtonElement>('[data-file]');
+    search.oninput = () => {
+      for (const b of buttons) b.hidden = !b.textContent?.toLowerCase().includes(search.value.toLowerCase());
+    };
+    for (const b of buttons)
+      b.onclick = () => {
+        pick(b.dataset.file!);
+        picker.close();
+      };
+  }
   for (const box of form.querySelectorAll('.image')) {
     const img = find<HTMLImageElement>('img', box);
     const input = find<HTMLInputElement>('[type=file]', box);
     const restore = find<HTMLInputElement>('[type=checkbox]', box);
+    const reuse = find<HTMLInputElement>('[type=hidden]', box);
+    if (reuse)
+      find('[data-pick]', box).onclick = () => {
+        pick = (id) => {
+          input.value = '';
+          reuse.value = id;
+          if (restore) restore.checked = false;
+          img.src = '/admin/studio-photo?asset=' + id;
+          changed();
+        };
+        picker.showModal();
+      };
     if (restore)
       restore.onchange = () => {
+        if (reuse) reuse.value = '';
         input.value = '';
         img.src = restore.checked ? img.dataset.original! : img.dataset.current!;
       };
     input.onchange = () => {
       const file = input.files?.[0];
+      if (reuse) reuse.value = '';
       if (restore) restore.checked = false;
       if (!file || !valid(file)) {
         input.value = '';
@@ -263,7 +307,7 @@ function edit(form: HTMLFormElement) {
     try {
       for (const [key, value] of [...data.entries()]) {
         if (value instanceof File) {
-          if (value.size) data.set(key, await compress(value), 'image.webp');
+          if (value.size) data.set(key, await compress(value), value.name);
           else data.delete(key);
         }
       }
@@ -276,7 +320,7 @@ function edit(form: HTMLFormElement) {
           const payload = new FormData();
           payload.set('action', 'upload');
           for (const key of ['path', 'revision']) payload.set(key, String(data.get(key)));
-          payload.set('photo', await compress(file), 'photo.webp');
+          payload.set('photo', await compress(file), file.name);
           payload.set('thumbnail', await compress(file, true), 'thumbnail.webp');
           const { id } = await post(payload);
           if (!id) throw Error('Photo upload failed. Please retry.');
