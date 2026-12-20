@@ -1,5 +1,6 @@
 ---
 import { env } from 'cloudflare:workers';
+import { routeMeta } from '../../data/seo';
 import { identity, protect } from '../../lib/shop/access';
 import { board } from '../../lib/shop/crm';
 import { statuses } from '../../lib/shop/pipeline';
@@ -14,11 +15,13 @@ const photo = (id: string) => '/admin/crm-api?photo=' + id;
 
 <!doctype html>
 <html lang="en">
-  <head
-    ><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /><title>
-      CRM board · TIA Interior
-    </title><link rel="stylesheet" href="/assets/css/brand-fonts.css" /></head
-  >
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content={routeMeta['/admin/crm'].robots} />
+    <title>{routeMeta['/admin/crm'].title}</title>
+    <link rel="stylesheet" href="/assets/css/brand-fonts.css" />
+  </head>
   <body>
     <header>
       <a href="/admin/#leads">← Studio enquiries</a><img
