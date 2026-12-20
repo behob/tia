@@ -51,7 +51,7 @@ Before a migration, export D1 using Wrangler, copy R2 objects to an independent 
 
 ## Enquiries and reporting
 
-Apply migrations through 0009 before deploying the new storefront and dashboard. The private dashboard shows design demand separately from historical conversions. Select 7 or 30 Dubai days for daily, category or product totals. Days without events are omitted. Landing visits and filter actions have separate columns. A sent enquiry counts once against the first published design in the selection or Unattributed. A click is an indication of interest. Ratios can exceed 100% because there is no visitor tracking. Do not combine these figures with historical category totals.
+Apply migrations through 0010 before deploying the new storefront and dashboard. The private dashboard shows design demand separately from historical conversions. Select 7 or 30 Dubai days for daily, category or product totals. Days without events are omitted. Landing visits and filter actions have separate columns. A sent enquiry counts once against the first published design in the selection or Unattributed. A click is an indication of interest. Ratios can exceed 100% because there is no visitor tracking. Do not combine these figures with historical category totals.
 
 Search the studio inbox using the enquiry reference. Mark the request contacted, confirmed, won or closed and set an optional follow-up date. Due items appear first on dashboard load. Confirm by email or phone before marking a consultation confirmed. No automatic scheduling, reminder mail or client contact fields. Reload after a revision conflict. If a provider-accepted email has no dashboard record after a storage outage, use the inbox as the source of truth.
 
@@ -67,8 +67,18 @@ The demand report highlights up to three categories with accepted enquiries in t
 
 ### Quotes and sales activity
 
-Use **Sales activity** to compare the last 30 Dubai days with the previous 30. Each save counts an addition to a board. A quote action indicates intent. WhatsApp clicks can come from cards, design details, the mobile bar, a board, the quote drawer, the floating link or Contact. Tracking of saves and chat sources starts with this release. Earlier dates lack those samples. Repeated clicks count and there is no visitor identity or WhatsApp delivery confirmation.
+Use **Sales activity** to compare the last 30 Dubai days with the previous 30. Each save counts an addition to a board. A quote action indicates intent. WhatsApp clicks can come from cards, design details, the mobile bar, a board, the quote drawer, the general collection link or Contact. Tracking of saves and chat sources starts with this release. Earlier dates lack those samples. Repeated clicks count and there is no visitor identity or WhatsApp delivery confirmation.
 
-Only submitted forms enter the studio queue. Confirmed and won counts use the current status by receipt date. Use the due and overdue shortcuts to follow up. The three rankings show up to five published designs each by enquiries, saves and views without a form enquiry. Check WhatsApp interest before drawing conclusions about designs with no forms. A selection credits its first design for chat and quote activity.
+Accepted forms enter the studio queue automatically. Staff can add real WhatsApp enquiries separately. Confirmed and won counts use the current status by receipt date. Use the due and overdue shortcuts to follow up. The three rankings show up to five published designs each by enquiries, saves and views without a form enquiry. Check WhatsApp interest before drawing conclusions about designs with no forms. A selection credits its first design for chat and quote activity.
 
-Look in the email for dimensions, installation area, budget, timeline and preferred reply channel. The quote drawer can also include the first four details in an editable WhatsApp draft. It omits the form contact fields and free-text edits from that draft. Verify scope, availability and final pricing with the visitor.
+Look in the email for dimensions, installation area, budget, timeline and preferred reply channel. The quote drawer can also include the first four details in an editable WhatsApp draft. Choosing a fresh shop action starts a new draft. Use Resume WhatsApp draft to return to the existing one. It omits the form contact fields and free-text edits from that draft. Verify scope, availability and final pricing with the visitor.
+
+### Managing the sales pipeline
+
+1. Check whether a conversation already belongs to an existing enquiry. When it does, update that record to avoid duplicating the opportunity.
+2. For a new conversation use **Record a WhatsApp enquiry**. Enter an optional published design reference, estimated AED amount and follow-up date. Save and keep the generated reference with the conversation. Do not enter customer names, phone numbers or messages.
+3. Set the enquiry status to new, contacted, confirmed, won or closed. Track quotation progress separately as not sent, sent or negotiating. The outstanding filter includes sent and negotiating quotes that have not been won or closed. Follow-up reminders appear in the dashboard. They do not send messages.
+4. For closed enquiries choose a reason when known. Reopening clears the reason. A revision conflict requires a reload before another edit.
+5. Open **Monthly pipeline by source** for the current and preceding five Dubai calendar months. Only months and sources with leads appear. The won percentage divides currently won leads by leads recorded in that month and channel. Confirmed counts show the current status. Amounts are estimates in AED. Blank amounts are omitted and a dash means no amount was supplied.
+
+Status totals and due lists combine forms and manually entered WhatsApp enquiries. The 30-day form comparison in Sales activity and the demand report exclude manual leads. A shop WhatsApp click counts when the visitor continues from the guide. Opening or closing the guide alone does not count.

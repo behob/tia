@@ -11,6 +11,12 @@ These measurements cover the previously deployed site. The local shop changes ha
 
 On the deployed site after 57f9794 the same mobile checks measured median LCP of 280 ms on Home, 404 ms on the article and 140 ms on Contact. Median CLS and blocking time were zero. Cloudflare challenge deprecation warnings persisted. Of ten Lighthouse visits per route, nine Home visits scored 99–100 and one scored 91. All ten Design archive visits scored 99–100. These results precede deployment of SHOP-019 through SHOP-023.
 
+### Before SHOP-024 through SHOP-028
+
+These checks measured the already deployed site on 20 December 2026. Three mobile runs per route gave median LCP of 960 ms for Home, 1,480 ms for the article and 1,464 ms for Contact. Median CLS and long-task blocking were zero. Cloudflare challenge API deprecation warnings persisted.
+
+A complete set of 20 standard Lighthouse 13.8.0 visits with HTTP/2 and HTTP/3 scored 94–100 for Home and 93–100 for the Design tag archive. The audit now validates resolver templates in Chromium 153’s server list as well as the older template field. An incomplete run with a missing HTTPS DNS answer was discarded. These measurements do not evaluate the new local shop UI.
+
 ## Secure DNS and simulated paint timing, 19 December 2026
 
 On production revision `ed81362`, Lighthouse 13.8.0 estimated the latency of each origin relative to the fastest origin. In eight of 20 fresh mobile audits, the site had 178–195 ms of additional round-trip time relative to Cloudflare Web Analytics. All eight scored below 99. The other 12 had 0–12 ms of additional latency and scored 100. All responses came through London. These samples cannot establish a UAE-wide latency or a DNS provider effect.

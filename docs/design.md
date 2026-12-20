@@ -12,6 +12,14 @@ The shop pairs a category rail with search, design type, pricing order and twelv
 
 The quote drawer shows the selected references and a prefilled message. Keep project details and consultation timing optional. Preserve entered details after a failed request. The WhatsApp alternative opens a draft for the visitor to review.
 
+### Collection and comparison controls
+
+The shop highlights Bathroom, Bedroom and Kitchen using current photography where available. The row scrolls horizontally on phones. The general WhatsApp action sits with mood board controls to avoid covering cards. A product page keeps its dedicated action bar and adds a portfolio link. The image viewer communicates loading and failures and respects reduced motion.
+
+Search previews show up to four matches with a thumbnail and AED label. Use Down Arrow to enter the suggestions and Escape to dismiss them. Focus an empty search to recall or clear recent terms. The mobile drawer displays the current result count. A range applies per design and accepts either bound.
+
+Select two or three board entries to compare specifications. The comparison scrolls inside the dialog on narrow screens. Changing quantities updates the estimate and shared link. Missing specifications prompt the visitor to ask the studio. The guide supports quotation, customisation, site visit, installation and designer enquiries. It previews exactly what will be shared and offers resume and clear controls.
+
 Unused uploads have a separate Delete image button beneath the thumbnail. Image and draft deletion share a themed confirmation dialog with initial focus on Cancel. Show the selected photo for uploads or the saved name and optional cover for drafts. Cancel and Escape return to the triggering button. Product image selection and removal remain separate from library deletion.
 
 ## December component updates

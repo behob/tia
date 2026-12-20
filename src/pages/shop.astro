@@ -6,6 +6,7 @@ import ProductCard from '../components/cards/ProductCard.astro';
 import { products } from '../data/products';
 import Layout from '../layouts/Layout.astro';
 import PageHeader from '../components/ui/PageHeader.astro';
+import { thumbnail } from '../lib/shop/catalogue';
 import { categoryUrl } from '../lib/shop/taxonomy';
 import { publishedShopRevision, catalogueFirstPage, shopTaxonomy } from '../lib/shop/public-rows';
 import { ensureReady } from '../lib/shop/store';
@@ -68,27 +69,42 @@ const pages = shop ? Math.ceil(shop.total / PAGE_SIZE) : 0;
     media="(max-width: 767px)"
     fetchpriority="high"
   />
-  <PageHeader title="Shop" currentPage="Shop" />
+  <div class="library-heading"><PageHeader title="Shop" currentPage="Shop" /></div>
   <section class="shop-grid">
     <div class="container container-2">
       <header class="collection-intro">
         <div><span>Dubai · Made to measure</span><h2>Design library</h2><DesignBoard /></div>
         <p>
-          Explore designs by room or detail. Estimates cover supply and installation for the scope shown on each design.
-          We confirm the price after reviewing your measurements and finishes.
+          Browse by room, save your favourites and compare up to three designs. Estimates cover the scope shown. We
+          confirm pricing after reviewing measurements and finishes.
         </p>
       </header>
+      {
+        shop && shop.features.length > 0 && (
+          <nav class="features" aria-label="Featured collections">
+            {shop.features.map(({ category, cover }) => (
+              <a href={categoryUrl(category)}>
+                <img src={thumbnail(cover)} width="440" height="234" alt="" loading="lazy" />
+                <span>
+                  {category} <span aria-hidden="true">↗</span>
+                </span>
+              </a>
+            ))}
+          </nav>
+        )
+      }
       <nav class="category-strip" aria-label="Browse by room">
         {categories.map((cat) => <a href={categoryUrl(cat.name)}>{cat.name}</a>)}
       </nav>
       <div class="tools">
-        <form role="search" class="search-form">
+        <form role="search" class="search-form" autocomplete="off">
           <input
             type="search"
             aria-label="Search products"
             placeholder="Search by design, room or reference"
             maxlength="90"
           />
+          <div hidden id="suggestions"></div>
           <button type="submit" aria-label="Search products"><i class="fa-regular fa-magnifying-glass"></i></button>
         </form>
         <button id="filters-open" hidden aria-haspopup="dialog" aria-controls="filter-drawer">Filters</button>
@@ -106,6 +122,34 @@ const pages = shop ? Math.ceil(shop.total / PAGE_SIZE) : 0;
       <p hidden id="loading-index" role="status">Loading all designs…</p>
       <div class="browse">
         <aside aria-label="Shop categories">
+          <fieldset class="price-range">
+            <legend>Budget per design · AED</legend>
+            <label
+              >Minimum<input
+                type="number"
+                aria-label="Minimum AED"
+                id="min-aed"
+                min="0"
+                max="9999999999"
+                step="0.01"
+                inputmode="decimal"
+                placeholder="0"
+              /></label
+            >
+            <label
+              >Maximum<input
+                type="number"
+                aria-label="Maximum AED"
+                id="max-aed"
+                min="0"
+                max="9999999999"
+                step="0.01"
+                inputmode="decimal"
+                placeholder="Any"
+              /></label
+            >
+            <span role="status" id="price-warning"></span>
+          </fieldset>
           <details open>
             <summary>Categories</summary>
             <ul class="sidebar-list">
@@ -136,7 +180,7 @@ const pages = shop ? Math.ceil(shop.total / PAGE_SIZE) : 0;
           </div>
           <div hidden id="empty-products">
             <p>Try a room name or design number, or browse the full collection.</p>
-            <button type="button">Reset search and filters</button>
+            <button type="button">Reset search and filters</button><div id="alternatives"></div>
           </div>
           <div class="collection-grid" data-revision={shop?.revision} data-server-rendered={shop ? '1' : undefined}>
             {
@@ -656,6 +700,189 @@ const pages = shop ? Math.ceil(shop.total / PAGE_SIZE) : 0;
     }
     .collection-grid :global(.shop-item .title) {
       font-size: 17px;
+    }
+  }
+  .search-form:focus-within {
+    outline: 2px solid #895e32;
+    outline-offset: 1px;
+  }
+  .search-form input:focus-visible {
+    outline: none !important;
+  }
+  .search-form button {
+    min-width: 34px;
+  }
+  .search-form {
+    position: relative;
+  }
+  #suggestions {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 15;
+    max-height: 40dvh;
+    overflow: auto;
+    box-shadow: 0 10px 30px #24190722;
+    border: 1px solid var(--line);
+    background: white;
+    padding: 10px;
+    border-radius: 8px;
+  }
+  #suggestions :global(button),
+  #suggestions :global(strong),
+  #alternatives :global(strong) {
+    display: block;
+    padding: 10px;
+    font-size: 14px;
+    text-align: left;
+  }
+  #suggestions :global(a),
+  #alternatives :global(a) {
+    display: grid;
+    grid-template-columns: 44px 1fr;
+    align-items: center;
+    gap: 2px 12px;
+    font-size: 14px;
+    line-height: 1.35;
+    padding: 7px;
+    text-align: left;
+    color: #30271f;
+  }
+  #suggestions :global(a:hover),
+  #suggestions :global(button:hover) {
+    background: #f6f2eb;
+  }
+  :is(#suggestions, #alternatives) :global(img) {
+    grid-row: span 2;
+    object-fit: cover;
+    border-radius: 4px;
+  }
+  :is(#suggestions, #alternatives) :global(small) {
+    color: #795122;
+  }
+  .price-range {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0 0 18px;
+    padding: 0;
+    border: none;
+    min-width: 0;
+  }
+  .price-range legend {
+    float: none;
+    font-size: 16px;
+    font-weight: 500;
+    margin-bottom: 8px;
+  }
+  .price-range label {
+    font-size: 13px;
+    color: #594e41;
+  }
+  .price-range input {
+    width: 100%;
+    display: block;
+    border: 1px solid #d3c7b8;
+    background: white;
+    border-radius: 5px;
+    padding: 8px;
+    height: 44px;
+    font-size: 16px;
+    color: #26221e;
+  }
+  #price-warning {
+    grid-column: 1/-1;
+    color: #8c301a;
+    font-size: 14px;
+  }
+  #active-filters :global(button) {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .library-heading :global(.page-header) {
+    padding: 0;
+  }
+  .library-heading :global(.page-header .page-header-content) {
+    padding: 144px 0 38px;
+  }
+  .library-heading :global(.page-header .page-header-content .title) {
+    font-size: clamp(38px, 5vw, 64px) !important;
+    margin-bottom: 10px;
+  }
+  .features {
+    display: grid;
+    gap: 14px;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    margin: 24px 0 12px;
+  }
+  .features a {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    align-items: flex-end;
+    overflow: hidden;
+    border-radius: 8px;
+    background: #3a322a;
+    height: clamp(138px, 14vw, 218px);
+  }
+  .features img,
+  .features a:after {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: -2;
+  }
+  .features a:after {
+    content: '';
+    z-index: -1;
+    background: linear-gradient(transparent 15%, #130e0ad9);
+  }
+  .features a > span {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    padding: 18px;
+    color: white;
+    font-size: clamp(18px, 2vw, 28px);
+    font-weight: 500;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .features img {
+      transition: transform 0.45s ease;
+    }
+    .features a:hover img {
+      transform: scale(1.04);
+    }
+  }
+  @media (max-width: 850px) {
+    .library-heading :global(.page-header .page-header-content) {
+      padding: 105px 0 20px !important;
+    }
+    .shop-grid {
+      padding-top: 22px;
+    }
+    .features {
+      display: flex;
+      overflow: auto;
+      gap: 10px;
+      scroll-snap-type: x proximity;
+      margin: 12px 0 4px;
+    }
+    .features a {
+      min-width: 48%;
+      scroll-snap-align: start;
+      height: 120px;
+    }
+    .features a > span {
+      padding: 12px;
+    }
+    .collection-intro h2 {
+      font-size: 36px;
     }
   }
 </style>

@@ -56,7 +56,7 @@ Related: [architecture](architecture.md), [design](design.md), [tasks](tasks.md)
 
 ## Studio enquiry workflow
 
-Visitors can keep up to twelve saved designs per browser, share a selection by link and request a joint quote. No user account or checkout. A future Dubai consultation preference is optional. Confirmation requires direct studio contact. Keep names, phone numbers, email and free text in email only. D1 may retain a random reference, published design IDs, dates, status and concurrency revision. Keep aggregate activity separate from customer records.
+Visitors can keep up to twelve saved designs per browser, share a selection by link and request a joint quote. No user account or checkout. A future Dubai consultation preference is optional. Confirmation requires direct studio contact. Keep names, phone numbers, email and free text in email only. D1 may retain a random reference, published design IDs, dates, status, source, quotation stage, estimated project value, a fixed closed reason and concurrency revision. Keep aggregate activity separate from customer records.
 
 ### Design discovery and studio reporting
 
@@ -69,3 +69,9 @@ Editors can find enquiries by reference, status and follow-up date with filter-p
 Visitors can browse rooms, remove filters, inspect full-size images and request a quote without losing their place. Detail pages distinguish indicative AED estimates from a studio-confirmed price. The selected quantity follows both quick quotes and WhatsApp drafts. Multi-design requests carry the selected references.
 
 Offer optional dimensions, installation area, budget, timeline and reply preference. Keep the existing protected form and full contact route. Never send a WhatsApp message automatically. Sales reporting must distinguish anonymous clicks and saves from received requests and studio-recorded outcomes. Keep search text, draft contents and contact details out of activity reports.
+
+### Budgeting and sales follow-up
+
+Support minimum and maximum AED filters, thumbnail suggestions and clearable local search history. Let visitors compare up to three designs, adjust quantities, share the selection and request a joint quote. Exclude unpriced designs from numeric ranges and identify missing prices in estimates. Keep the catalogue enquiry-only.
+
+Visitors can resume a draft in the current tab, edit optional details or clear it before leaving for WhatsApp. Staff can log genuine WhatsApp enquiries independently of form submissions. Show outstanding quotations, follow-up dates and estimated won values by channel and Dubai receipt month. Keep contact information, chat transcripts and project notes out of the studio database.

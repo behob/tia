@@ -101,30 +101,33 @@ function checkDns(path) {
       : Array.isArray(configuredTemplates)
         ? configuredTemplates
         : [];
-  const isCloudflareDoh = templates.length > 0 && templates.every((template) => {
-    if (typeof template !== 'string') return false;
+  // Chromium 153 reports one template per server. Validate every reported endpoint.
+  const servers = config?.doh_config?.servers;
+  if (servers !== undefined) assert(Array.isArray(servers), 'Unexpected DNS server configuration');
+  const endpoints = [...templates, ...(servers ?? []).map((server) => server?.template)];
+  const isCloudflareDoh =
+    endpoints.length > 0 &&
+    endpoints.every((template) => {
+      if (typeof template !== 'string') return false;
 
-    let url;
-    try {
-      url = new URL(template.replace('{?dns}', ''));
-    } catch (error) {
-      if (error instanceof TypeError) return false;
-      throw error;
-    }
+      let url;
+      try {
+        url = new URL(template.replace('{?dns}', ''));
+      } catch (error) {
+        if (error instanceof TypeError) return false;
+        throw error;
+      }
 
-    return (
-      url.protocol === 'https:' &&
-      url.hostname === 'cloudflare-dns.com' &&
-      url.port === '' &&
-      url.pathname === '/dns-query' &&
-      url.username === '' &&
-      url.password === ''
-    );
-  });
-  assert(
-    config?.secure_dns_mode === 2 && isCloudflareDoh,
-    'Expected strict Cloudflare DNS over HTTPS',
-  );
+      return (
+        url.protocol === 'https:' &&
+        url.hostname === 'cloudflare-dns.com' &&
+        url.port === '' &&
+        url.pathname === '/dns-query' &&
+        url.username === '' &&
+        url.password === ''
+      );
+    });
+  assert(config?.secure_dns_mode === 2 && isCloudflareDoh, 'Expected strict Cloudflare DNS over HTTPS');
 }
 
 async function measure(visit, profile) {

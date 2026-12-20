@@ -151,7 +151,7 @@ SSR page headers use matching build assets and responsive preload hints. Shop AP
 
 ## Catalogue and enquiry dashboard
 
-The shop grid and mood board share a single compact catalogue request per document in `src/lib/shop/cards.ts`. A failed request clears the cached promise so the next action can retry. The default grid keeps its server-rendered nodes when the revision matches. Filtered and paginated views use the client index. On conditional requests the Worker checks revision and published inventory before reading cards and totals. An empty shop still uses the original collection fallback. Shop cache version 8 invalidates earlier templates. The text-only directory uses the simple asset route, omitting the legacy main script, Venobox script and stylesheet, and animation stylesheet.
+The shop grid and mood board share a single compact catalogue request per document in `src/lib/shop/cards.ts`. A failed request clears the cached promise so the next action can retry. The default grid keeps its server-rendered nodes when the revision matches. Filtered and paginated views use the client index. On conditional requests the Worker checks revision and published inventory before reading cards and totals. An empty shop still uses the original collection fallback. Shop cache version 9 invalidates earlier templates. The text-only directory uses the simple asset route, omitting the legacy main script, Venobox script and stylesheet, and animation stylesheet.
 
 The board keeps saved and recent IDs in separate local storage entries. Back navigation restores scroll from browser history after applying the URL filters. The service and design category links use one mapping in `src/data/services.ts` and the existing route helpers. Review that mapping when renaming a seeded category.
 
@@ -160,3 +160,11 @@ The protected dashboard batches a parameterized enquiry page query and an unfilt
 The mobile filter drawer moves the existing filter controls into a native dialog. Card previews, recent designs and the quote drawer use component scripts. Contact links still work when the drawer script is unavailable. The drawer submits through the same Turnstile and Resend handler as Contact. Project fields stay out of D1. WhatsApp links open editable drafts using the studio phone number from site data.
 
 Migration 0009 adds shop_actions with a key of Dubai date, action and product ID. The demand endpoint accepts saves and known WhatsApp entry points, checks published products and allows a blank product only for general floating or contact links. A D1 batch updates product chat totals and source counts together. The separate page conversion counter continues to serve existing reports. Never add overlapping totals together.
+
+### Discovery, comparison and sales
+
+The first-page D1 batch selects a published cover in catalogue order for each featured room. The compact card index still serves filtering and the board. The discovery module restores min and max AED parameters alongside the existing URL state and remembers at most five searches in local storage. The board requests full specifications only for the two or three selected products, aborts stale comparisons and calculates estimates in fils. Shared links encode published IDs and quantities in the URL fragment. The contact fallback receives IDs and quantities in its query string.
+
+ChatGuide intercepts shop actions before the document click counter. The outbound link carries the original entry point and design. Session storage keeps one unfinished draft in the tab. The panel uses plain text and the existing studio number. No external chat service runs during editing. Standard WhatsApp links remain usable without the guide.
+
+Migration 0010 extends the enquiry table. Existing records default to form. The demand trigger counts form inserts only. The protected admin API validates the design against published rows, a generated reference, dates, quotation stage, closed reason and AED value. Updates still require the current revision. Dashboard totals combine channels while form conversion metrics remain form-only. See [sales reporting](shop-admin.md#managing-the-sales-pipeline).

@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync, existsSync, statSync, createReadStream } from 'node:fs';
+import { mkdirSync, writeFileSync, existsSync, createReadStream } from 'node:fs';
 import { join, extname } from 'node:path';
 import http from 'node:http';
 import { resolveStaticFile } from './visual-route-files.mjs';
@@ -46,7 +46,9 @@ let localServer = null;
 if (!baseURL) {
   const distDir = join(process.cwd(), 'dist', 'client');
   if (!existsSync(distDir)) {
-    console.error('Build output missing. Please run "npm run build" before capturing screenshots without VISUAL_BASE_URL.');
+    console.error(
+      'Build output missing. Please run "npm run build" before capturing screenshots without VISUAL_BASE_URL.',
+    );
     process.exit(1);
   }
 

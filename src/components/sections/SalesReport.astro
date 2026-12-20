@@ -1,20 +1,54 @@
 ---
 import { env } from 'cloudflare:workers';
+import { monthlyReport } from '../../lib/shop/pipeline';
 import { salesReport } from '../../lib/shop/sales';
 import { productUrl } from '../../lib/shop/catalogue';
 interface Props {}
-const data = await salesReport(env.SHOP_DB).catch(() => null);
+const [data, months] = await Promise.all([
+  salesReport(env.SHOP_DB).catch(() => null),
+  monthlyReport(env.SHOP_DB).catch(() => null),
+]);
+const amount = (v: number | null) => (v === null ? '—' : 'AED ' + (v / 100).toLocaleString('en-AE'));
 const peak = Math.max(1, ...(data?.summary.flatMap((r) => [r.current, r.previous]) ?? []));
 ---
 
 <section id="sales">
   <h3>Sales activity</h3>
+  <details id="monthly-pipeline">
+    <summary>Monthly pipeline by source</summary>
+    <p>
+      Enquiries received in the last six calendar months, including this month. Current status by Dubai receipt month.
+      WhatsApp leads are entered by staff. Values are estimates, exclude missing amounts and do not represent payments.
+    </p>
+    {
+      months?.length ? (
+        months.map((m) => (
+          <article>
+            <h4>
+              {m.month} · {m.source === 'form' ? 'Forms' : 'WhatsApp'}
+            </h4>
+            <p>
+              {m.received} received · {m.confirmed} confirmed · {m.lost} closed · {m.won} won (
+              {((m.won / m.received) * 100).toFixed(1)}%)
+            </p>
+            <p>
+              {m.outstanding} outstanding quotes · {amount(m.open_value)}
+              <br />
+              Won value · {amount(m.won_value)}
+            </p>
+          </article>
+        ))
+      ) : (
+        <p>{months ? 'No enquiries in this period.' : 'Monthly report unavailable. Check migration 0010.'}</p>
+      )
+    }
+  </details>
   {
     data ? (
       <>
         <p>
           Last 30 Dubai days including today compared with the preceding 30. Saves count additions. WhatsApp clicks
-          indicate interest. Only form enquiries have a confirmed or won status, grouped by receipt date.
+          indicate interest. Confirmed and won counts below cover forms only, grouped by receipt date.
         </p>
         <p>Save and chat source tracking starts with this release. Earlier days have no samples for those metrics.</p>
         <div class="chart">
@@ -80,6 +114,17 @@ const peak = Math.max(1, ...(data?.summary.flatMap((r) => [r.current, r.previous
   }
 </section>
 <style>
+  article {
+    border-top: 1px solid #e3ddd3;
+    padding: 14px 0;
+  }
+  article h4 {
+    font-size: 16px;
+    margin: 0;
+  }
+  article p {
+    margin: 6px 0;
+  }
   #sales {
     padding: 20px 16px;
     min-width: 0;

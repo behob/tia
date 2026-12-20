@@ -4,6 +4,18 @@ Updated 20 December 2026. Status vocabulary: `todo`, `in_progress`, `blocked`, `
 
 The December modernization and breadcrumb releases passed public checks. See [local verification](astro-modernization.md).
 
+## Shop discovery and sales follow-up, 20 December 2026
+
+- SHOP-024 · done · Added thumbnail suggestions, five clearable recent searches, inclusive AED range filters, live mobile result counts and alternatives for empty results.
+- SHOP-025 · done · Added two or three design comparisons, quantity-aware board estimates, shared comparison links and joint quote requests.
+- SHOP-026 · done · Added guided WhatsApp drafts with five purposes, editable project details, preview and tab-level resume. Only an outbound action counts as a click.
+- SHOP-027 · done · Added published room features, compact mobile controls, viewer feedback, customisation guidance and a portfolio link on product details.
+- SHOP-028 · done · Added manual WhatsApp enquiries, source filtering, quotation tracking, estimated AED values, closed reasons and [monthly reporting](shop-admin.md#managing-the-sales-pipeline). [Migration 0010](runbook.md#pipeline-release-preparation) was applied to staging and production.
+
+Local verification covered the full npm verification command, built release audit, isolated shop tests and 2,790 verified WebPs. Chromium checks used widths of 390, 768 and 1440 pixels. An additional populated SQLite migration check confirmed that existing form records, revision numbers and form-only demand counts survived. The visual route test now resolves the system temporary directory before comparing paths on macOS. Astro diagnostics were clean. The production build retained three existing dynamic blog snapshot warnings.
+
+The [live performance comparison](performance-baseline.md#before-shop-024-through-shop-028) and read-only staging and production smoke checks describe the previously deployed versions. Staging smoke checks also passed after migration 0010. No live message was sent.
+
 ## First ten conversion commits, 20 December 2026
 
 1. Show the WhatsApp alternative immediately on Contact, including without JavaScript.
@@ -17,7 +29,7 @@ The December modernization and breadcrumb releases passed public checks. See [lo
 9. Link article closers to the enquiry form without retagging posts.
 10. Prefill the home process enquiry with Interior design.
 
-Local implementation only. CONTENT-001 still awaits owner review of proof figures, experience claims and testimonials. Pending team pages and testimonials stay visible. Pricing stays indexed and unchanged. Keep /service-2/ and /portfolio-2/ stable. MAIL-002 remains blocked pending approval and a test inbox. Form tests use mocks. No real message was sent.
+Released through 7fdab09. All ten changes passed production checks at 390 and 1440 pixels. CONTENT-001 still awaits owner review of proof figures, experience claims and testimonials. Pending team pages and testimonials stay visible. Pricing stays indexed and unchanged. Keep /service-2/ and /portfolio-2/ stable. MAIL-002 remains blocked pending approval and a test inbox. Form tests use mocks. No real message was sent.
 
 ## Shop experience and sales, 20 December 2026
 

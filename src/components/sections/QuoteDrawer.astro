@@ -73,14 +73,6 @@ interface Props {}
     const { refs, text } = (event as CustomEvent).detail;
     openQuote(refs, text);
   });
-  chat.addEventListener('click', () => {
-    const values = new FormData(form);
-    const extras = ['dimensions', 'area', 'budget', 'timeline']
-      .map((name) => [name, values.get(name)])
-      .filter(([, v]) => v)
-      .map(([key, value]) => (key === 'budget' ? 'Budget (AED)' : key) + ': ' + value);
-    chat.href = chatLink([context, ...extras].join('\n'));
-  });
 </script>
 <style>
   #quick-quote {

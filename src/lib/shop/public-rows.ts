@@ -78,7 +78,7 @@ export async function publicCatalogue(db: D1Database, id: string | null, cards: 
 // with the published total and revision. Used to server-render the first
 // /shop/ grid; the client then enhances with the full compact index.
 export async function catalogueFirstPage(db: D1Database, limit: number) {
-  const [state, items, totals] = await db.batch<Record<string, unknown>>([
+  const [state, items, totals, features] = await db.batch<Record<string, unknown>>([
     db.prepare('SELECT revision FROM shop_state WHERE id=1'),
     db
       .prepare(
@@ -88,11 +88,16 @@ export async function catalogueFirstPage(db: D1Database, limit: number) {
       )
       .bind(limit),
     db.prepare("SELECT count(*) AS total FROM shop_products WHERE status='published'"),
+    db.prepare(`SELECT category, json_extract(details,'$.images[0]') AS cover FROM (
+    SELECT category,details,row_number() OVER (PARTITION BY category ORDER BY position,id) AS rank
+    FROM shop_products WHERE status='published' AND category IN ('Kitchen','Bathroom','Bedroom')
+    ) WHERE rank=1 ORDER BY category`),
   ]);
   if (!state.results.length) throw new Error('Shop catalogue is not initialised.');
   return {
     revision: Number(state.results[0].revision),
     total: Number(totals.results[0].total),
+    features: features.results as { category: string; cover: string }[],
     products: (
       items.results as {
         id: string;

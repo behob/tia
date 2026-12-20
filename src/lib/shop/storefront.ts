@@ -1,3 +1,4 @@
+import { discovery } from './discovery';
 import { chatLink } from './quotes';
 import { site } from '../../data/site';
 import { loadCards } from './cards';
@@ -79,6 +80,10 @@ function browse(grid: HTMLElement) {
   let products: ShopCard[] = [];
   field.value = params.get('q') || '';
   sort.value = params.get('sort') || '';
+  const search = discovery(grid, field, params, filter);
+  results.addEventListener('click', (e) => {
+    if ((e.target as Element).closest('a')) search.save();
+  });
   const mobile = matchMedia('(max-width:850px)');
   const drawer = grid.querySelector<HTMLDialogElement>('#filter-drawer')!;
   const open = grid.querySelector<HTMLButtonElement>('#filters-open')!;
@@ -149,6 +154,16 @@ function browse(grid: HTMLElement) {
       }),
     );
     if (type.value) chip(type.value, () => types(''));
+    const range = search.bounds();
+    for (const [label, input] of [
+      ['From', search.low],
+      ['Up to', search.high],
+    ] as const) {
+      if (input.value)
+        chip(label + ' AED ' + input.value, () => {
+          input.value = '';
+        });
+    }
     open.textContent = 'Filters' + (chips.childElementCount ? ' · ' + chips.childElementCount : '');
     const match = (name: string, category: string) =>
       (!cats.length || cats.includes(category)) && matchesSearch(name, query);
@@ -172,7 +187,8 @@ function browse(grid: HTMLElement) {
       status.textContent = total + ' items';
       return;
     }
-    const filtered = products.filter(
+    const candidates = range.active ? products.filter(range.accept) : products;
+    const filtered = candidates.filter(
       (p) =>
         (!type.value || p.group === type.value) &&
         match([p.name, p.category, p.group, 'TIA-' + p.id, p.alt].join(' '), p.category),
@@ -186,12 +202,14 @@ function browse(grid: HTMLElement) {
             ? -1
             : (a.price - b.price) * (sort.value === 'low' ? 1 : -1),
       );
+    search.update(filtered, candidates);
     const count = filtered.length,
       pages = Math.ceil(count / size);
     page = Math.max(1, Math.min(page, pages));
     const offset = (page - 1) * size;
     empty.hidden = count > 0;
-    if (!keepFirst || query || cats.length || type.value || sort.value || page !== 1)
+    drawer.querySelector('button')!.textContent = 'Show results · ' + count;
+    if (!keepFirst || range.active || query || cats.length || type.value || sort.value || page !== 1)
       results.replaceChildren(
         ...filtered.slice(offset, offset + size).map((p, i) => {
           const el = template.cloneNode(true) as HTMLElement;
@@ -213,7 +231,9 @@ function browse(grid: HTMLElement) {
     prev.disabled = page === 1;
     next.disabled = page === pages;
     const url = new URL(location.href);
-    for (const k of ['q', 'category', 'type', 'sort', 'page']) url.searchParams.delete(k);
+    for (const k of ['q', 'category', 'type', 'sort', 'page', 'min', 'max']) url.searchParams.delete(k);
+    if (search.low.value) url.searchParams.set('min', search.low.value);
+    if (search.high.value) url.searchParams.set('max', search.high.value);
     if (query) url.searchParams.set('q', field.value.trim());
     for (const c of cats) url.searchParams.append('category', c);
     if (type.value) url.searchParams.set('type', type.value);
@@ -229,6 +249,7 @@ function browse(grid: HTMLElement) {
   field.form!.onsubmit = (e) => {
     e.preventDefault();
     filter();
+    search.hide();
   };
   list.addEventListener('change', (e) => {
     if (e.target instanceof HTMLInputElement && e.target.checked) categoryView(categoryUrl(e.target.value));
@@ -238,7 +259,7 @@ function browse(grid: HTMLElement) {
   empty.querySelector('button')!.onclick = grid.querySelector<HTMLButtonElement>('#clear-products')!.onclick = () => {
     selected.clear();
     params.delete('type');
-    field.value = sort.value = '';
+    search.low.value = search.high.value = field.value = sort.value = '';
     list.querySelectorAll('input').forEach((el) => (el.checked = false));
     list.querySelectorAll('details').forEach((branch) => (branch.open = false));
     types('');

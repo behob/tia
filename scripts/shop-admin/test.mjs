@@ -471,7 +471,26 @@ try {
   // the sidebar links only exist once enhancement has run.
   await visitor.locator('.sidebar-list a.category-link').first().waitFor();
   const query = visitor.locator('.shop-grid input[type=search]');
+  await visitor.locator('.sidebar-list button[data-group]').first().waitFor({ state: 'attached' });
+  assert.equal(await visitor.locator('.features a').count(), 3);
+  await visitor.locator('#min-aed').fill('100');
+  await visitor.locator('#max-aed').fill('10');
+  assert.match(await visitor.locator('#price-warning').innerText(), /valid range/);
+  await visitor.locator('#max-aed').fill('7000');
+  assert.equal(new URL(visitor.url()).searchParams.get('max'), '7000');
+  await visitor.reload();
+  await visitor.locator('.sidebar-list button[data-group]').first().waitFor({ state: 'attached' });
+  assert.equal(await visitor.locator('#min-aed').inputValue(), '100');
+  assert.equal(await visitor.locator('#max-aed').inputValue(), '7000');
+  await visitor.locator('#clear-products').click();
+  await query.fill('vanity');
+  await visitor.locator('#suggestions img').first().waitFor();
+  await query.press('Enter');
+  await query.fill('');
+  await query.click();
+  await visitor.getByRole('button', { name: 'Clear recent searches' }).click();
   await query.fill('missing-design-zzzzz');
+  assert.equal(await visitor.locator('#alternatives a').count(), 3);
   await visitor.locator('#empty-products button').click();
   assert.equal(await query.inputValue(), '');
   assert.equal(await visitor.locator('[data-category]').count(), 12);
@@ -554,8 +573,22 @@ try {
   const wa = quote.locator('[data-chat=quote]');
   const click = visitor.waitForRequest((r) => r.url().endsWith('/api/demand') && r.postData()?.includes('chat-quote'));
   await wa.click();
+  const guide = visitor.locator('#chat-guide');
+  await guide.locator('select').selectOption('Arrange a site visit');
+  assert((await guide.locator('#chat-preview').innerText()).includes('Sample area'));
+  await visitor.keyboard.press('Escape');
+  await visitor.keyboard.press('Escape');
+  await visitor.reload();
+  await visitor.locator('#resume-chat').click();
+  assert.equal(await guide.locator('select').inputValue(), 'Arrange a site visit');
+  const outbound = guide.locator('a');
+  const draftText = new URL(await outbound.getAttribute('href')).searchParams.get('text');
+  assert(draftText.includes('Arrange a site visit'));
+  await visitor.screenshot({ path: '.astro/guide-mobile.jpg' });
+  await outbound.click();
   assert.deepEqual(JSON.parse((await click).postData()), { signal: 'chat-quote', value: cardId });
-  const draftText = new URL(await wa.getAttribute('href')).searchParams.get('text');
+  await guide.waitFor({ state: 'hidden' });
+  assert.equal(await visitor.evaluate(() => sessionStorage.getItem('tia-chat-v1')), null);
   assert(draftText.includes('Sample area') && !draftText.includes('visitor@example.test'));
   await visitor.keyboard.press('Escape');
   const cardLink = visitor.locator('.collection-grid .title a').nth(4);
@@ -914,6 +947,7 @@ try {
   await visitor.goto(base + '/shop/1/');
   const whatsappBeacon = visitor.waitForRequest((req) => req.url() === conversion && req.method() === 'POST');
   await visitor.locator('.whatsapp-cta').first().click();
+  await visitor.locator('#chat-guide a').click();
   assert.deepEqual(JSON.parse((await whatsappBeacon).postData()), { event: 'whatsapp', path: '/shop/1/' });
   const enquiryBeacon = visitor.waitForRequest((req) => req.url() === conversion && req.method() === 'POST');
   await visitor.evaluate(() => window.dispatchEvent(new CustomEvent('tia:conversion', { detail: 'enquiry' })));
@@ -961,8 +995,22 @@ try {
   await visitor.locator('#board-items input').first().waitFor();
   assert.equal(await visitor.locator('#board-items input:checked').count(), 2);
   assert.equal(catalogueRequests, 1);
+  const subtotal = await visitor.locator('#board-budget').innerText();
+  await visitor.locator('#board-items select').first().selectOption('3');
+  assert.notEqual(await visitor.locator('#board-budget').innerText(), subtotal);
+  await visitor.locator('#compare-board').click();
+  await visitor.locator('#comparison table').waitFor();
+  assert.equal(await visitor.locator('#comparison thead th').count(), 2);
+  assert.match(await visitor.locator('#comparison').innerText(), /Dimensions/);
+  const comparison = await visitor.locator('#board-url').inputValue();
+  assert(comparison.includes('#compare=') && comparison.includes('qty=3,1'));
+  await visitor.locator('#compare-board').click();
   const shared = await visitor.locator('#board-url').inputValue();
   assert(shared.startsWith(base + '/shop/#board='));
+  await visitor.locator('#close-board').click();
+  await visitor.goto(comparison);
+  await visitor.locator('#comparison table').waitFor();
+  assert.equal(await visitor.locator('#board-items select').first().inputValue(), '3');
   await visitor.locator('#close-board').click();
   await visitor.goto(shared);
   await visitor.getByText('Shared mood board', { exact: true }).waitFor();
@@ -972,6 +1020,7 @@ try {
     .evaluateAll((boxes) => boxes.map((box) => box.value));
   const boardText = new URL(await visitor.locator('#board-chat').getAttribute('href')).searchParams.get('text');
   assert(selected.every((id) => boardText.includes('TIA-' + id)));
+  assert(boardText.includes('× 3'));
   await visitor.locator('#board-quote').click();
   assert.equal(await visitor.locator('#quote [name=designs]').inputValue(), selected.join(','));
   await visitor.keyboard.press('Escape');
@@ -1027,6 +1076,34 @@ try {
   await page.locator('#leads details select').first().selectOption('confirmed');
   await page.getByRole('button', { name: 'Update enquiry' }).first().click();
   await page.locator('#leads summary').filter({ hasText: 'confirmed' }).first().waitFor();
+  const manualId = crypto.randomUUID();
+  const leadChange = (body, auth = headers) =>
+    fetch(api + '?lead', {
+      method: 'POST',
+      headers: { ...auth, origin: base, 'x-shop-admin': '1', 'content-type': 'application/json' },
+      body: JSON.stringify({ reference: manualId, date: '', ...body }),
+    });
+  const create = { create: true, design: 'TIA-' + imported[0].id, value: '25000.50' };
+  assert.equal((await leadChange(create, {})).status, 403);
+  assert.equal((await leadChange({ ...create, design: 'not-published' })).status, 400);
+  assert.equal((await leadChange({ ...create, value: '-10' })).status, 400);
+  assert.equal((await leadChange(create)).status, 200);
+  assert.equal((await leadChange(create)).status, 409);
+  const quoted = { revision: 0, status: 'contacted', quotation: 'sent', value: '25000.50' };
+  assert.equal((await leadChange({ ...quoted, reason: 'arbitrary text' })).status, 400);
+  assert.equal((await leadChange(quoted)).status, 200);
+  assert.equal((await leadChange(quoted)).status, 409);
+  await page.goto(base + '/admin/?source=whatsapp&quote=outstanding');
+  assert.equal(await leads.locator('summary').count(), 1);
+  assert((await leads.innerText()).includes(manualId));
+  await page.locator('#monthly-pipeline summary').click();
+  assert.match(await page.locator('#monthly-pipeline').innerText(), /25,000.5/);
+  assert.match(await page.locator('.demand .leaders').innerText(), /Walls · 1 sent/);
+  assert.equal((await leadChange({ ...quoted, revision: 1, status: 'closed', reason: 'budget' })).status, 200);
+  await page.reload();
+  assert.equal(await leads.locator('summary').count(), 0);
+  await page.goto(base + '/admin/?reference=' + manualId);
+  assert.match(await leads.locator('summary').innerText(), /Lost · budget/);
   assert.deepEqual(errors, []);
   console.log(
     'Shop test passed: private access, stale writes, mobile navigation, categories, image upload, protected deletion, draft isolation and deletion, publication, search, details, enquiry and conversion counting.',

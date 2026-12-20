@@ -79,7 +79,7 @@ interface Props {}
     if (detail === 'whatsapp' && source && !event.defaultPrevented) demand('chat-' + source, design || '*');
     if (design && link.pathname === '/contact/' && (card || link.hasAttribute('data-quick'))) demand('intent', design);
     if (card && link.closest('.related-designs') && link.pathname.startsWith('/shop')) demand('article', card);
-    if (detail) window.dispatchEvent(new CustomEvent('tia:conversion', { detail }));
+    if (detail && !event.defaultPrevented) window.dispatchEvent(new CustomEvent('tia:conversion', { detail }));
   });
   // Category landing-page views count as category conversions against
   // their own path, matching the paths dispatched by /shop/ filtering.

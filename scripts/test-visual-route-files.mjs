@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import test from 'node:test';
 import { resolveStaticFile } from './visual-route-files.mjs';
 
 test('resolves built routes without allowing paths outside the client directory', () => {
-  const tempDir = mkdtempSync(join(tmpdir(), 'tia-visual-routes-'));
+  const tempDir = mkdtempSync(join(realpathSync(tmpdir()), 'tia-visual-routes-'));
   const distDir = join(tempDir, 'client');
   const outsideFile = join(tempDir, 'secret.txt');
   mkdirSync(join(distDir, 'about'), { recursive: true });

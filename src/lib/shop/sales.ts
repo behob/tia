@@ -59,7 +59,7 @@ export async function salesReport(db: D1Database) {
         `WITH totals AS (
  SELECT day,action AS label,count FROM shop_actions WHERE day>=date(?1,'-59 days')
  UNION ALL SELECT day,event,count FROM design_demand WHERE day>=date(?1,'-59 days') AND event IN ('view','sent','intent')
- UNION ALL SELECT received,status,1 FROM enquiries WHERE received>=date(?1,'-59 days') AND status IN ('confirmed','won')
+ UNION ALL SELECT received,status,1 FROM enquiries WHERE source='form' AND received>=date(?1,'-59 days') AND status IN ('confirmed','won')
  )
  SELECT label,sum(CASE WHEN day>=date(?1,'-29 days') THEN count ELSE 0 END) AS current,
  sum(CASE WHEN day<date(?1,'-29 days') THEN count ELSE 0 END) AS previous
@@ -97,8 +97,8 @@ export async function salesReport(db: D1Database) {
       total('Quote actions', ['intent']),
       total('WhatsApp clicks', sources),
       total('Form enquiries', ['sent']),
-      total('Confirmed', ['confirmed']),
-      total('Won', ['won']),
+      total('Confirmed forms', ['confirmed']),
+      total('Won forms', ['won']),
     ],
     sources: sources.map((source) => total(source)),
     lists: [

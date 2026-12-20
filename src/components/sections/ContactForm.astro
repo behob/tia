@@ -114,6 +114,8 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
   }
 </form>
 <script>
+  import { quantity as readQuantity } from '../../lib/shop/quotes';
+  const quantities = (new URLSearchParams(location.search).get('qty') || '').split(',');
   // Prefill from enquiry links. Every parameter is length-capped and pattern
   // checked, and values are assigned via textarea.value (never innerHTML).
   const params = new URLSearchParams(location.search);
@@ -140,7 +142,10 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
   );
   if (ids.length && message && designInput && !message.value) {
     designInput.value = ids.join(',');
-    message.value = 'I would like to discuss these designs:\n' + ids.map((v) => 'TIA-' + v).join('\n') + '\n';
+    message.value =
+      'I would like to discuss these designs:\n' +
+      ids.map((v, i) => 'TIA-' + v + ' × ' + readQuantity(quantities[i])).join('\n') +
+      '\n';
   }
   const alternative = document.querySelector<HTMLAnchorElement>('#enquiry .chat-fallback');
   if (alternative && designInput?.value) {
@@ -151,7 +156,7 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
       'Hello TIA Interior, please quote ' +
         designInput.value
           .split(',')
-          .map((id) => 'TIA-' + id)
+          .map((id, i) => 'TIA-' + id + (ids.length ? ' × ' + readQuantity(quantities[i]) : ''))
           .join(', '),
     );
     alternative.href = url.href;

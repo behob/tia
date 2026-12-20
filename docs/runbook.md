@@ -86,6 +86,14 @@ Migration 0009_shop_actions.sql was applied to staging and then production on 20
 
 For release verification check the active Worker version, public rendering, protected routes, mobile filters, image preview, quote drawer and WhatsApp drafts. Check Sales activity in an authenticated production session. Staging denies admin access by design. Avoid sending messages during verification. If rolling back the Worker, retain shop_actions and its data. Earlier builds ignore it.
 
+### Pipeline release preparation
+
+Migration 0010_sales_pipeline.sql was applied through the Cloudflare D1 API on 20 December 2026, first to staging and then production. Each database recorded the migration alongside the schema changes. Both retained 1,404 products, 15 posts and zero enquiries. Staging passed the public and signed-out checks. Wrangler was signed out, so recovery followed the 0009 procedure. Time Travel bookmarks are stored in the ignored sales-0010 backup folder. The verified sales-0009 media copy matched the staging inventory of 2,790 objects and production inventory of 2,823 objects by key and ETag. No SQL export or remote restore was performed.
+
+Migration 0010 extends the sales pipeline. It adds source, quotation, value and closed-reason columns, an index, a manual activity trigger and a form-only demand trigger. Before deployment use the backup and restore verification steps above and check the pending migration list for each database. Apply 0010 to staging first with the isolated staging config. Verify existing form counts, the new columns, public pages and signed-out protection. Staging denies dashboard access by design. Confirm authenticated workflows in the isolated integration tests.
+
+Apply 0010 before publishing the new production Worker. After deployment check the release version, public smoke tests, comparison links, WhatsApp preview and [private pipeline](shop-admin.md#managing-the-sales-pipeline). Keep the columns and triggers during Worker rollback. Older dashboards cannot distinguish manually entered leads from forms, so use the source field when reconciling reports.
+
 ## Owner decisions
 
 Keep the current Access policy until the editor enrols a second factor and tests recovery in another session. Keep recovery codes offline and verify the recovery contact. Review CSP reports against forms, Access, analytics, fonts and video before enforcement. Confirm all subdomains support HTTPS before changing HSTS scope. Continue dependency reviews with npm audit and test upgrades on staging. The [SVGO override](tasks.md#astro-752) cleared the December CSS selector findings in the local npm audit. Recheck the dependency tree on Astro upgrades.

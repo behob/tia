@@ -1,6 +1,7 @@
 ---
 import { env } from 'cloudflare:workers';
 import { dubaiDay } from '../../lib/conversions';
+import { statuses, channels, lostReasons, quotations } from '../../lib/shop/pipeline';
 import { productUrl } from '../../lib/shop/catalogue';
 interface Props {
   page: number;
@@ -15,16 +16,31 @@ interface Lead {
   follow_up: string | null;
   status: string;
   revision: number;
+  source: string;
+  quotation: string;
+  lost_reason: string;
+  value_fils: number | null;
 }
-const statuses = ['new', 'contacted', 'confirmed', 'won', 'closed'];
+
 const params = Astro.url.searchParams;
 const reference = (params.get('reference') ?? '').trim().toLowerCase().slice(0, 36);
 const status = statuses.find((s) => s === params.get('status')) ?? '';
 const follow = ['overdue', 'today', 'upcoming'].find((s) => s === params.get('follow')) ?? '';
-const filters = new URLSearchParams({ reference, status, follow });
+const source = channels.find((c) => c === params.get('source')) ?? '';
+const quote = [...quotations, 'outstanding'].find((c) => c === params.get('quote')) ?? '';
+const filters = new URLSearchParams({ reference, status, follow, source, quote });
 const pageUrl = (n: number) => '?' + filters + '&leads=' + n + '#leads';
 const where: string[] = [];
 const values: string[] = [];
+if (source) {
+  where.push('source=?');
+  values.push(source);
+}
+if (quote === 'outstanding') where.push("quotation!='' AND status NOT IN ('won','closed')");
+else if (quote) {
+  where.push('quotation=?');
+  values.push(quote);
+}
 if (reference) {
   where.push('instr(lower(reference), ?) > 0');
   values.push(reference);
@@ -44,6 +60,7 @@ interface Total {
   current: number;
   previous: number;
   due: number;
+  outstanding: number;
 }
 async function load() {
   const db = env.SHOP_DB;
@@ -56,7 +73,7 @@ async function load() {
       .bind(...values, today, 25 * (page - 1)),
     db
       .prepare(
-        `SELECT status,count(*) AS total,
+        `SELECT status,count(*) AS total,sum(quotation!='' AND status NOT IN ('won','closed')) AS outstanding,
       sum(CASE WHEN follow_up<=?1 AND status NOT IN ('won','closed') THEN 1 ELSE 0 END) AS due,
       sum(received BETWEEN date(?1,'-29 days') AND ?1) AS current,
       sum(received BETWEEN date(?1,'-59 days') AND date(?1,'-30 days')) AS previous
@@ -83,18 +100,42 @@ const periods = (['current', 'previous'] as const).map((key) => {
 <section id="leads">
   <h2>Studio enquiries</h2>
   <p>
-    Find contact details in the studio inbox by reference. Dates use Dubai time. Confirm requests with the client
-    separately.
+    Use the reference to find a form in the studio inbox. For a genuine WhatsApp enquiry, record the generated reference
+    alongside the conversation. Only enter design references here. Dates use Dubai time.
   </p>
   {
     data && (
       <>
+        <h3>Record a WhatsApp enquiry</h3>
+        <form method="post" id="new-chat-lead">
+          <label>
+            Design reference (optional)
+            <input name="design" maxlength="84" placeholder="TIA-…" />
+          </label>
+          <label>
+            Estimated AED
+            <input type="number" name="value" min="0" max="999999999.99" step="0.01" />
+          </label>
+          <label>
+            Follow up
+            <input type="date" name="date" />
+          </label>
+          <>
+            <button type="submit" class="primary">
+              Add WhatsApp lead
+            </button>
+            <output role="status" />
+          </>
+        </form>
         <h3>All enquiries</h3>
         <p class="reminder">
           {data.totals.reduce((total, row) => total + row.due, 0)} follow-ups due ·{' '}
           <>
             <a href="?follow=overdue#leads">Overdue</a>
             <a href="?follow=today#leads">Today</a>
+            <a href="?quote=outstanding#leads">
+              {data.totals.reduce((n, r) => n + r.outstanding, 0)} outstanding quotations
+            </a>
           </>
         </p>
         <dl>
@@ -145,6 +186,24 @@ const periods = (['current', 'previous'] as const).map((key) => {
               ))}
             </select>
           </label>
+          <label>
+            Source
+            <select name="source">
+              <option value="">All sources</option>
+              {channels.map((c) => (
+                <option selected={c === source}>{c}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Quotation
+            <select name="quote">
+              <option value="">All quotations</option>
+              {[...quotations, 'outstanding'].map((c) => (
+                <option selected={c === quote}>{c}</option>
+              ))}
+            </select>
+          </label>
           <button type="submit" class="primary">
             Apply filters
           </button>
@@ -155,7 +214,7 @@ const periods = (['current', 'previous'] as const).map((key) => {
   }
   {
     !rows ? (
-      <p>Enquiries unavailable. Check migration 0006.</p>
+      <p>Enquiries unavailable. Check migration 0010.</p>
     ) : !rows.length ? (
       <p>No enquiries on this page.</p>
     ) : (
@@ -163,6 +222,10 @@ const periods = (['current', 'previous'] as const).map((key) => {
         <details>
           <summary>
             {row.received} · {row.status} · {row.reference}
+            <span>{row.source === 'whatsapp' ? 'WhatsApp' : 'Form'}</span>
+            {row.quotation && <span>Quote {row.quotation}</span>}
+            {row.value_fils !== null && <span>Est. AED {(row.value_fils / 100).toLocaleString('en-AE')}</span>}
+            {row.lost_reason && <span>Lost · {row.lost_reason}</span>}
             {row.appointment && <span>Requested {row.appointment.replace('T', ' ')}</span>}
             {row.follow_up && !['won', 'closed'].includes(row.status) && (
               <strong class:list={{ due: row.follow_up <= today }}>Follow up {row.follow_up}</strong>
@@ -173,7 +236,7 @@ const periods = (['current', 'previous'] as const).map((key) => {
               TIA-{id}
             </a>
           ))}
-          <form data-reference={row.reference} data-revision={row.revision}>
+          <form method="post" data-reference={row.reference} data-revision={row.revision}>
             <label>
               Status
               <select name="status">
@@ -185,6 +248,35 @@ const periods = (['current', 'previous'] as const).map((key) => {
             <label>
               Follow up
               <input type="date" name="date" value={row.follow_up ?? ''} />
+            </label>
+            <label>
+              Quotation
+              <select name="quotation">
+                <option value="">Not sent</option>
+                {quotations.map((q) => (
+                  <option selected={q === row.quotation}>{q}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Estimated AED
+              <input
+                type="number"
+                name="value"
+                min="0"
+                max="999999999.99"
+                step="0.01"
+                value={row.value_fils === null ? '' : row.value_fils / 100}
+              />
+            </label>
+            <label>
+              Lost reason (closed only)
+              <select name="reason">
+                <option value="">Unspecified</option>
+                {lostReasons.map((q) => (
+                  <option selected={q === row.lost_reason}>{q}</option>
+                ))}
+              </select>
             </label>
             <button type="submit" class="primary">
               Update enquiry
@@ -284,6 +376,12 @@ const periods = (['current', 'previous'] as const).map((key) => {
     gap: 16px;
     flex-wrap: wrap;
     padding: 12px 0;
+  }
+  label,
+  input,
+  select {
+    min-width: 0;
+    max-width: 100%;
   }
   label {
     display: grid;

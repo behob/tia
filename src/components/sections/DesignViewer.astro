@@ -21,7 +21,16 @@ interface Props {}
   let images: { src: string; alt: string }[] = [];
   let index = 0;
   const img = new Image();
-  stage.appendChild(img);
+  const loading = document.createElement('p');
+  loading.setAttribute('role', 'status');
+  stage.replaceChildren(img, loading);
+  img.onload = () => {
+    loading.hidden = true;
+    img.style.opacity = '1';
+  };
+  img.onerror = () => {
+    loading.textContent = 'Photo unavailable. Try another design.';
+  };
   function magnify(on: boolean) {
     stage.classList.toggle('zoomed', on);
     zoom.setAttribute('aria-pressed', String(on));
@@ -30,6 +39,9 @@ interface Props {}
   }
   function show(n: number) {
     index = (n + images.length) % images.length;
+    loading.hidden = false;
+    loading.textContent = 'Loading photo…';
+    img.style.opacity = '0';
     img.src = images[index].src;
     img.alt = images[index].alt;
     prev.hidden = next.hidden = images.length < 2;
@@ -128,5 +140,17 @@ interface Props {}
     height: 220%;
     max-width: none;
     cursor: zoom-out;
+  }
+  .image-stage :global(p) {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    color: white;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .image-stage :global(img) {
+      transition: opacity 0.2s ease;
+    }
   }
 </style>

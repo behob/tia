@@ -1,0 +1,257 @@
+---
+import { chatLink } from '../../lib/shop/quotes';
+interface Props {}
+---
+
+<dialog id="chat-guide" aria-labelledby="guide-title">
+  <header>
+    <h2 id="guide-title">Ask the studio</h2><button type="button" aria-label="Close WhatsApp enquiry">×</button>
+  </header>
+  <form method="dialog">
+    <label
+      >How can we help?
+      <select aria-label="How can we help?" name="intent">
+        <option>Request a quotation</option><option>Customise a design</option><option>Arrange a site visit</option
+        ><option>Discuss installation</option><option>Speak to a designer</option>
+      </select>
+    </label>
+    <details>
+      <summary>Project details (optional)</summary>
+      <label>Location<input name="area" maxlength="80" placeholder="Neighbourhood or city" /></label>
+      <label>Measurements<input name="dimensions" maxlength="80" placeholder="e.g. 4 × 5 m" /></label>
+      <label>Budget in AED<input name="budget" maxlength="80" placeholder="Approximate budget" /></label>
+      <label>Timeline<input name="timeline" maxlength="80" placeholder="Preferred start date" /></label>
+    </details>
+  </form>
+  <p>Review your draft</p>
+  <div id="chat-preview" tabindex="0"></div>
+  <small
+    >Details stay in this tab until cleared or closed. Opening WhatsApp shares this draft with WhatsApp. You decide when
+    to send it.</small
+  >
+  <footer>
+    <button type="button">Clear draft</button><a
+      href={chatLink('Hello TIA Interior')}
+      target="_blank"
+      rel="noopener noreferrer">Open WhatsApp ↗</a
+    >
+  </footer>
+</dialog>
+<script>
+  import { chatLink } from '../../lib/shop/quotes';
+  const dialog = document.querySelector<HTMLDialogElement>('#chat-guide')!;
+  const form = dialog.querySelector('form')!;
+  const intent = form.querySelector('select')!;
+  const send = dialog.querySelector('a')!;
+  const preview = dialog.querySelector<HTMLElement>('#chat-preview')!;
+  const resume = document.querySelector<HTMLButtonElement>('#resume-chat')!;
+  const key = 'tia-chat-v1';
+  const fields = [...form.querySelectorAll('input')];
+  const names: Record<string, string> = {
+    area: 'Location',
+    dimensions: 'Measurements',
+    budget: 'Budget (AED)',
+    timeline: 'Timeline',
+  };
+  let context = '';
+  const sources = ['floating', 'board', 'quote', 'card', 'sticky', 'detail'];
+  function resetDraft() {
+    form.reset();
+    context = '';
+    resume.hidden = true;
+    preview.textContent = '';
+    send.href = chatLink('Hello TIA Interior');
+    delete send.dataset.design;
+    delete send.dataset.chat;
+    form.querySelector('details')!.open = false;
+  }
+  function restore() {
+    try {
+      const draft = JSON.parse(sessionStorage.getItem(key) || 'null');
+      resetDraft();
+      if (
+        draft &&
+        sources.includes(draft.source) &&
+        typeof draft.context === 'string' &&
+        draft.context.length <= 5000
+      ) {
+        context = draft.context;
+        send.dataset.chat = draft.source;
+        send.dataset.design = draft.id || '';
+        intent.selectedIndex =
+          Number.isInteger(draft.intent) && draft.intent >= 0 && draft.intent < intent.length ? draft.intent : 0;
+        for (const field of fields) field.value = String(draft[field.name] || '').slice(0, 80);
+        resume.hidden = false;
+      }
+    } catch {
+      /* Storage can be disabled. */
+    }
+  }
+  restore();
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted) {
+      dialog.close();
+      restore();
+    }
+  });
+  function refresh() {
+    const lines = fields.filter((f) => f.value.trim()).map((f) => names[f.name] + ': ' + f.value.trim());
+    const text = ['Hello TIA Interior,', intent.value, context, ...lines].join('\n');
+    send.href = chatLink(text);
+    preview.textContent = text;
+    resume.hidden = false;
+    try {
+      sessionStorage.setItem(
+        key,
+        JSON.stringify({
+          ...Object.fromEntries(new FormData(form)),
+          intent: intent.selectedIndex,
+          context,
+          id: send.dataset.design,
+          source: send.dataset.chat,
+        }),
+      );
+    } catch {
+      /* Page-only draft */
+    }
+  }
+  function open() {
+    refresh();
+    dialog.showModal();
+    dialog.scrollTop = 0;
+  }
+  form.oninput = refresh;
+  form.onsubmit = (e) => e.preventDefault();
+  resume.onclick = open;
+  dialog.querySelector('header button')!.addEventListener('click', () => dialog.close());
+  function clear() {
+    resetDraft();
+    try {
+      sessionStorage.removeItem(key);
+    } catch {
+      /* Storage disabled */
+    }
+  }
+  dialog.querySelector('footer button')!.addEventListener('click', () => {
+    clear();
+    dialog.close();
+  });
+  send.onclick = () => {
+    setTimeout(() => {
+      dialog.close();
+      clear();
+    }, 0);
+  };
+  // Intercept before the document-level conversion counter. Only the outbound draft counts.
+  document.body.addEventListener('click', (e) => {
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || !(e.target instanceof Element))
+      return;
+    const a = e.target.closest<HTMLAnchorElement>('a[data-chat]');
+    if (!a || a === send || !sources.includes(a.dataset.chat!)) return;
+    const text = new URL(a.href).searchParams.get('text');
+    if (!text) return;
+    e.preventDefault();
+    resetDraft();
+    const source = a.dataset.chat!;
+    send.dataset.chat = source;
+    send.dataset.design =
+      a.dataset.design ||
+      a.closest<HTMLElement>('[data-shop-id]')?.dataset.shopId ||
+      document.querySelector<HTMLElement>('[data-product]')?.dataset.product ||
+      '';
+    context = text
+      .replace(/^Hello TIA Interior, (please quote [^\n]+\n)?/, '')
+      .replace(/^Please quote /, '')
+      .replace(/\nPlease confirm the scope and installation timeline\.$/, '');
+    if (source === 'quote') {
+      const values = new FormData(document.querySelector<HTMLFormElement>('#quote')!);
+      for (const field of fields) field.value = String(values.get(field.name) || '');
+    }
+    open();
+  });
+</script>
+<style>
+  #chat-guide {
+    background: #faf8f3;
+    color: #26231e;
+    width: min(94vw, 490px);
+    border: none;
+    border-radius: 12px;
+    margin: auto;
+    max-height: 90dvh;
+    padding: clamp(16px, 4vw, 30px);
+    overscroll-behavior: contain;
+    font: 400 15px/1.55 var(--tl-ff-body);
+  }
+  #chat-guide::backdrop {
+    background: #19160fb3;
+  }
+  header,
+  footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  h2 {
+    font-size: 28px;
+    margin: 0;
+  }
+  #chat-guide button {
+    background: transparent;
+    color: #423426;
+    min-height: 44px;
+    border: 0;
+    text-decoration: underline;
+  }
+  header button {
+    width: 44px;
+    font-size: 26px;
+    text-decoration: none !important;
+  }
+  form,
+  label,
+  small {
+    display: block;
+    margin: 10px 0;
+  }
+  input,
+  select {
+    background: white;
+    color: #24221e;
+    width: 100%;
+    padding: 8px;
+    min-height: 44px;
+    border: 1px solid #d5cec0;
+    border-radius: 6px;
+    font-size: 16px;
+  }
+  summary {
+    padding: 10px 0;
+    cursor: pointer;
+  }
+  p {
+    margin: 0;
+    font-weight: 500;
+  }
+  #chat-preview {
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+    background: #eaf1eb;
+    padding: 14px;
+    border-radius: 6px;
+    max-height: 26dvh;
+    overflow: auto;
+    font-size: 14px;
+  }
+  footer a {
+    background: #135f46;
+    color: white;
+    border-radius: 6px;
+    padding: 12px 16px;
+  }
+  small {
+    color: #5d564f;
+  }
+</style>
