@@ -11,6 +11,7 @@ const today = dubaiDay();
 interface Lead {
   reference: string;
   received: string;
+  studio_path: string | null;
   designs: string;
   appointment: string | null;
   follow_up: string | null;
@@ -84,6 +85,11 @@ async function load() {
   return { rows: rows.results as Lead[], totals: totals.results as Total[] };
 }
 const data = await load().catch(() => null);
+const receipts = await env.SHOP_DB.prepare(
+  'SELECT reference,received FROM accepted_forms a WHERE NOT EXISTS (SELECT 1 FROM enquiries e WHERE e.reference=a.reference) ORDER BY received DESC LIMIT 25',
+)
+  .all<{ reference: string; received: string }>()
+  .catch(() => null);
 const rows = data?.rows;
 const periods = (['current', 'previous'] as const).map((key) => {
   const total = data?.totals.reduce((n, r) => n + r[key], 0) ?? 0;
@@ -99,6 +105,22 @@ const periods = (['current', 'previous'] as const).map((key) => {
 
 <section id="leads">
   <h2>Studio enquiries</h2>
+  {
+    !receipts ? (
+      <p>Inbox reconciliation unavailable.</p>
+    ) : (
+      receipts.results.length > 0 && (
+        <aside>
+          <p>Check the studio inbox for these references before adding a record. Showing up to 25.</p>
+          {receipts.results.map((row) => (
+            <p>
+              {row.received} · {row.reference}
+            </p>
+          ))}
+        </aside>
+      )
+    )
+  }
   <p>
     Use the reference to find a form in the studio inbox. For a genuine WhatsApp enquiry, record the generated reference
     alongside the conversation. Only enter design references here. Dates use Dubai time.
@@ -231,6 +253,11 @@ const periods = (['current', 'previous'] as const).map((key) => {
               <strong class:list={{ due: row.follow_up <= today }}>Follow up {row.follow_up}</strong>
             )}
           </summary>
+          {row.studio_path && (
+            <p>
+              <a href={row.studio_path}>{row.studio_path}</a>
+            </p>
+          )}
           {(JSON.parse(row.designs) as string[]).map((id) => (
             <a href={productUrl(id)} target="_blank" rel="noopener">
               TIA-{id}

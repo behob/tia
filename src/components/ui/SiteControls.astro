@@ -27,7 +27,16 @@ interface Props {}
     demand('intent', (e as CustomEvent<{ refs: string }>).detail.refs.split(',')[0]),
   );
   window.addEventListener('tia:filter', (e) => demand('filter', (e as CustomEvent<string>).detail));
-  const conversionEvents = new Set(['enquiry', 'newsletter', 'phone', 'email', 'whatsapp', 'category']);
+  const conversionEvents = new Set([
+    'enquiry_start',
+    'enquiry_exit',
+    'enquiry',
+    'newsletter',
+    'phone',
+    'email',
+    'whatsapp',
+    'category',
+  ]);
   window.addEventListener('tia:conversion', (event) => {
     try {
       const detail = (event as CustomEvent).detail;

@@ -185,7 +185,7 @@ try {
     await page.getByRole('button', { name: 'Send Message' }).click();
     await page.getByRole('status').filter({ hasText: 'Your message has been sent.' }).waitFor();
     assert.equal(await page.getByLabel('Full Name').inputValue(), '');
-    assert.deepEqual(await page.evaluate(() => window.conversions), ['enquiry']);
+    assert.deepEqual(await page.evaluate(() => window.conversions), ['enquiry_start', 'enquiry']);
     await page.unroute('**/api/mail');
     await page.screenshot({ path: `.astro/site-verification/contact-${width}.png`, fullPage: true });
   }

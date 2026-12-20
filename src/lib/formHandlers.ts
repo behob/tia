@@ -16,7 +16,7 @@ export async function handleForm(
   env: FormEnvironment,
   kind: 'contact' | 'newsletter',
   send: typeof fetch = fetch,
-  accepted?: (reference: string, ids: string[], appointment: string | null) => Promise<void>,
+  accepted?: (reference: string, ids: string[], appointment: string | null, studio: string | null) => Promise<void>,
 ) {
   const origin = request.headers.get('origin');
   if (origin && origin !== new URL(request.url).origin) return reply('Please submit the form from this website.', 403);
@@ -106,6 +106,11 @@ export async function handleForm(
     const reference = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(field('reference'))
       ? field('reference')
       : crypto.randomUUID();
+    const studio = /^\/(?:(?:services|portfolio)\/[a-z0-9-]{1,120}|service-details|portfolio-details)\/$/.test(
+      field('studio'),
+    )
+      ? field('studio')
+      : null;
     const ids = field('designs')
       .split(',')
       .filter((v) => /^[a-z0-9-]{1,80}$/.test(v))
@@ -125,7 +130,7 @@ export async function handleForm(
               to: [env.CONTACT_EMAIL],
               reply_to: email,
               subject: `Website enquiry from ${fullname.replace(/[\r\n]/g, ' ')}`,
-              text: `Enquiry: ${reference}\nDesigns: ${ids.map((id) => 'TIA-' + id).join(', ') || 'General'}\nRequested consultation (Dubai): ${appointment || 'None'}\nName: ${fullname}\nEmail: ${email}\nPhone: ${phone}\n${project ? project + '\n' : ''}Message: ${message}`,
+              text: `Enquiry: ${reference}\nStudio page: ${studio || 'None'}\nDesigns: ${ids.map((id) => 'TIA-' + id).join(', ') || 'General'}\nRequested consultation (Dubai): ${appointment || 'None'}\nName: ${fullname}\nEmail: ${email}\nPhone: ${phone}\n${project ? project + '\n' : ''}Message: ${message}`,
             }
           : { email, unsubscribed: false },
       ),
@@ -135,7 +140,9 @@ export async function handleForm(
       return reply('We could not complete your request. Please try again or email info@tiadecors.com.', 502);
     }
     if (kind === 'contact' && accepted)
-      await accepted(reference, ids, appointment || null).catch(() => console.error('Enquiry metadata unavailable'));
+      await accepted(reference, ids, appointment || null, studio).catch(() =>
+        console.error('Accepted enquiry missing from dashboard', reference),
+      );
     return reply(
       kind === 'contact'
         ? 'Thank you! Your message has been sent.'

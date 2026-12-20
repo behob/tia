@@ -89,12 +89,23 @@ interface Props {}
       { rootMargin: '200px' },
     );
     observer.observe(form);
+    let started = false;
+    const count = (detail: string) => window.dispatchEvent(new CustomEvent('tia:conversion', { detail }));
+    window.addEventListener('pagehide', () => {
+      if (started) count('enquiry_exit');
+      started = false;
+    });
     let reference = crypto.randomUUID();
-    form.addEventListener('input', () => {
+    form.addEventListener('input', (event) => {
+      if (event.isTrusted && !started && form.getAttribute('action') === '/api/mail') {
+        count('enquiry_start');
+        started = true;
+      }
       reference = crypto.randomUUID();
     });
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
+      if (form.hasAttribute('aria-busy')) return;
       const token = securityToken;
       if (!token) {
         waitForSecurity('Please wait for the security check to complete.');
@@ -117,6 +128,7 @@ interface Props {}
         feedback.classList.toggle('success', response.ok);
         if (response.ok) {
           reference = crypto.randomUUID();
+          started = false;
           form.reset();
           if (form.id === 'quote')
             feedback.textContent += ' The studio will contact you to confirm the scope, estimate and next steps.';

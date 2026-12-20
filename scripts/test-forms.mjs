@@ -81,7 +81,7 @@ assert.equal(
 assert.equal(accepted.length, 0);
 reset();
 assert.equal((await handleForm(request(consult), env, 'contact', mock, save)).status, 200);
-assert.deepEqual(accepted, [[accepted[0][0], ['1', 'design-abc'], consult.appointment]]);
+assert.deepEqual(accepted, [[accepted[0][0], ['1', 'design-abc'], consult.appointment, null]]);
 assert(JSON.parse(calls[1][1].body).text.includes(consult.appointment));
 assert.equal(calls[1][1].headers['Idempotency-Key'], 'enquiry/' + accepted[0][0]);
 reset();
@@ -147,3 +147,12 @@ assert.equal((await handleForm(form, env, 'contact', mock)).status, 200);
 console.log(
   'Form tests passed: contact, newsletter, malformed input, limits, origin, honeypot, consent, config, Turnstile and provider failures. All outbound requests mocked.',
 );
+
+const repeat = { ...valid, reference: crypto.randomUUID(), studio: '/portfolio/sample/' };
+reset();
+for (let i = 0; i < 2; i++) assert.equal((await handleForm(request(repeat), env, 'contact', mock, save)).status, 200);
+assert.equal(calls[1][1].headers['Idempotency-Key'], calls[3][1].headers['Idempotency-Key']);
+assert.match(JSON.parse(calls[1][1].body).text, /Studio page: \/portfolio\/sample\//);
+assert.equal(accepted.at(-1)[3], repeat.studio);
+await handleForm(request({ ...repeat, studio: '//example.org' }), env, 'contact', mock, save);
+assert.equal(accepted.at(-1)[3], null);

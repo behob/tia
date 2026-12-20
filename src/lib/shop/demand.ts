@@ -38,17 +38,23 @@ export async function recordDemand(db: D1Database, event: string, value: string)
   return !!result.meta.changes;
 }
 
-export async function captureEnquiry(db: D1Database, reference: string, ids: string[], appointment: string | null) {
+export async function captureEnquiry(
+  db: D1Database,
+  reference: string,
+  ids: string[],
+  appointment: string | null,
+  studio: string | null = null,
+) {
   const day = dubaiDay();
   // Store only confirmed, published design IDs. The first design receives credit once per successful submission.
   await db
     .prepare(
-      `INSERT INTO enquiries(reference,received,designs,appointment)
+      `INSERT INTO enquiries(reference,received,designs,appointment,studio_path)
  VALUES(?,?,(SELECT json_group_array(id) FROM (
- SELECT p.id FROM json_each(?) j JOIN shop_products p ON p.id=j.value WHERE p.status='published' ORDER BY j.key LIMIT 12)),?)
+ SELECT p.id FROM json_each(?) j JOIN shop_products p ON p.id=j.value WHERE p.status='published' ORDER BY j.key LIMIT 12)),?,?)
  ON CONFLICT(reference) DO NOTHING`,
     )
-    .bind(reference, day, JSON.stringify([...new Set(ids)]), appointment)
+    .bind(reference, day, JSON.stringify([...new Set(ids)]), appointment, studio)
     .run();
 }
 

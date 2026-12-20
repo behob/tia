@@ -2,8 +2,9 @@
 interface Props {}
 ---
 
-<details open>
-  <summary>Project details (optional)</summary>
+<details open data-brief>
+  <summary>Start my project · optional</summary>
+  <p>1 · Describe your space</p>
   <label
     >Project type
     <select aria-label="Project type" name="project" class="form-control">
@@ -18,16 +19,22 @@ interface Props {}
     </select>
   </label>
   <label
-    >Room dimensions<input class="form-control" maxlength="80" name="dimensions" placeholder="e.g. 4 × 5 m" /></label
+    >Room dimensions or floor area<input
+      class="form-control"
+      maxlength="80"
+      name="dimensions"
+      placeholder="e.g. 4 × 5 m or 120 m²"
+    /></label
   >
   <label
-    >Installation area<input
+    >Project location<input
       class="form-control"
       maxlength="80"
       name="area"
       placeholder="Neighbourhood or city"
     /></label
   >
+  <p>2 · Plan your project</p>
   <label
     >Budget in AED<select aria-label="Budget in AED" name="budget" class="form-control"
       ><option value="">To be discussed</option>{
@@ -49,8 +56,32 @@ interface Props {}
       ></select
     ></label
   >
+  <small>Kept in this tab until sent or cleared. WhatsApp includes your project details.</small>
+  <button type="button" data-clear>Clear project details</button>
 </details>
+<p class="next">3 · Add contact details for email or use WhatsApp below</p>
 <style>
+  details {
+    background: #f7f5f0;
+    padding: 12px 18px;
+    border-radius: 10px;
+    margin-bottom: 20px;
+    color: #25231e;
+  }
+  details p,
+  .next {
+    margin: 16px 0 10px;
+    font-weight: 600;
+    color: #453920;
+  }
+  [data-clear] {
+    display: block;
+    text-decoration: underline;
+    padding: 10px 0;
+    background: none;
+    border: 0;
+    color: inherit;
+  }
   summary {
     cursor: pointer;
     padding: 12px 0;

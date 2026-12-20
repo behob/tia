@@ -284,6 +284,24 @@ export async function checkStudio(page, base, headers) {
   const cta = page.locator('.studio-enquiry a');
   assert.equal(new URL(await cta.first().getAttribute('href'), base).searchParams.get('topic'), 'Studio check project');
   assert(new URL(await cta.last().getAttribute('href')).searchParams.get('text').includes(project));
+  const contact = new URL(await cta.first().getAttribute('href'), base);
+  assert.equal(contact.searchParams.get('studio'), project);
+  await page.goto(contact.href);
+  await page.locator('#enquiry [name=project]').selectOption('Villa');
+  await page.locator('#enquiry [name=area]').fill('Marina');
+  await page.locator('#enquiry [name=fullname]').fill('Private visitor');
+  await page.reload();
+  assert.equal(await page.locator('#enquiry [name=area]').inputValue(), 'Marina');
+  const draft = new URL(await page.locator('#enquiry .chat-fallback').getAttribute('href')).searchParams.get('text');
+  assert(
+    draft.includes(project) &&
+      draft.includes('Villa') &&
+      draft.includes('Marina') &&
+      !draft.includes('Private visitor'),
+  );
+  await page.locator('#enquiry [data-clear]').click();
+  await noOverflow();
+  assert.equal(await page.locator('#enquiry [name=area]').inputValue(), '');
   await open('/portfolio-2/');
   const oldIntro = await form.locator('[name=summary]').inputValue();
   await form.locator('[name=summary]').fill('Studio check introduction');

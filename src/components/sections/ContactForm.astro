@@ -10,6 +10,8 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
 ---
 
 <form id={id} action="/api/mail" method="post" class="form-horizontal" data-enhanced-form>
+  {(id === 'quote' || Astro.url.pathname.replace(/\/$/, '') === '/contact') && <ProjectBrief />}
+  <input type="hidden" name="studio" />
   <input type="hidden" name="designs" />
   <input type="text" name="company_name" tabindex="-1" autocomplete="off" aria-hidden="true" class="form-trap" />
   <div class="form-group row">
@@ -71,7 +73,6 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
         required></textarea>
     </div>
   </div>
-  {(id === 'quote' || Astro.url.pathname.replace(/\/$/, '') === '/contact') && <ProjectBrief />}
   <details class="form-group consultation">
     <summary>Request a consultation (optional)</summary>
     <label for={id + '-appointment'}>Preferred date and time in Dubai (UTC+4)</label>
@@ -173,6 +174,71 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
     if (/^\/(?:shop|shop-details)\/[A-Za-z0-9\-/]*$/.test(path)) lines.push('Design: ' + location.origin + path);
     message.value = lines.join('\n') + '\n';
   }
+
+  const studio = params.get('studio') || '';
+  const source = document.querySelector<HTMLInputElement>('#enquiry [name=studio]');
+  if (source && /^\/(?:(?:services|portfolio)\/[a-z0-9-]{1,120}|service-details|portfolio-details)\/$/.test(studio))
+    source.value = studio;
+  document.querySelectorAll<HTMLElement>('[data-brief]').forEach((panel) => {
+    const form = panel.closest('form')!;
+    const fields = [...panel.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input,select')];
+    const key = 'tia-brief-' + form.id;
+    const link = form.querySelector<HTMLAnchorElement>('.chat-fallback');
+    const intro = link ? new URL(link.href).searchParams.get('text') : '';
+    const labels: Record<string, string> = {
+      project: 'Project',
+      dimensions: 'Dimensions or area',
+      area: 'Location',
+      budget: 'Budget (AED)',
+      timeline: 'Timeline',
+      reply: 'Reply via',
+    };
+    function update() {
+      if (!link) return;
+      const url = new URL(link.href);
+      url.searchParams.set(
+        'text',
+        [
+          intro,
+          topic,
+          source?.value && location.origin + source.value,
+          ...fields.filter((f) => f.value.trim()).map((f) => labels[f.name] + ': ' + f.value.trim()),
+        ]
+          .filter(Boolean)
+          .join('\n'),
+      );
+      link.href = url.href;
+    }
+    try {
+      const draft = JSON.parse(sessionStorage.getItem(key) || '{}');
+      for (const f of fields) if (!f.value && typeof draft[f.name] === 'string') f.value = draft[f.name].slice(0, 80);
+    } catch {
+      /* Storage optional */
+    }
+    update();
+    panel.addEventListener('input', () => {
+      update();
+      try {
+        sessionStorage.setItem(key, JSON.stringify(Object.fromEntries(fields.map((f) => [f.name, f.value]))));
+      } catch {
+        /* Storage optional */
+      }
+    });
+    function clearBrief() {
+      for (const f of fields) f.value = '';
+      try {
+        sessionStorage.removeItem(key);
+      } catch {
+        /* Storage optional */
+      }
+      update();
+    }
+    panel.querySelector('[data-clear]')!.addEventListener('click', () => {
+      clearBrief();
+      form.dispatchEvent(new Event('input'));
+    });
+    form.addEventListener('reset', clearBrief);
+  });
 </script>
 <style>
   .chat-option a,

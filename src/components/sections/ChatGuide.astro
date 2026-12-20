@@ -18,7 +18,9 @@ interface Props {}
     <details>
       <summary>Project details (optional)</summary>
       <label>Location<input name="area" maxlength="80" placeholder="Neighbourhood or city" /></label>
-      <label>Measurements<input name="dimensions" maxlength="80" placeholder="e.g. 4 × 5 m" /></label>
+      <label>Project type<input name="project" maxlength="80" /></label><label
+        >Measurements<input name="dimensions" maxlength="80" placeholder="e.g. 4 × 5 m" /></label
+      >
       <label>Budget in AED<input name="budget" maxlength="80" placeholder="Approximate budget" /></label>
       <label>Timeline<input name="timeline" maxlength="80" placeholder="Preferred start date" /></label>
     </details>
@@ -49,6 +51,7 @@ interface Props {}
   const fields = [...form.querySelectorAll('input')];
   const names: Record<string, string> = {
     area: 'Location',
+    project: 'Project type',
     dimensions: 'Measurements',
     budget: 'Budget (AED)',
     timeline: 'Timeline',
