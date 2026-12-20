@@ -93,7 +93,7 @@ Drag a card between columns or change its status menu. Status and revision are s
 
 ## Services and portfolio editor
 
-The split dashboard requires [migration 0013](runbook.md#studio-gallery-rollout). Until that release, the original combined editor remains live. Open **Services** at `/admin/services/` or **Portfolio** at `/admin/portfolio/`. Existing links to `/admin/studio/?page=…` open the matching editor after sign-in.
+The split dashboard requires [migration 0013](runbook.md#studio-gallery-rollout). Open **Services** at `/admin/services/` or **Portfolio** at `/admin/portfolio/`. Existing links to `/admin/studio/?page=…` open the matching editor after sign-in.
 
 1. Search by title or URL, or filter by category. Each section has three introductions under **Listing pages**. Services includes ten named services and the original detail page. Portfolio includes sixteen named projects and the original detail page. Check the URL for repeated project names. The 34 public addresses and listing memberships remain fixed.
 2. Choose **Edit service** or **Edit project**. The section links jump to the appropriate fields. Use the live link to compare the current page. Update the listing thumbnail on a detail page to change its cards. Service icons remain separate. Homepage and sector highlights are managed separately.

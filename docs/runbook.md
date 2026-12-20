@@ -122,3 +122,9 @@ Migration [0013_studio_gallery.sql](../migrations/0013_studio_gallery.sql) is ad
 2. Rehearse pending migrations on staging in order. Confirm gallery storage, preserved overrides and image counts, and a clean foreign-key check. Check signed-out protection. Staging has no dashboard credentials, so exercise publishing with isolated local Access keys.
 3. Apply 0013 on production before releasing the new Worker on main. Confirm its ledger entry, schema and preserved data. Verify the Worker version and GitHub checks, both dashboard routes, redirects from old editor links, all 34 URLs and the studio sitemap. Check that uploaded thumbnails and full images actually decode. Leave authenticated production content unchanged during smoke tests.
 4. For rollback, retain the new table and pause studio editing. The 0012 editor lacks gallery controls and could discard the new fields when publishing. Restore the updated Worker before resuming edits.
+
+### Gallery migration record
+
+On 20 December 2026 staging applied 0011, 0012 and 0013 in order. Production applied 0013. Both ledgers, gallery tables and indexes were verified. Foreign-key checks were clean. Both databases retained 1,404 products, 15 posts and zero enquiries. Production retained 332 demand rows and four activity records. There were no existing page overrides, studio photos or CRM records.
+
+Recovery used Cloudflare Time Travel bookmarks in the ignored `.wrangler/backups/studio-0013/` directory. The verified local media copy matched all 2,790 staging and 2,823 production R2 objects. No D1 export was downloaded. Staging Worker 355aec70 predates the studio routes. Its existing smoke checks passed, while the current suite reported 404 for `/admin/studio/` on that Worker.
