@@ -4,6 +4,21 @@ Updated 20 December 2026. Status vocabulary: `todo`, `in_progress`, `blocked`, `
 
 The December modernization and breadcrumb releases passed public checks. See [local verification](astro-modernization.md).
 
+## First ten conversion commits, 20 December 2026
+
+1. Show the WhatsApp alternative immediately on Contact, including without JavaScript.
+2. Link both home slides to the enquiry form.
+3. Use the same quote action in the header and FAQ, keeping Contact in navigation.
+4. Prefill sector enquiries with the existing sector title.
+5. Expand the optional project details on Contact and quick quotes.
+6. Include optional project type in the studio email with the existing length and line-break checks. Keep AED options unchanged.
+7. Use Dubai-specific home and service metadata and one home H1.
+8. Keep /gallery-2/ reachable with noindex, follow and a canonical link to /gallery-1/. Only the primary gallery belongs in the sitemap.
+9. Link article closers to the enquiry form without retagging posts.
+10. Prefill the home process enquiry with Interior design.
+
+Local implementation only. CONTENT-001 still awaits owner review of proof figures, experience claims and testimonials. Pending team pages and testimonials stay visible. Pricing stays indexed and unchanged. Keep /service-2/ and /portfolio-2/ stable. MAIL-002 remains blocked pending approval and a test inbox. Form tests use mocks. No real message was sent.
+
 ## Shop experience and sales, 20 December 2026
 
 - SHOP-019 · done · Added room shortcuts, removable filters, a mobile filter drawer, sticky search and consistent card actions.

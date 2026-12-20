@@ -2,6 +2,8 @@
 
 Last updated: 20 December 2026. Read [rules](rules.md), [PRD](prd.md) and relevant source before changes. This is a handoff, not a substitute for inspection.
 
+The [ten conversion changes](tasks.md#first-ten-conversion-commits-20-december-2026) connect home, header, FAQ, sector and article links to the enquiry form. Contact shows WhatsApp immediately. Both forms expand optional project details and include project type in email. Home and service metadata name Dubai. Only the primary gallery stays indexed. Keep pricing indexed, pending team and testimonial content visible and proof figures unchanged pending CONTENT-001. MAIL-002 is blocked. No live message was sent.
+
 SHOP-019 through SHOP-023 use cache version 8. [Migration 0009](runbook.md#shop-sales-release) was applied in staging and production on 20 December 2026. Keep project details out of D1. [Sales activity](shop-admin.md#quotes-and-sales-activity) counts WhatsApp clicks separately from form outcomes.
 
 The [operations audit](operations-audit-2026-12-19.md) records live GitHub, Cloudflare, D1, R2 and Resend checks, deployment risks and outstanding owner decisions. The local form handler now verifies the Turnstile hostname.
