@@ -50,6 +50,8 @@ try {
       db,
       '--command',
       `INSERT INTO enquiries(reference,received,designs) VALUES('${leadId}',date('now','+4 hours','-90 days'),'[]');
+      INSERT INTO accepted_forms(reference,received) VALUES('${leadId}',date('now')),('missing-example',date('now'));
+      UPDATE enquiries SET studio_path='/services/residential-interior-design/' WHERE reference='${leadId}';
       INSERT INTO enquiries(reference,received,designs,status,follow_up) VALUES
       ('closed-case',date('now','+4 hours','-30 days'),'[]','closed','2020-01-01'),
       ('won-case',date('now','+4 hours'),'[]','won','2020-01-01'),
@@ -1048,6 +1050,8 @@ try {
   const leads = page.locator('#leads');
   assert.match(await page.locator('.demand .leaders').innerText(), /Walls · 1 sent/);
   assert.equal(await leads.locator('dl dd').count(), 5);
+  const missing = await leads.locator('.missing-receipts').innerText();
+  assert(missing.includes('missing-example') && !missing.includes(leadId));
   assert.match(await leads.locator('.periods').innerText(), /1 won of 2 received .50.0%/);
   assert.match(await leads.locator('.periods').innerText(), /0 won of 1 received .0.0%/);
   assert(await leads.evaluate((el) => el.scrollWidth <= el.clientWidth));
@@ -1075,6 +1079,7 @@ try {
   assert.match(await leads.locator('summary').innerText(), /future-case/);
   await apply('aaaa0000', '', '');
   await page.locator('#leads summary').first().click();
+  assert.equal(await leads.locator('a[href="/services/residential-interior-design/"]').count(), 1);
   await page.locator('#leads details select').first().selectOption('confirmed');
   await page.getByRole('button', { name: 'Update enquiry' }).first().click();
   await page.locator('#leads summary').filter({ hasText: 'confirmed' }).first().waitFor();

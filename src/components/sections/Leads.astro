@@ -117,14 +117,15 @@ const periods = (['current', 'previous'] as const).map((key) => {
       <p>Inbox reconciliation unavailable.</p>
     ) : (
       receipts.results.length > 0 && (
-        <aside>
+        <div class="missing-receipts">
+          <strong>Accepted forms missing from enquiries</strong>
           <p>Check the studio inbox for these references before adding a record. Showing up to 25.</p>
           {receipts.results.map((row) => (
             <p>
               {row.received} · {row.reference}
             </p>
           ))}
-        </aside>
+        </div>
       )
     )
   }

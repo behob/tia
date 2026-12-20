@@ -95,14 +95,14 @@ Drag a card between columns or change its status menu. Status and revision are s
 
 The split dashboard requires [migration 0013](runbook.md#studio-gallery-rollout). Open **Services** at `/admin/services/` or **Portfolio** at `/admin/portfolio/`. Existing links to `/admin/studio/?page=…` open the matching editor after sign-in.
 
-1. Search by title or URL, or filter by category. Each section has three introductions under **Listing pages**. Services includes ten named services and the original detail page. Portfolio includes sixteen named projects and the original detail page. Check the URL for repeated project names. The 34 public addresses and listing memberships remain fixed.
+1. Search by title or URL, or filter by category. Each section has three introductions under **Listing pages**. Services includes ten named services and the original detail page. Portfolio includes sixteen named projects and the original detail page. Check the URL for repeated project names. The original 34 public addresses and listing memberships remain fixed.
 2. Choose **Edit service** or **Edit project**. The section links jump to the appropriate fields. Use the live link to compare the current page. Update the listing thumbnail on a detail page to change its cards. Service icons remain separate. Homepage and sector highlights are managed separately.
 3. Use **Page images** to change the hero, listing thumbnail or supporting images where available. **Restore original image** resets an uploaded image when you publish. Choose JPEG, PNG or WebP up to 12 MB per file. The browser creates still WebPs up to 1,600 pixels and 800 KB and gallery thumbnails up to 640 pixels and 160 KB.
 4. Drop photos into **Photo gallery** or choose multiple files. Services allow six photos and projects allow twelve. Each needs alternative text. Captions are optional. Use **Earlier**, **Later**, **Replace photo** and **Remove** to organise them. To compare project photos, mark exactly one **Before** and one **After**. These two appear together above the other photos and count towards the limit.
 5. Under **Connections & enquiries**, choose up to six pages in the other section. Each selection works in one direction. Edit the WhatsApp introduction if needed. The draft includes the title and public URL. The visitor decides whether to send it. The quote button carries the title into Contact.
 6. **Advanced settings** contains the existing search title and description. **Preview** reviews unsaved text and photos in a dialog. It does not reproduce the exact public layout. Select **Publish changes** and confirm the URL to update the public page immediately. Check the live detail and listing afterwards.
 
-Keep a separate copy of any text and photos you may need again. There are no persistent drafts or version history. Leaving the form with unsaved changes triggers a browser warning. If publication fails, keep the tab open, correct the problem and retry. A revision conflict or expired upload may require copying the changes, reloading and reselecting files.
+Keep a separate copy of any text and photos you may need again. New pages support saved drafts. **Load previous text** restores one preceding text snapshot into the editor. Review and save it to apply. It does not restore photos, client permissions or connections. Leaving the form with unsaved changes triggers a browser warning. If publication fails, keep the tab open, correct the problem and retry. A revision conflict or expired upload may require copying the changes, reloading and reselecting files.
 
 ### Service information
 
@@ -113,3 +113,19 @@ Use the introduction for a short summary. Expand **Service overview** for scope,
 Enter the project type, general location, area with units, completion status, duration, style and colour palette. Describe the brief, design concept, scope, challenges, solution, materials and outcome in public language. Keep room dimensions accurate. Empty optional fields are omitted. Clear **Client** to hide the name. Changing a name requires confirmation of permission. Existing names are unchanged unless edited.
 
 Use only approved public photos and details. CRM files are private and unavailable in these editors. The repeated Coastal Harmony Home entries still require owner review. Do not infer missing facts from photographs.
+
+### New studio entries and photos
+
+After [migrations 0014–0017](runbook.md#studio-sales-rollout), choose **New service** or **New project**. Check the suggested slug and listing before reserving a draft. Use lowercase letters, numbers and single hyphens. A reserved address stays fixed even when archived. **Start from** copies matching text within that section. Supply fresh photos, client permissions, connections and metadata.
+
+For new entries choose draft, published or archived and set a listing position from 1 to 999. Review the summary, hero photo and alternative text before publishing. Returning a published entry to draft or archive removes its live page and discovery links. Review links from other pages as well. Featured projects appear first in their category. The original 34 pages remain live.
+
+Open **Studio media** at `/admin/media/` to search saved studio photos by filename, description and usage. Upload through the service or project editor. Choose an existing photo for a page image to reuse it. Check usage before deleting a removed photo. Draft and archived references also prevent deletion. Reuse on a published page makes the shared image public. Customer attachments stay separate.
+
+### Enquiry guide and quotations
+
+The optional guide retains project fields in the current tab. Clear them for a different project. Contact WhatsApp drafts can include the originating studio page, selection and optional details. Staff should check **Studio enquiries** for accepted references missing a lead and match them against the inbox before manual entry. When D1 itself is unavailable, check Worker logs for the reference. No contact text is copied into this reconciliation record.
+
+Use **Quotation** on the CRM card or **Itemised quotation** under Studio enquiries. For an open enquiry, enter up to 30 lines with whole quantities from 1 to 9,999 and AED unit prices. Apply an optional fixed AED discount up to the subtotal. Set validity and an optional follow-up in Dubai dates. Keep personal information out of line items. Saving updates the estimate and follow-up. Mark sent or negotiating separately after contacting the customer.
+
+Print the saved revision or select Save as PDF in the browser. Review the revision, expiry and print preview before sharing. Disable browser headers and footers to omit the private dashboard URL. Older revisions remain available after CRM contact details are erased. Won and closed records are read-only for quotations. Pipeline value sums recorded estimates on open leads. Lost reasons cover closed enquiries. The 30-day win share uses current status grouped by receipt date. Start and exit counts are directional page events. A visitor can leave for WhatsApp without completing a form.

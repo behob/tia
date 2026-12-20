@@ -119,7 +119,7 @@ Forms share component-scoped enhancement: lazy Turnstile loading, pending/disabl
 
 ## Security boundaries
 
-- Public site: anonymous read access; no customer authentication, roles or admin UI. Content publishing requires repository/deployment access managed outside the application.
+- Public site: anonymous read access; no customer authentication, roles or admin UI. Staff publish supported content through separate Access-protected admin routes. Template changes require a deployment.
 - Server trust boundary: reject a supplied cross-origin Origin, unsupported/oversized bodies and invalid fields; enforce newsletter consent; verify Turnstile before provider requests. Origin can be absent, and it is not user authentication.
 - Limits: name 100, phone 50, email 320, message 5,000 and token 2,048 characters. Body checks use a 20,000 Content-Length threshold and a decoded-text length limit; they do not stream-limit the request. Provider timeouts are 10 seconds for Siteverify and 15 seconds for Resend.
 - Credentials stay in private Worker bindings/local ignored env files. Public Turnstile keys are intentionally embedded at build time. Logs record failure kind/status, not visitor content, addresses or tokens.
@@ -179,10 +179,18 @@ The same route hook as the blog builds offline snapshots for verification and se
 
 Migration 0012 adds studio_pages and studio_images. The editor validates allowed paths, original field names, text lengths, image dimensions, origin and revision. D1 batches the conditional publish with per-field image replacement, keeping photos out of page reads. Every publication logs only the page path. The public image endpoint serves fixed studio images and published gallery images by generated ID. It cannot resolve CRM or shop media. No new bindings are needed.
 
-Service, CreativeWork and ItemList JSON-LD follow visible content alongside canonical links and breadcrumbs. The generated /studio-sitemap.xml lists fixed URLs independently of the static sitemap and is advertised in robots.txt. Search uses current D1 content. Public template and admin changes are exercised in scripts/shop-admin/studio.mjs.
+Service, CreativeWork and ItemList JSON-LD follow visible content alongside canonical links and breadcrumbs. The generated /studio-sitemap.xml lists original and published custom URLs independently of the static sitemap and is advertised in robots.txt. Search uses current D1 content. Public template and admin changes are exercised in scripts/shop-admin/studio.mjs.
 
 ### Split editors and gallery storage
 
 Both protected routes use `loadEditor` and `StudioEditor.astro`. The original route validates the stored path and redirects to the matching section. The section-specific optional fields in `src/lib/studio/details.ts` merge with earlier overrides. Related paths must be existing detail pages in the other section. The client preview uses text nodes and local image URLs. Keep the editor script external to satisfy the dashboard content security policy.
 
 Migration 0013 adds `studio_gallery`. During confirmed publication the browser posts one compressed WebP and thumbnail per gallery request to the same protected API. The server validates file types, sizes, dimensions, target and revision. Staged rows are private. On a later upload, pending rows older than one day are removed. The final D1 batch checks the revision and gallery ownership, writes the order, captions, roles and alternative text into the page override, activates selected photos and removes superseded public rows. A stale write cannot publish a new image. Public requests read photo data separately from page JSON. Normalize D1 byte arrays before returning WebPs at both public and authenticated photo endpoints.
+
+### Studio publishing and sales data
+
+The 34 original pages remain seeded by the collections. Migration 0014 adds a listing hub, visibility state and order for editor-created paths. Public reads add only published entries to routes, search, listings and the studio sitemap. Offline snapshots continue to use defaults. Migration 0015 records one previous text projection and adds file and usage views over page photos, gallery rows and retained unused bytes. Media reads distinguish public usage from private editor access. The CRM store stays separate.
+
+Migration 0016 adds a validated originating path to enquiries and an independent reference receipt after provider acceptance. The dashboard compares receipts with lead rows. If both writes fail, reconciliation requires logs and the mail inbox. The browser guards in-flight submissions and reuses the provider idempotency reference for unchanged retries. Dubai-day conversion totals add enquiry starts and exits before confirmation. They cannot identify individual journeys.
+
+Migration 0017 adds immutable quotation snapshots. The same-origin, Access-protected CRM API validates integer quantities, decimal AED inputs and validity dates. A conditional insert checks the open enquiry revision. A D1 trigger updates the estimate, follow-up and shared revision atomically. The first row ID identifies the quotation across revisions. The print view renders saved values and excludes customer contact details. No background delivery or expiry messages run.

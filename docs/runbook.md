@@ -128,3 +128,13 @@ Migration [0013_studio_gallery.sql](../migrations/0013_studio_gallery.sql) is ad
 On 20 December 2026 staging applied 0011, 0012 and 0013 in order. Production applied 0013. Both ledgers, gallery tables and indexes were verified. Foreign-key checks were clean. Both databases retained 1,404 products, 15 posts and zero enquiries. Production retained 332 demand rows and four activity records. There were no existing page overrides, studio photos or CRM records.
 
 Recovery used Cloudflare Time Travel bookmarks in the ignored `.wrangler/backups/studio-0013/` directory. The verified local media copy matched all 2,790 staging and 2,823 production R2 objects. No D1 export was downloaded. Staging Worker 355aec70 predates the studio routes. Its existing smoke checks passed, while the current suite reported 404 for `/admin/studio/` on that Worker.
+
+## Studio sales rollout
+
+The branch requires [0014](../migrations/0014_studio_entries.sql), [0015](../migrations/0015_studio_library.sql), [0016](../migrations/0016_project_guide.sql) and [0017](../migrations/0017_quotations.sql) in sequence after 0013. Only isolated test databases were migrated in this batch.
+
+1. Confirm the target D1 identity and ledger, capture recovery points and verify backups per the [shop guide](shop-admin.md). Record counts for studio pages, images, enquiries and conversion totals by event. Keep private exports out of Git.
+2. Apply to staging first. Check migration history, foreign keys and preserved counts, especially the rebuilt conversion table. Confirm the new views, triggers and tables. Run the staged Worker with its original Access protections. Never deploy the test public key.
+3. Test draft isolation, reused photo protection, category and search discovery, enquiry attribution and a sample quote revision in staging. Use mocked delivery. Keep the previous Worker version and avoid concurrent editor writes during cutover.
+4. After release approval repeat the migration checks on production before deploying the branch. Verify the deployed commit, existing and new public URLs, sitemap and unauthenticated admin denial. Do not send an enquiry during smoke checks.
+5. If rollout fails, pause edits and preserve post-cutover data. The older Worker lacks state and library checks. Do not roll back to it with new draft or shared media rows in place. Rehearse recovery on a separate database, reconcile newer enquiries and revisions and verify private media access before switching traffic.

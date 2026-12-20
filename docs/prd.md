@@ -82,8 +82,14 @@ Staff can add and edit customer details and reference images on a separate searc
 
 ## Editable services and portfolio
 
-Staff can edit all 34 existing service and portfolio URLs through [separate Services and Portfolio screens](shop-admin.md#services-and-portfolio-editor). Publish text, images, alt text and SEO metadata without a build. Preserve stable routes, templates and collection IDs. Reflect edits in section listings, search, page metadata and structured data. Reject stale saves. Do not expose CRM files. Creating new URLs, changing navigation and editing homepage highlights are outside this workflow. Discovery improvements do not guarantee search rankings or AI citations.
+Staff can edit all 34 existing service and portfolio URLs through [separate Services and Portfolio screens](shop-admin.md#services-and-portfolio-editor). Publish text, images, alt text and SEO metadata without a build. Preserve stable routes, templates and collection IDs. Reflect edits in section listings, search, page metadata and structured data. Reject stale saves. Do not expose CRM files. Changing navigation and editing homepage highlights remain outside this workflow. Discovery improvements do not guarantee search rankings or AI citations.
 
 Editors can search, filter and edit existing pages, preview unsaved content, then explicitly confirm publication. Keep existing metadata editable under Advanced settings without a search preview. Page details accept optional structured service scope and process information or project specifications and case studies. A changed public client name requires permission confirmation.
 
 Accept up to six service or twelve project gallery photos, with descriptions, captions, replacement, reordering and removal. A project may include one before/after pair. Unpublished photos and CRM attachments must stay inaccessible from public routes. Preserve linked detail and listing content, related pages, contextual Contact links and unsent WhatsApp drafts.
+
+## Studio sales workflow
+
+Staff can reserve a new URL from a blank page or a text copy, manage publication and ordering, reuse approved photos and recover the preceding text. Keep draft-only media private. Support featured projects, category navigation and keyboard, touch and zoom access to project photos.
+
+Visitors can carry a selected project or service into a guided enquiry and review a WhatsApp draft. Keep contact details out of tab storage and event analytics. Track accepted forms missing lead metadata. Staff can prepare itemised, versioned AED estimates for open enquiries and print a saved revision. Saving must preserve earlier revisions, reject stale writes and never send a message.

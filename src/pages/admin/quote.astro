@@ -193,7 +193,7 @@ const meta = routeMeta['/admin/quote'];
         add.onclick = () => {
           const row = list.firstElementChild!.cloneNode(true) as HTMLElement;
           row.querySelectorAll('input').forEach((i) => (i.value = i.name === 'quantity' ? '1' : ''));
-          list.append(row);
+          list.appendChild(row);
           row.querySelector('input')!.focus();
           show();
         };

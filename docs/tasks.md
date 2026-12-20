@@ -1,5 +1,19 @@
 # Tasks and progress
 
+## Studio sales batch
+
+Implemented on `codex/studio-sales`. [Release steps](runbook.md#studio-sales-rollout) and [editor instructions](shop-admin.md#new-studio-entries-and-photos) cover the four migrations. Production rollout is pending.
+
+1. `d20b23c` adds services and portfolio projects with reserved slugs, text copying, listing placement, draft and archive controls, search and sitemap discovery.
+2. `5670700` adds shared studio photos, usage checks and recovery of one previous text revision.
+3. `8f4fe28` adds responsive category listings, featured projects, before and after labels and a swipe and zoom gallery.
+4. `bdee7a4` adds guided project briefs, tab storage, WhatsApp context, accepted-form reconciliation and aggregate starts and exits.
+5. `7d9dc05` adds itemised and printable quotation revisions, expiry, follow-ups and pipeline reporting. It also corrects the WhatsApp field label flagged by the previous CI run.
+
+Local checks passed with `npm run verify`, `npm run audit:release -- --built` and `npm run test:shop`. Astro diagnostics covered 362 files with zero errors, warnings or hints. The integration suite used isolated D1 and 2,790 verified WebPs. It exercised all 34 original routes, new entry publication and archival, photo reuse, guide persistence, receipt reconciliation and quotation PDF output. The integration follow-up fixed DOM type conflicts and a missing-receipt notice that intercepted sidebar clicks.
+
+No live email or WhatsApp message was sent. No remote migrations or main deployment were performed. STUDIO-002, CONTENT-001, team and testimonial review, pricing indexation policy and MAIL-002 remain unchanged.
+
 ## Services and portfolio
 
 ### Split editor batch, 20 December 2026
