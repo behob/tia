@@ -81,7 +81,7 @@ Released in 57f9794. See the [verification run](https://github.com/behob/tia/act
 ## Astro 7.5.2
 
 - Updated the framework, integrations and lockfile. Retained the Wrangler deployment workflow and disabled unused Astro sessions. See [architecture](architecture.md) for compatibility details.
-- Track the moderate npm advisories affecting `css-what` through Astro’s SVGO dependency. Recheck when SVGO supports a patched version.
+- Dependabot alerts #1–#3 share one transitive dependency. An npm override scoped to SVGO pins `css-what` to 8.1.0 for SVGO 4.1.0 and its css-select 6 dependency. Both declare 7.x. Remove the override when both resolve a patched version on their own. Check with `npm ci`, `npm ls css-what`, `npm audit` and the verification suites.
 
 ## Breadcrumb and CSS follow-up
 

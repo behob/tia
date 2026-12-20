@@ -88,6 +88,6 @@ For release verification check the active Worker version, public rendering, prot
 
 ## Owner decisions
 
-Keep the current Access policy until the editor enrols a second factor and tests recovery in another session. Keep recovery codes offline and verify the recovery contact. Review CSP reports against forms, Access, analytics, fonts and video before enforcement. Confirm all subdomains support HTTPS before changing HSTS scope. Continue dependency reviews with npm audit and test upgrades on staging. The December review found five moderate findings in the Astro and SVG dependency tree.
+Keep the current Access policy until the editor enrols a second factor and tests recovery in another session. Keep recovery codes offline and verify the recovery contact. Review CSP reports against forms, Access, analytics, fonts and video before enforcement. Confirm all subdomains support HTTPS before changing HSTS scope. Continue dependency reviews with npm audit and test upgrades on staging. The [SVGO override](tasks.md#astro-752) cleared the December CSS selector findings in the local npm audit. Recheck the dependency tree on Astro upgrades.
 
 Before a newsletter send, designate a studio inbox owner. Retain explicit subscription consent in the mailing system. Never import enquiry addresses. Check suppression requests before campaigns, mark unsubscribes in Resend and verify suppression with a consenting test address before sending. No live subscriber messages are part of verification.
