@@ -1,0 +1,21 @@
+---
+import OptimizedImage from './OptimizedImage.astro';
+import { imageSource } from '../../lib/imageSource';
+interface Props {
+  src: string;
+  alt: string;
+  loading?: 'lazy' | 'eager';
+  sizes?: string;
+}
+const { src, alt, loading = 'lazy' } = Astro.props;
+const params = src.startsWith('/api/studio-image?') ? new URL(src, Astro.url).searchParams : null;
+const size = params ? { width: Number(params.get('w')), height: Number(params.get('h')) } : imageSource(src);
+---
+
+{
+  !params && Astro.isPrerendered ? (
+    <OptimizedImage {...Astro.props} />
+  ) : (
+    <img src={src} width={size.width} height={size.height} alt={alt} loading={loading} decoding="async" />
+  )
+}

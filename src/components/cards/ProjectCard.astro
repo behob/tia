@@ -1,16 +1,26 @@
 ---
-import OptimizedImage from '../ui/OptimizedImage.astro';
+import OptimizedImage from '../ui/StudioImage.astro';
 import { getPortfolioHref } from '../../data/detailPages';
 
 interface Props {
   image: string;
+  alt?: string;
+  location?: string;
   title: string;
   href?: string;
   category?: string;
   year?: string;
 }
 
-const { image, title, href, category = 'Residential', year = '2025' } = Astro.props;
+const {
+  image,
+  title,
+  alt = title,
+  location = 'Dubai, UAE',
+  href,
+  category = 'Residential',
+  year = '2025',
+} = Astro.props;
 const resolvedHref = href ?? getPortfolioHref(title, category);
 ---
 
@@ -20,7 +30,7 @@ const resolvedHref = href ?? getPortfolioHref(title, category);
       <OptimizedImage
         sizes="(max-width: 767px) calc(100vw - 32px), (max-width: 991px) 50vw, (max-width: 1440px) 33vw, 460px"
         src={image}
-        alt={title}
+        alt={alt}
       />
     </a>
     <ul>
@@ -30,6 +40,6 @@ const resolvedHref = href ?? getPortfolioHref(title, category);
   </div>
   <div class="project-content">
     <h3 class="title"><a href={resolvedHref}>{title}</a></h3>
-    <span>Dubai, UAE<br />{year}</span>
+    <span>{location}<br />{year}</span>
   </div>
 </div>

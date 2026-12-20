@@ -156,6 +156,12 @@ export const routeMeta = {
     description: 'Browse our gallery of stunning interior design projects.',
     schemaType: 'portfolio',
   },
+  '/admin/studio': {
+    title: 'Services and portfolio · TIA Interior',
+    description: 'Private editing for services and portfolio pages.',
+    robots: 'noindex, nofollow',
+    schemaType: 'utility',
+  },
   '/admin/crm': {
     title: 'CRM board · TIA Interior',
     description: 'Private customer and enquiry management for TIA Interior.',
@@ -341,7 +347,7 @@ export function createPageJsonLd(meta: PageMeta, input: JsonLdInput) {
   const schemaType = meta.schemaType ?? 'home';
   const extras: unknown[] = [];
 
-  if (schemaType === 'service') {
+  if (schemaType === 'service' && !path.startsWith('/service')) {
     extras.push({
       '@context': 'https://schema.org',
       '@type': 'Service',
@@ -397,12 +403,12 @@ export function createPageJsonLd(meta: PageMeta, input: JsonLdInput) {
     });
   }
 
-  if (schemaType === 'portfolio') {
+  if (schemaType === 'portfolio' && !path.startsWith('/portfolio')) {
     extras.push({
       '@context': 'https://schema.org',
       '@type': 'CreativeWork',
-      name: path === '/portfolio-details' ? portfolioDetail.title : input.title.replace(` - ${site.name}`, ''),
-      description: path === '/portfolio-details' ? portfolioDetail.description : input.description,
+      name: input.title.replace(` - ${site.name}`, ''),
+      description: input.description,
       image: input.ogImageURL,
       creator: { '@id': `${siteUrl}#organization` },
     });

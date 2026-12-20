@@ -15,15 +15,21 @@ import cloudflare from '@astrojs/cloudflare';
 // https://astro.build/config
 export default defineConfig({
   site: 'https://tiadecors.com',
+  // Private editors require external scripts under the Access dashboard CSP.
+  vite: {
+    build: {
+      assetsInlineLimit: (file) => (/(?:^|\/)(?:studio|crm|blog)\.astro[^/]*\.js$/.test(file) ? false : undefined),
+    },
+  },
   integrations: [
     { name: 'homepage-styles', hooks: { 'astro:config:setup': buildHomeStyles } },
     {
-      name: 'live-blog',
+      name: 'live-content',
       hooks: {
         'astro:route:setup': ({ route }) => {
           // The offline audit server needs prerendered snapshots of the initial collection.
           if (
-            /pages\/(?:blog\/|blog-\[blogView\]\/|blog-(grid|list|standard)\.astro|search\.astro|shop\.astro)/.test(
+            /pages\/(?:services\/|portfolio\/|(?:service|portfolio)(?:-2|-3|-details)?\.astro|blog\/|blog-\[blogView\]\/|blog-(grid|list|standard)\.astro|search\.astro|shop\.astro)/.test(
               route.component,
             )
           ) {

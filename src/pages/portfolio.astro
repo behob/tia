@@ -3,20 +3,20 @@ import Layout from '../layouts/Layout.astro';
 import PageHeader from '../components/ui/PageHeader.astro';
 import ProjectCard from '../components/cards/ProjectCard.astro';
 import NewsletterSection from '../components/sections/NewsletterSection.astro';
-import { residentialProjects } from '../data/portfolio';
+
+import { listing } from '../lib/studio/pages';
+const { fields, meta, projects } = await listing('/portfolio/', Astro.isPrerendered);
 ---
 
-<Layout
-  title="Our Projects - TIA Interior"
-  description="Explore our portfolio of luxury interior design projects across residential, commercial, and hospitality sectors in Dubai."
->
-  <PageHeader title="Our Projects" currentPage="Projects" />
+<Layout {...meta}>
+  <PageHeader title={fields.title} currentPage="Projects" />
+  <div class="container pt-50"><p>{fields.summary}</p></div>
 
   <section class="project-section-inner pt-130 pb-130">
     <div class="container container-2">
       <div class="row gy-5">
         {
-          residentialProjects.map((project) => (
+          projects.map((project) => (
             <div class="col-lg-4 col-md-6">
               <ProjectCard {...project} />
             </div>

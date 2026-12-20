@@ -1,0 +1,72 @@
+import { webpDimensions, ShopError } from '../shop/store';
+import { initialPage, readPages, type Fields } from './pages';
+
+export function limit(key: string) {
+  if (key === 'seoTitle') return 120;
+  if (key === 'seoDescription') return 320;
+  if (/^(summary|planning|preparation|description|result|answer|featureText)/.test(key)) return 4000;
+  return 200;
+}
+export async function publish(db: D1Database, data: FormData) {
+  const path = String(data.get('path')),
+    original = initialPage(path);
+  if (!original) throw new ShopError('Unknown page.', 404);
+  const current = (await readPages(false, [path], true)).get(path)!;
+  const revision = Number(data.get('revision'));
+  if (!data.has('revision') || revision !== current.revision)
+    throw new ShopError('Another editor saved first. Copy your changes and reload.', 409);
+  const fields: Fields = {};
+  const images: D1PreparedStatement[] = [];
+  const gate = 'SELECT 1 FROM studio_pages WHERE path=? AND revision=? AND content=?';
+  const uploads: { key: string; id: string; bytes: ArrayBuffer; width: number; height: number }[] = [];
+  for (const [key, initial] of Object.entries(original.fields)) {
+    const value = data.get(key);
+    if (key.endsWith('Image')) {
+      fields[key] = current.fields[key];
+      if (data.has('restore-' + key)) fields[key] = initial;
+      if (value instanceof File && value.size) {
+        if (value.type !== 'image/webp' || value.size > 800000) throw new ShopError('Choose a WebP under 800 KB.');
+        const bytes = await value.arrayBuffer();
+        const { width, height } = webpDimensions(bytes);
+        const id = crypto.randomUUID();
+        fields[key] = '/api/studio-image?id=' + id + '&w=' + width + '&h=' + height;
+        uploads.push({ key, id, bytes, width, height });
+      }
+    } else {
+      if (typeof value !== 'string' || !value.trim() || value.length > limit(key))
+        throw new ShopError('Check the field ' + key + '.');
+      fields[key] = value.trim();
+    }
+  }
+  const content = JSON.stringify(fields);
+  const guard = [path, revision + 1, content];
+  for (const { key, id, bytes, width, height } of uploads) {
+    images.push(
+      db
+        .prepare(
+          `INSERT INTO studio_images(path,field,id,photo,width,height) SELECT ?,?,?,?,?,? WHERE EXISTS (${gate}) ON CONFLICT(path,field) DO UPDATE SET id=excluded.id,photo=excluded.photo,width=excluded.width,height=excluded.height`,
+        )
+        .bind(path, key, id, bytes, width, height, ...guard),
+    );
+  }
+  for (const key of Object.keys(fields)) {
+    if (key.endsWith('Image') && fields[key] === original.fields[key] && current.fields[key] !== fields[key]) {
+      images.push(
+        db.prepare(`DELETE FROM studio_images WHERE path=? AND field=? AND EXISTS (${gate})`).bind(path, key, ...guard),
+      );
+    }
+  }
+  const write =
+    revision === 0
+      ? db
+          .prepare('INSERT INTO studio_pages(path,content,revision) VALUES(?,?,1) ON CONFLICT(path) DO NOTHING')
+          .bind(path, content)
+      : db
+          .prepare(
+            'UPDATE studio_pages SET content=?,revision=revision+1,updated=CURRENT_TIMESTAMP WHERE path=? AND revision=?',
+          )
+          .bind(content, path, revision);
+  const [result] = await db.batch([write, ...images]);
+  if (!result.meta.changes) throw new ShopError('Page changed. Copy your changes and reload.', 409);
+  return { revision: revision + 1, fields };
+}

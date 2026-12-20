@@ -79,3 +79,7 @@ Visitors can resume a draft in the current tab, edit optional details or clear i
 ## Private CRM
 
 Staff can add and edit customer details and reference images on a separate searchable Kanban board. Form and WhatsApp enquiries share their existing status and reference with the board. Only explicit staff entry stores customer details in D1. See [Customer CRM](shop-admin.md#customer-crm).
+
+## Editable services and portfolio
+
+Staff can edit all 34 existing service and portfolio URLs through [the studio editor](shop-admin.md#services-and-portfolio-editor). Publish text, images, alt text and SEO metadata without a build. Preserve stable routes, templates and collection IDs. Reflect edits in section listings, search, page metadata and structured data. Reject stale saves. Do not expose CRM files. Creating new URLs, changing navigation and editing homepage highlights are outside this workflow. Discovery improvements do not guarantee search rankings or AI citations.

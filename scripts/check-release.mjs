@@ -26,7 +26,7 @@ if (target) {
     assert.equal(r.status, status, path);
     return r;
   }
-  for (const path of ['/admin/', '/admin/api', '/admin/blog/']) {
+  for (const path of ['/admin/', '/admin/api', '/admin/blog/', '/admin/studio/']) {
     const r = await get(path, target === 'production' ? 302 : 403);
     if (r.status === 302) assert(new URL(r.headers.get('location')).hostname.endsWith('.cloudflareaccess.com'));
   }
@@ -47,7 +47,7 @@ if (target) {
     assert.equal(image.headers.get('x-shop-storage'), 'r2');
     assert.equal(image.headers.get('content-type'), 'image/webp');
   }
-  for (const path of ['/shop-sitemap.xml', '/blog-sitemap.xml']) {
+  for (const path of ['/shop-sitemap.xml', '/blog-sitemap.xml', '/studio-sitemap.xml']) {
     const xml = await (await get(path)).text();
     assert(xml.includes('<loc>') && !xml.includes('/admin/'));
   }

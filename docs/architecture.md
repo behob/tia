@@ -172,3 +172,11 @@ Migration 0010 extends the enquiry table. Existing records default to form. The 
 ## Customer CRM
 
 Migration 0011 extends the enquiry source constraint and recreates the three existing triggers after copying data. The Access-protected board joins private CRM fields to the pipeline by reference. D1 batches gate detail and photo changes on the successful revision write using a unique token. The private photo table holds up to four WebPs of 300 KB each per enquiry, allowing transactional removal without public media keys. The board loads all card metadata and lazy-loads images through the authenticated API. Revisit pagination and storage as volume grows. Form capture, activity and demand reporting never copy CRM fields.
+
+## Services and portfolio publishing
+
+The same route hook as the blog builds offline snapshots for verification and server-renders the 34 public studio pages in the Worker. The service and portfolio collections remain the schema-checked defaults and URL registry. The original detail URLs use the shared layouts. src/lib/studio/pages.ts overlays D1 content by stable path at request time. The public site falls back to collection defaults on storage failure. The Access-protected editor fails closed. A missing path returns 404.
+
+Migration 0012 adds studio_pages and studio_images. The editor validates allowed paths, original field names, text lengths, image dimensions, origin and revision. D1 batches the conditional publish with per-field image replacement, keeping photos out of page reads. Every publication logs only the page path. The public image endpoint reads only studio_images by generated ID. It cannot resolve CRM or shop media. No new bindings are needed.
+
+Service, CreativeWork and ItemList JSON-LD follow visible content alongside canonical links and breadcrumbs. The generated /studio-sitemap.xml lists fixed URLs independently of the static sitemap and is advertised in robots.txt. Search uses current D1 content. Public template and admin changes are exercised in scripts/shop-admin/studio.mjs.

@@ -1,5 +1,7 @@
 # Project memory
 
+The [services and portfolio editor](shop-admin.md#services-and-portfolio-editor) covers 34 fixed URLs. Migration 0012 and deployment are pending. Public edits use D1, while offline verification uses bundled defaults. Keep the editor scripts external for the dashboard CSP.
+
 Last updated: 20 December 2026. Read [rules](rules.md), [PRD](prd.md) and relevant source before changes. This is a handoff, not a substitute for inspection.
 
 SHOP-024 through SHOP-028 use cache version 9. Staging and production have [migration 0010](runbook.md#pipeline-release-preparation). Compare designs from the mood board. Search history stays local and unfinished WhatsApp drafts use tab storage. Keep outbound clicks separate from [manually logged conversations and form conversions](shop-admin.md#managing-the-sales-pipeline).

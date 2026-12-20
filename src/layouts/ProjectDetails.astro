@@ -1,0 +1,136 @@
+---
+import StudioImage from '../components/ui/StudioImage.astro';
+import Layout from './Layout.astro';
+import PageHeader from '../components/ui/PageHeader.astro';
+import type { portfolioDetail } from '../data/portfolio';
+import { projectPath, projectPaths, readPages } from '../lib/studio/pages';
+interface Props {
+  project: typeof portfolioDetail;
+}
+const { project } = Astro.props;
+const path = project.listingGroup === 'legacy' ? '/portfolio-details/' : projectPath(project.slug);
+const parent = projectPaths[project.listingGroup];
+const pages = await readPages(Astro.isPrerendered, [path, parent]);
+const fields = pages.get(path)!.fields;
+const section = pages.get(parent)!.fields.title;
+const service =
+  project.listingGroup === 'commercial'
+    ? '/services/commercial-interior-design/'
+    : project.listingGroup === 'hospitality'
+      ? '/services/interior-design-and-planning/'
+      : '/services/residential-interior-design/';
+const features = project.features.map((_, i) => ({
+  title: fields['featureTitle' + i],
+  desc: fields['featureText' + i],
+}));
+const rooms = project.roomSizes.map((_, i) => ({ label: fields['room' + i], size: fields['size' + i] }));
+const url = new URL(path, Astro.site).href;
+const schema = {
+  '@context': 'https://schema.org',
+  '@type': 'CreativeWork',
+  name: fields.title,
+  url,
+  description: fields.description,
+  genre: fields.projectType,
+  image: new URL(fields.heroImage, Astro.site).href,
+  contentLocation: { '@type': 'Place', name: fields.location },
+  creator: { '@id': new URL('/#organization', Astro.site).href },
+};
+---
+
+<Layout
+  title={fields.seoTitle}
+  description={fields.seoDescription}
+  canonical={url}
+  ogImage={fields.heroImage}
+  jsonLd={schema}
+  breadcrumb={[
+    { name: 'Home', href: '/' },
+    { name: section, href: parent },
+    { name: fields.title, href: path },
+  ]}
+>
+  <PageHeader title={fields.title} parentLabel={section} parentHref={parent} currentPage={fields.category} />
+  <section class="portfolio-details pt-130 pb-130">
+    <div class="container container-2">
+      <div class="project-details-wrap">
+        <h2 class="details-title">{fields.projectType} · {fields.location}</h2>
+        <div class="project-details-meta">
+          <div class="details-meta">
+            <span>Architect :</span>
+            <h5>{fields.architect}</h5>
+          </div>
+          <div class="details-meta">
+            <span>Project Type:</span>
+            <h5>{fields.projectType}</h5>
+          </div>
+          <div class="details-meta">
+            <span>Client:</span>
+            <h5>{fields.client}</h5>
+          </div>
+          <div class="details-meta">
+            <span>Terms:</span>
+            <h5>{fields.terms}</h5>
+          </div>
+          <div class="details-meta">
+            <span>Strategy :</span>
+            <h5>{fields.strategy}</h5>
+          </div>
+          <div class="details-meta">
+            <span>Date :</span>
+            <h5>{fields.date}</h5>
+          </div>
+        </div>
+        <div class="project-details-img">
+          <StudioImage src={fields.heroImage} alt={fields.heroAlt} loading="lazy" />
+        </div>
+        <h2 class="details-title-2">Design approach</h2>
+        <p>{fields.description}</p>
+        <div class="project-details-list">
+          <ul>
+            {
+              features.slice(0, 3).map((f) => (
+                <li>
+                  <>
+                    <i class="fa-sharp fa-solid fa-circle-check" />
+                    <strong>{f.title}:</strong>
+                  </>{' '}
+                  {f.desc}
+                </li>
+              ))
+            }
+          </ul>
+          <ul>
+            {
+              features.slice(3).map((f) => (
+                <li>
+                  <>
+                    <i class="fa-sharp fa-solid fa-circle-check" />
+                    <strong>{f.title}:</strong>
+                  </>{' '}
+                  {f.desc}
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+        <div class="project-details-items">
+          {
+            rooms.map((room) => (
+              <div class="project-details-item text-center">
+                <h3 class="title">({room.size})</h3>
+                <span>{room.label}</span>
+              </div>
+            ))
+          }
+        </div>
+        <h3 class="details-title-2">Project outcome</h3>
+        <p>{fields.result}</p>
+        <p><a href={parent}>More {section}</a> · <a href={service}>Explore design services</a></p>
+        <a class="tl-primary-btn" href={'/contact/?topic=' + encodeURIComponent(fields.title) + '#enquiry'}
+          >Discuss a similar project</a
+        >
+      </div>
+    </div>
+  </section>
+</Layout>

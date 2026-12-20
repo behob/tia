@@ -1,4 +1,5 @@
 import { checkCrm } from './crm.mjs';
+import { checkStudio } from './studio.mjs';
 import { checkBlog } from './blog.mjs';
 import assert from 'node:assert/strict';
 import { spawn, execFileSync } from 'node:child_process';
@@ -1106,6 +1107,7 @@ try {
   await page.goto(base + '/admin/?reference=' + manualId);
   assert.match(await leads.locator('summary').innerText(), /Lost · budget/);
   await checkCrm(page, base, headers);
+  await checkStudio(page, base, headers);
   assert.deepEqual(errors, []);
   console.log(
     'Shop test passed: private access, stale writes, mobile navigation, categories, image upload, protected deletion, draft isolation and deletion, publication, search, details, enquiry and conversion counting.',

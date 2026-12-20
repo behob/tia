@@ -1,10 +1,11 @@
 ---
-import OptimizedImage from '../components/ui/OptimizedImage.astro';
+import OptimizedImage from '../components/ui/StudioImage.astro';
 import Layout from '../layouts/Layout.astro';
 import PageHeader from '../components/ui/PageHeader.astro';
 import ServiceFaqAccordion from '../components/sections/ServiceFaqAccordion.astro';
 import { site } from '../data/site';
 import { categoryUrl } from '../lib/shop/taxonomy';
+import { readPages, servicePaths } from '../lib/studio/pages';
 import {
   categoriesForService,
   serviceDetails,
@@ -17,16 +18,35 @@ interface Props {
   service?: (typeof serviceDetails)[number];
 }
 const { service } = Astro.props;
-const title = service?.title ?? 'Service Details';
-const otherServices = serviceDetails.map(({ title: label, detailSlug }) => ({
-  label,
+const path = service ? serviceHref(service.detailSlug) : '/service-details/';
+const pages = await readPages(Astro.isPrerendered, [...servicePaths, '/service-details/']);
+const fields = pages.get(path)!.fields;
+const title = fields.title;
+const faqs = serviceFaqs.map((f, i) => ({ ...f, question: fields['question' + i], answer: fields['answer' + i] }));
+const url = new URL(path, Astro.site).href;
+const schema = {
+  '@context': 'https://schema.org',
+  '@type': 'Service',
+  name: title,
+  serviceType: title,
+  url,
+  description: fields.summary,
+  image: new URL(fields.heroImage, Astro.site).href,
+  provider: { '@id': new URL('/#local-business', Astro.site).href },
+  areaServed: { '@type': 'City', name: 'Dubai' },
+};
+const otherServices = serviceDetails.map(({ detailSlug }) => ({
+  label: pages.get(serviceHref(detailSlug))!.fields.title,
   detailSlug,
   active: detailSlug === service?.detailSlug,
 }));
 ---
 
 <Layout
-  title={title + ' - TIA Interior'}
+  title={fields.seoTitle}
+  canonical={url}
+  ogImage={fields.heroImage}
+  jsonLd={schema}
   breadcrumb={service
     ? [
         { name: 'Home', href: '/' },
@@ -34,9 +54,9 @@ const otherServices = serviceDetails.map(({ title: label, detailSlug }) => ({
         { name: title, href: serviceHref(service.detailSlug) },
       ]
     : undefined}
-  description={service?.desc ?? 'Explore interior design, planning and project management services in Dubai.'}
+  description={fields.seoDescription}
 >
-  <PageHeader title={title} currentPage="Services" />
+  <PageHeader title={title} parentLabel="Services" parentHref="/service/" currentPage={title} />
 
   <section class="service-details pt-130 pb-130">
     <div class="container container-2">
@@ -77,28 +97,24 @@ const otherServices = serviceDetails.map(({ title: label, detailSlug }) => ({
         <div class="col-lg-8 col-md-12">
           <div class="service-details-content scroll-content">
             <div class="service-details-img">
-              <OptimizedImage
-                src="/assets/img/service/service-details-img-1.webp"
-                alt="Interior floor plan with room layouts on a phone"
-                loading="lazy"
-              />
+              <OptimizedImage src={fields.heroImage} alt={fields.heroAlt} loading="lazy" />
             </div>
-            <h2 class="details-title">{service?.title ?? 'About our services'}</h2>
-            <p>{service?.desc ?? 'Choose a service to explore how we can help with your space.'}</p>
-            <p>Share your floor plan, priorities and preferred timeline so we can discuss the scope of your project.</p>
+            <h2 class="details-title">What the service covers</h2>
+            <p>{fields.summary}</p>
+
             <a class="tl-primary-btn" href={'/contact/?topic=' + encodeURIComponent(title) + '#enquiry'}
               >Enquire about this service</a
             >
             <div class="service-details-items">
               {
-                serviceDetailsFeatures.map((f) => (
+                serviceDetailsFeatures.map((f, i) => (
                   <div class="service-details-item">
                     <div class="icon">
-                      <OptimizedImage src={f.icon} alt={f.title} loading="lazy" />
+                      <OptimizedImage src={f.icon} alt="" loading="lazy" />
                     </div>
                     <div class="content">
-                      <h3 class="title">{f.title}</h3>
-                      <p>{f.desc}</p>
+                      <h3 class="title">{fields['featureTitle' + i]}</h3>
+                      <p>{fields['featureText' + i]}</p>
                     </div>
                   </div>
                 ))
@@ -106,29 +122,16 @@ const otherServices = serviceDetails.map(({ title: label, detailSlug }) => ({
             </div>
             <div class="service-details-img-wrap">
               <div class="details-img">
-                <OptimizedImage
-                  src="/assets/img/service/service-details-img-2.webp"
-                  alt="Two people reviewing finish samples and a tablet"
-                  loading="lazy"
-                />
+                <OptimizedImage src={fields.leftImage} alt={fields.leftAlt} loading="lazy" />
               </div>
               <div class="details-img">
-                <OptimizedImage
-                  src="/assets/img/service/service-details-img-3.webp"
-                  alt="Double-height living area with wood panelling and a floating staircase"
-                  loading="lazy"
-                />
+                <OptimizedImage src={fields.rightImage} alt={fields.rightAlt} loading="lazy" />
               </div>
             </div>
             <h2 class="details-title">Planning your project</h2>
-            <p>
-              Start with the people who use the space. Consider how they move through it, where they need light and
-              privacy, and which existing features should stay.
-            </p>
+            <p>{fields.planning}</p>
             <h2 class="details-title">What to bring to a consultation</h2>
-            <p class="mb-50">
-              Photos, dimensions, a budget range and examples of finishes you like help us understand your brief.
-            </p>
+            <p class="mb-50">{fields.preparation}</p>
             {
               service && (
                 <nav aria-label="Related design categories">
@@ -143,7 +146,7 @@ const otherServices = serviceDetails.map(({ title: label, detailSlug }) => ({
                 </nav>
               )
             }
-            <ServiceFaqAccordion faqs={serviceFaqs} />
+            <ServiceFaqAccordion faqs={faqs} />
           </div>
         </div>
       </div>

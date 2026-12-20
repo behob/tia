@@ -105,3 +105,7 @@ Before a newsletter send, designate a studio inbox owner. Retain explicit subscr
 On 20 December 2026 production D1 was exported to the ignored local .astro/crm-release folder and restored in memory for a migration rehearsal. Migration 0011 preserved 1,404 products, 15 posts, zero enquiries and 332 demand rows. The production foreign-key check returned no violations. Staging was unchanged.
 
 Worker d1052105-43f5-4d67-a534-51a86494df40 replaced 51655dec-b5bb-4b90-b2ca-8bdf904838ea at 100% traffic. Production smoke checks passed, the privacy update was visible and both CRM endpoints redirected signed-out requests to Access. Authenticated edits were tested locally only. Keep the migration during a Worker rollback. The prior dashboard cannot distinguish CRM records reliably.
+
+## Studio pages release
+
+Back up D1 and apply 0012_studio_pages.sql before deploying the editor. No content import is required. Test /admin/studio/ under Access, a service and portfolio item, their listings, search and /studio-sitemap.xml. Use isolated storage for publishing tests. A Worker rollback leaves overrides and images in D1, but older Workers will show the bundled pages. Retain the tables and restore the new Worker to resume editing.

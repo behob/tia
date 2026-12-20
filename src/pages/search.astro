@@ -3,8 +3,9 @@ import Layout from '../layouts/Layout.astro';
 import PageHeader from '../components/ui/PageHeader.astro';
 import SearchResults from '../components/ui/SearchResults.astro';
 import { getBlogPosts } from '../data/blog';
-import { portfolioDetailPages } from '../data/detailPages';
+import { readPages } from '../lib/studio/pages';
 import { site } from '../data/site';
+const pages = await readPages(Astro.isPrerendered);
 const entries = [
   ...(await getBlogPosts(Astro.isPrerendered)).map((post) => ({
     title: post.title,
@@ -12,18 +13,13 @@ const entries = [
     href: post.href,
     type: 'Article',
   })),
-  ...portfolioDetailPages.map((project) => ({
-    title: project.title,
-    description: project.seoDescription,
-    href: `/portfolio/${project.slug}/`,
-    type: 'Project',
+  ...[...pages.values()].map(({ fields, path, group }) => ({
+    title: fields.title,
+    description: fields.seoDescription,
+    href: path,
+    type: group,
   })),
-  ...[
-    ...site.nav.home,
-    ...site.nav.services,
-    ...site.nav.pages,
-    { label: 'Contact TIA Interior', href: '/contact/' },
-  ].map((page) => ({
+  ...[...site.nav.home, ...site.nav.pages, { label: 'Contact TIA Interior', href: '/contact/' }].map((page) => ({
     title: page.label,
     description: `Explore ${page.label.toLowerCase()} at TIA Interior.`,
     href: page.href,

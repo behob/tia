@@ -1,14 +1,16 @@
 ---
 import { serviceHref } from '../data/services';
-import OptimizedImage from '../components/ui/OptimizedImage.astro';
+import OptimizedImage from '../components/ui/StudioImage.astro';
 import Layout from '../layouts/Layout.astro';
 import PageHeader from '../components/ui/PageHeader.astro';
 import ServiceCard from '../components/cards/ServiceCard.astro';
 import { featureServices, iconServices } from '../data/services';
+import { listing } from '../lib/studio/pages';
+const { fields, meta, cards } = await listing('/service/', Astro.isPrerendered);
 ---
 
-<Layout>
-  <PageHeader title="Services" currentPage="Services" />
+<Layout {...meta}>
+  <PageHeader title={fields.title} currentPage="Services" />
 
   <section class="feature-section pt-150 pb-110 overflow-hidden">
     <div class="container container-2">
@@ -25,35 +27,36 @@ import { featureServices, iconServices } from '../data/services';
               data-duration="0.9"
               data-stagger="0.03"
             >
-              WHO We Are
+              Dubai, UAE
             </h4>
           </div>
         </div>
         <div class="col-lg-8 col-md-12">
           <div class="section-heading section-heading-2 mb-0">
             <h2 class="section-title title-2">
-              Explore our <span>comprehensive <br /> interior design</span> services
+              {fields.title}
             </h2>
             <p class="mb-0">
-              We specialize in transforming visions into reality. Explore our portfolio of innovative architectural <br
-              /> and interior design projects <br /> crafted with precision.
+              {fields.summary}
             </p>
           </div>
         </div>
       </div>
       <div class="row">
         {
-          featureServices.map((service) => (
+          cards(featureServices).map((service) => (
             <div class="col-lg-6">
               <div class="feature-item-imgs">
                 <div class="feature-img">
-                  <OptimizedImage src={service.icon} alt={service.title} loading="lazy" />
+                  <OptimizedImage src={service.cover ?? service.icon} alt={service.alt} loading="lazy" />
                   <div class="img-content">
                     <p>{service.desc}</p>
                   </div>
                 </div>
                 <div class="feature-content">
-                  <h3 class="title"><a href={serviceHref(service.detailSlug)}>{service.title}</a></h3>
+                  <h3 class="title">
+                    <a href={serviceHref(service.detailSlug)}>{service.title}</a>
+                  </h3>
                   <p>{service.desc}</p>
                 </div>
               </div>
@@ -68,7 +71,7 @@ import { featureServices, iconServices } from '../data/services';
     <div class="container container-2">
       <div class="row">
         {
-          iconServices.map((service) => (
+          cards(iconServices).map((service) => (
             <div class="col-xl-3 col-lg-6 col-md-12">
               <ServiceCard href={serviceHref(service.detailSlug)} {...service} />
             </div>

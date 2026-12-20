@@ -4,9 +4,10 @@ import { serviceDetails } from '../../data/services';
 export function getStaticPaths() {
   return serviceDetails.map((service) => ({
     params: { slug: service.detailSlug },
-    props: { service },
   }));
 }
+const service = serviceDetails.find((s) => s.detailSlug === Astro.params.slug);
+if (!service) return new Response('Service not found', { status: 404 });
 ---
 
-<ServiceDetails service={Astro.props.service} />
+<ServiceDetails service={service} />

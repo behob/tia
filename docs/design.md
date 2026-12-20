@@ -105,3 +105,7 @@ The dashboard places status totals and period comparisons above the filter form.
 ## Admin CRM
 
 The separate enquiry board uses five status columns with counts, horizontal scrolling on narrow screens, and a native editing dialog. Status menus support keyboard and touch alongside drag and drop. Search filters in memory to keep private terms out of URLs.
+
+## Services and portfolio publishing
+
+Keep the section layouts and one visible main heading per page. The dashboard editor groups pages by section with a URL under each name, warns about duplicate names, and places search metadata beside a live snippet preview. Image fields show a preview and alternative text. A sticky publish action remains available while scrolling. On small screens the searchable page list sits above the form.
