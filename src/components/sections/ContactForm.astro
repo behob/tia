@@ -1,4 +1,6 @@
 ---
+import ProjectBrief from './ProjectBrief.astro';
+import { chatLink } from '../../lib/shop/quotes';
 import FormFeedback from '../ui/FormFeedback.astro';
 interface Props {
   id?: string;
@@ -69,6 +71,7 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
         required></textarea>
     </div>
   </div>
+  {(id === 'quote' || Astro.url.pathname.replace(/\/$/, '') === '/contact') && <ProjectBrief />}
   <details class="form-group consultation">
     <summary>Request a consultation (optional)</summary>
     <label for={id + '-appointment'}>Preferred date and time in Dubai (UTC+4)</label>
@@ -78,11 +81,37 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
   <div class="form-group mt-10" data-turnstile-key={siteKey ?? ''}></div>
   <div class="form-group mt-10">
     <button type="submit" class="tl-primary-btn"
-      >Send Message <span class="icon"><i class="fa-regular fa-arrow-right" aria-hidden="true"></i></span></button
+      >{id === 'quote' ? 'Send quote request' : 'Send Message'}
+      <span class="icon"><i class="fa-regular fa-arrow-right" aria-hidden="true"></i></span></button
     >
   </div>
   <p><a href="/privacy/"><u>How we use your details</u></a></p>
   <FormFeedback />
+  {
+    id === 'quote' && (
+      <div class="chat-option">
+        <>
+          <a data-chat="quote" href={chatLink('Hello TIA Interior')} target="_blank" rel="noopener noreferrer">
+            Continue on WhatsApp ↗
+          </a>
+          <small>Includes your design selection and optional project details. Review the draft before sending.</small>
+        </>
+      </div>
+    )
+  }
+  {
+    id === 'enquiry' && (
+      <a
+        class="chat-fallback"
+        data-chat="contact"
+        target="_blank"
+        rel="noopener noreferrer"
+        href={chatLink('Hello TIA Interior, I would like to discuss my project.')}
+      >
+        Try WhatsApp instead ↗
+      </a>
+    )
+  }
 </form>
 <script>
   // Prefill from enquiry links. Every parameter is length-capped and pattern
@@ -113,6 +142,20 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
     designInput.value = ids.join(',');
     message.value = 'I would like to discuss these designs:\n' + ids.map((v) => 'TIA-' + v).join('\n') + '\n';
   }
+  const alternative = document.querySelector<HTMLAnchorElement>('#enquiry .chat-fallback');
+  if (alternative && designInput?.value) {
+    alternative.dataset.design = designInput.value.split(',')[0];
+    const url = new URL(alternative.href);
+    url.searchParams.set(
+      'text',
+      'Hello TIA Interior, please quote ' +
+        designInput.value
+          .split(',')
+          .map((id) => 'TIA-' + id)
+          .join(', '),
+    );
+    alternative.href = url.href;
+  }
   if (topic && message && !message.value) {
     const quantity = Number(params.get('quantity'));
     const count = Number.isInteger(quantity) && quantity >= 1 && quantity <= 100 ? ' (quantity ' + quantity + ')' : '';
@@ -127,6 +170,24 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
   }
 </script>
 <style>
+  .chat-option a,
+  .chat-fallback {
+    display: block;
+    text-align: center;
+    background: #135f46;
+    color: white;
+    padding: 12px 8px;
+    border-radius: 6px;
+    margin: 14px 0 6px;
+    font-weight: 500;
+  }
+  .chat-option small {
+    display: block;
+    line-height: 1.55;
+  }
+  form:not(:has(.form-feedback.error, .security-feedback:not(:empty))) .chat-fallback {
+    display: none;
+  }
   form {
     scroll-margin-top: 100px;
   }

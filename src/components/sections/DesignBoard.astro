@@ -1,6 +1,10 @@
 ---
+import DesignViewer from './DesignViewer.astro';
+import QuoteDrawer from './QuoteDrawer.astro';
+import { chatLink } from '../../lib/shop/quotes';
 interface Props {
   id?: string;
+  category?: string;
 }
 ---
 
@@ -29,15 +33,86 @@ interface Props {
     <button type="button" id="toggle-board" hidden>Select all</button>
     <button id="import-board" hidden>Save to my board</button>
     <button id="copy-board">Copy link</button>
-    <a href="/contact/" id="board-contact">Enquire together</a>
+    <button id="board-quote" hidden>Get a joint quote</button>
+    <a href="/contact/" id="board-contact">Full enquiry form</a>
+    <a id="board-chat" data-chat="board" target="_blank" rel="noopener noreferrer" hidden>WhatsApp ↗</a>
   </div>
   <input readonly hidden id="board-url" aria-label="Shareable link" />
   <p role="status" id="board-result"></p>
 </dialog>
+<QuoteDrawer /><DesignViewer />
+{
+  !Astro.props.id && (
+    <a
+      class="chat-float"
+      data-chat="floating"
+      target="_blank"
+      rel="noopener noreferrer"
+      href={chatLink(
+        'Hello TIA Interior, I would like help choosing ' +
+          (Astro.props.category || 'interior') +
+          ' designs. ' +
+          new URL(Astro.url.pathname, Astro.site).href,
+      )}
+    >
+      WhatsApp ↗
+    </a>
+  )
+}
 <script>
   import '../../lib/shop/board';
 </script>
 <style>
+  /* Keep the document as the sticky scroll container on catalogue pages. */
+  :global(body:has(#design-board):not(:has(dialog[open]))) {
+    overflow-x: clip;
+  }
+  #board-chat,
+  .chat-float {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    background: #135f46;
+    padding: 11px 18px;
+    border-radius: 30px;
+    line-height: 1.4;
+    font: 500 15px/1.5 var(--tl-ff-body);
+  }
+  .chat-float {
+    position: fixed;
+    bottom: calc(18px + env(safe-area-inset-bottom));
+    left: 18px;
+    z-index: 80;
+    box-shadow: 0 4px 16px #1232;
+  }
+  :global(body:has(.chat-float) #scroll-percentage.active) {
+    width: 44px;
+    height: 44px;
+    right: 12px;
+    bottom: 18px;
+  }
+  @media (max-width: 850px) {
+    .chat-float {
+      left: auto;
+      right: 12px;
+      bottom: 76px;
+      border-radius: 24px;
+      padding: 9px 12px;
+      font-size: 14px;
+    }
+  }
+  #design-board #board-quote {
+    background: #24221e;
+    color: white;
+  }
+  :global(.shop-thumb button[data-save]) {
+    box-shadow: 0 2px 10px #17161420;
+  }
+  :global(.shop-thumb button[data-save][aria-pressed='true']) {
+    outline: 2px solid #cdae7a;
+  }
+
   .board-tools [hidden],
   #design-board [hidden] {
     display: none;

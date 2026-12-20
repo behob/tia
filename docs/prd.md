@@ -63,3 +63,9 @@ Visitors can keep up to twelve saved designs per browser, share a selection by l
 Keep the 12 most recently viewed distinct designs in this browser, newest first. Visitors can clear that history without losing saved designs. They can select designs from history to save, share or enquire. Preserve catalogue filters, page and position when returning from a detail page. Give visitors a reset action when no results match.
 
 Editors can find enquiries by reference, status and follow-up date with filter-preserving pagination. Show all-time status counts, the current won share of requests received in two consecutive 30-day periods and the top attributed design categories by accepted enquiries. Use Dubai dates. Keep the summary independent of list filters. See [reporting definitions](shop-admin.md#working-the-enquiry-list).
+
+### Shopping and quote requests
+
+Visitors can browse rooms, remove filters, inspect full-size images and request a quote without losing their place. Detail pages distinguish indicative AED estimates from a studio-confirmed price. The selected quantity follows both quick quotes and WhatsApp drafts. Multi-design requests carry the selected references.
+
+Offer optional dimensions, installation area, budget, timeline and reply preference. Keep the existing protected form and full contact route. Never send a WhatsApp message automatically. Sales reporting must distinguish anonymous clicks and saves from received requests and studio-recorded outcomes. Keep search text, draft contents and contact details out of activity reports.

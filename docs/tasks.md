@@ -4,7 +4,19 @@ Updated 20 December 2026. Status vocabulary: `todo`, `in_progress`, `blocked`, `
 
 The December modernization and breadcrumb releases passed public checks. See [local verification](astro-modernization.md).
 
-## Local shop and studio improvements, 20 December 2026
+## Shop experience and sales, 20 December 2026
+
+- SHOP-019 · done · Added room shortcuts, removable filters, a mobile filter drawer, sticky search and consistent card actions.
+- SHOP-020 · done · Added a zoomable viewer, scope and pricing guidance, a recent design strip and related designs prioritised by type.
+- SHOP-021 · done · Added contextual WhatsApp drafts for individual designs, quantities, boards and project details.
+- SHOP-022 · done · Added the in-page quote form, optional brief, contact fallback and recovery after failed requests.
+- SHOP-023 · done · Added [sales activity](shop-admin.md#quotes-and-sales-activity), source comparisons, product rankings and follow-up shortcuts.
+
+Local verification passed with Node 24.14.0 using `npm run verify`, `npm run audit:release -- --built` and `npm run test:shop`. The shop suite used isolated D1 and R2 with 2,790 verified WebPs. Two expected HTTP 409 responses exercised stale writes. The tests covered focus return, filtering, image navigation, zoom, quantity, board drafts, mocked form failures, action validation and dashboard rankings. Visual checks used Chromium at 390 and 1440 pixels. The accessibility audit covered 114 routes. Astro diagnostics were clean. The production build retained three dynamic blog route warnings.
+
+Read-only staging and production smoke checks passed on the existing deployments. See the [performance baseline](performance-baseline.md#follow-up-before-the-sales-release) for the live audits. Migration 0009 was subsequently applied and verified in staging and production. Both existing Workers passed post-migration checks. See the [sales release procedure](runbook.md#shop-sales-release). No customer email or WhatsApp message was sent during testing.
+
+## Released shop and studio improvements, 20 December 2026
 
 - SHOP-014 · done · Added reference, status and Dubai follow-up filters with retained pagination, mobile controls and status totals. The [dashboard guide](shop-admin.md#working-the-enquiry-list) explains the date boundaries.
 - SHOP-015 · done · Added separate recent history, board selection controls, quick access to saved designs, empty-search reset, return position and larger mobile enquiry targets.
@@ -14,7 +26,7 @@ The December modernization and breadcrumb releases passed public checks. See [lo
 
 Node 24.14.0 passed `npm run verify`, `npm run audit:release -- --built` and `npm run test:shop` with isolated D1/R2 and the full design fixture. The media check verified checksums, dimensions and decoding for 2,790 WebPs. The integration suite covers one shared catalogue request, directory asset exclusions, browser Back, reference and date filters, pagination, category ranking and period calculations. Astro diagnostics were clean. Production-mode builds still report ignored snapshot paths on three dynamic blog routes. The form tests used mocks.
 
-These edits are local. The [live performance measurements](performance-baseline.md#live-comparison-20-december-2026) and read-only staging and production smoke tests cover the versions already deployed.
+Released in 57f9794. See the [verification run](https://github.com/behob/tia/actions/runs/50557328249) and [live performance measurements](performance-baseline.md#live-comparison-20-december-2026).
 
 ## Blog administration
 

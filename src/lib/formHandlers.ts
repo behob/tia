@@ -49,6 +49,23 @@ export async function handleForm(
   ) {
     return reply('Please complete your name, phone number and message within the displayed limits.', 400);
   }
+  const brief = [
+    ['dimensions', 'Room dimensions'],
+    ['area', 'Installation area'],
+    ['budget', 'Budget (AED)'],
+    ['timeline', 'Timeline'],
+    ['reply', 'Preferred reply'],
+  ];
+  if (
+    kind === 'contact' &&
+    (brief.some(([key]) => field(key).length > 80 || /[\r\n]/.test(field(key))) ||
+      !['', 'WhatsApp', 'Email', 'Phone'].includes(field('reply')))
+  )
+    return reply('Check your project details and preferred reply method.', 400);
+  const project = brief
+    .filter(([key]) => field(key))
+    .map(([key, label]) => label + ': ' + field(key))
+    .join('\n');
   if (kind === 'newsletter' && field('consent') !== 'yes')
     return reply('Please confirm that you want to receive the newsletter.', 400);
   if (
@@ -107,7 +124,7 @@ export async function handleForm(
               to: [env.CONTACT_EMAIL],
               reply_to: email,
               subject: `Website enquiry from ${fullname.replace(/[\r\n]/g, ' ')}`,
-              text: `Enquiry: ${reference}\nDesigns: ${ids.map((id) => 'TIA-' + id).join(', ') || 'General'}\nRequested consultation (Dubai): ${appointment || 'None'}\nName: ${fullname}\nEmail: ${email}\nPhone: ${phone}\nMessage: ${message}`,
+              text: `Enquiry: ${reference}\nDesigns: ${ids.map((id) => 'TIA-' + id).join(', ') || 'General'}\nRequested consultation (Dubai): ${appointment || 'None'}\nName: ${fullname}\nEmail: ${email}\nPhone: ${phone}\n${project ? project + '\n' : ''}Message: ${message}`,
             }
           : { email, unsubscribed: false },
       ),

@@ -22,6 +22,10 @@ interface Props {}
     demand('view', product);
     document.querySelector('#item-enquiry')?.addEventListener('submit', () => demand('intent', product));
   }
+  window.addEventListener('tia:save', (e) => demand('save', (e as CustomEvent<string>).detail));
+  window.addEventListener('tia:quote', (e) =>
+    demand('intent', (e as CustomEvent<{ refs: string }>).detail.refs.split(',')[0]),
+  );
   window.addEventListener('tia:filter', (e) => demand('filter', (e as CustomEvent<string>).detail));
   const conversionEvents = new Set(['enquiry', 'newsletter', 'phone', 'email', 'whatsapp', 'category']);
   window.addEventListener('tia:conversion', (event) => {
@@ -68,9 +72,12 @@ interface Props {}
           : link.protocol === 'whatsapp:' || link.hostname === 'wa.me' || link.hostname === 'api.whatsapp.com'
             ? 'whatsapp'
             : null;
-    if (product && detail === 'whatsapp') demand('whatsapp', product);
+
     const card = link.closest<HTMLElement>('[data-shop-id]')?.dataset.shopId;
-    if (card && link.pathname === '/contact/') demand('intent', card);
+    const source = link.dataset.chat;
+    const design = link.dataset.design || card || product;
+    if (detail === 'whatsapp' && source && !event.defaultPrevented) demand('chat-' + source, design || '*');
+    if (design && link.pathname === '/contact/' && (card || link.hasAttribute('data-quick'))) demand('intent', design);
     if (card && link.closest('.related-designs') && link.pathname.startsWith('/shop')) demand('article', card);
     if (detail) window.dispatchEvent(new CustomEvent('tia:conversion', { detail }));
   });

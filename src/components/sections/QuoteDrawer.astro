@@ -1,0 +1,181 @@
+---
+import ContactForm from './ContactForm.astro';
+interface Props {}
+---
+
+<dialog id="quick-quote" aria-labelledby="quote-title">
+  <header>
+    <h2 id="quote-title">Request a quote</h2><button type="button" aria-label="Close quote" id="quote-close">×</button>
+  </header>
+  <p class="quote-context"></p>
+  <p>We’ll review your measurements and finishes with you before confirming a price.</p>
+  <ContactForm id="quote" />
+</dialog>
+<script>
+  import { chatLink } from '../../lib/shop/quotes';
+  const drawer = document.querySelector<HTMLDialogElement>('#quick-quote')!;
+  const form = drawer.querySelector('form')!;
+  const message = form.querySelector('textarea')!;
+  const ids = form.querySelector<HTMLInputElement>('[name=designs]')!;
+  const chat = drawer.querySelector<HTMLAnchorElement>('[data-chat="quote"]')!;
+  const feedback = form.querySelector<HTMLElement>('.form-feedback')!;
+  let context = '';
+  function openQuote(refs: string, text: string) {
+    if (!refs) return;
+    if (form.hasAttribute('aria-busy')) {
+      drawer.showModal();
+      return;
+    }
+    if (context !== text || !message.value) {
+      context = text;
+      message.value = text;
+      ids.value = refs;
+      message.dispatchEvent(new Event('input', { bubbles: true }));
+      feedback.textContent = '';
+      feedback.classList.remove('success', 'error');
+    }
+    drawer.querySelector('.quote-context')!.textContent = refs
+      .split(',')
+      .map((id) => 'TIA-' + id)
+      .join(' · ');
+    chat.dataset.design = refs.split(',')[0];
+    chat.href = chatLink(context);
+    drawer.showModal();
+    drawer.scrollTop = 0;
+  }
+  document.querySelector('#quote-close')!.addEventListener('click', () => drawer.close());
+  document.addEventListener('click', (e) => {
+    if (!(e.target instanceof Element) || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    const a = e.target.closest<HTMLAnchorElement>('a[data-quick]');
+    if (!a) return;
+    const p = new URL(a.href).searchParams;
+    const id = p.get('ref')?.slice(4);
+    if (!id) return;
+    const qty = document.querySelector<HTMLInputElement>('#item-enquiry [name=quantity]');
+    if (!a.closest('.shop-item') && qty && !qty.reportValidity()) {
+      e.preventDefault();
+      return;
+    }
+    const n = a.closest('.shop-item') ? '1' : qty?.value || '1';
+    e.preventDefault();
+    openQuote(
+      id,
+      [
+        'Please quote ' + p.get('topic') + '.',
+        'TIA-' + id,
+        p.get('price'),
+        'Quantity: ' + n,
+        location.origin + p.get('url'),
+      ].join('\n'),
+    );
+  });
+  window.addEventListener('tia:quote', (event) => {
+    const { refs, text } = (event as CustomEvent).detail;
+    openQuote(refs, text);
+  });
+  chat.addEventListener('click', () => {
+    const values = new FormData(form);
+    const extras = ['dimensions', 'area', 'budget', 'timeline']
+      .map((name) => [name, values.get(name)])
+      .filter(([, v]) => v)
+      .map(([key, value]) => (key === 'budget' ? 'Budget (AED)' : key) + ': ' + value);
+    chat.href = chatLink([context, ...extras].join('\n'));
+  });
+</script>
+<style>
+  #quick-quote {
+    position: fixed;
+    inset: 0 0 0 auto;
+    margin: 0;
+    width: min(100%, 510px);
+    max-width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    padding: 0 clamp(18px, 4vw, 32px) 42px;
+    background: #faf8f3;
+    color: #26241f;
+    border: 0;
+    overscroll-behavior: contain;
+    overflow: auto;
+    font: 400 15px/1.55 var(--tl-ff-body);
+  }
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: #faf8f3;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 0 12px;
+    gap: 12px;
+  }
+  h2 {
+    font-size: 32px;
+    margin: 0;
+  }
+  header button {
+    background: #fff;
+    border: 1px solid #d5cec0;
+    border-radius: 50%;
+    width: 44px;
+    height: 44px;
+    font-size: 26px;
+    color: #29261f;
+  }
+  p {
+    font-size: 15px;
+    line-height: 1.5;
+    margin-bottom: 14px;
+  }
+  .quote-context {
+    color: #735127;
+    overflow-wrap: anywhere;
+    font-weight: 500;
+  }
+  #quick-quote::backdrop {
+    background: #18161088;
+  }
+  #quick-quote :global(.form-title) {
+    font-size: 14px;
+    margin: 0 0 4px;
+  }
+  #quick-quote :global(.form-item) {
+    margin-bottom: 12px;
+  }
+  #quick-quote :global(.form-control) {
+    background: white;
+    border: 1px solid #d9d3c9;
+    border-radius: 6px;
+    color: #26231f;
+    padding: 10px 12px;
+    font-size: 16px;
+    min-height: 44px;
+    height: auto;
+    width: 100%;
+    scroll-margin-top: 90px;
+  }
+  #quick-quote :global(.form-control:focus) {
+    outline: 2px solid #866032;
+  }
+  #quick-quote :global(textarea) {
+    min-height: 110px;
+  }
+  #quick-quote :global(.form-feedback) {
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  #quick-quote :global(.success) {
+    color: #145137;
+  }
+  #quick-quote :global(.error) {
+    color: #942c16;
+  }
+  #quick-quote :global(.tl-primary-btn) {
+    width: 100%;
+    justify-content: center;
+  }
+  :global(body:has(dialog[open])) {
+    overflow: hidden;
+  }
+</style>

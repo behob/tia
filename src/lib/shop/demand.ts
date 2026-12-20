@@ -1,9 +1,11 @@
+import { recordAction } from './sales';
 import { dubaiDay } from '../conversions';
 import { landings, pathFor } from './landings';
 import { categoryUrl } from './taxonomy';
 
 export async function recordDemand(db: D1Database, event: string, value: string) {
   const day = dubaiDay();
+  if (event === 'save' || event.startsWith('chat-')) return recordAction(db, event, value);
   if (event === 'landing' || event === 'filter') {
     const { results } = await db
       .prepare("SELECT DISTINCT category,design_group FROM shop_products WHERE status='published'")

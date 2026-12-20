@@ -26,7 +26,7 @@ export async function publishedShopRevision(db: D1Database) {
 
 export async function productSelection(db: D1Database, id: string) {
   const revision = db.prepare('SELECT revision FROM shop_state WHERE id=1');
-  // Start at this product and wrap around within its published category.
+  // Keep the requested design first, then prioritise matching types within its category.
   const [state, items] = await db.batch<Record<string, unknown>>([
     revision,
     db
@@ -34,7 +34,7 @@ export async function productSelection(db: D1Database, id: string) {
         `SELECT p.category,p.details FROM shop_products current
            JOIN shop_products p ON p.category=current.category
            WHERE current.id=?1 AND current.status='published' AND p.status='published'
-           ORDER BY p.position < current.position, p.position LIMIT 5`,
+           ORDER BY p.id=current.id DESC, p.design_group IS current.design_group DESC, p.position < current.position, p.position LIMIT 5`,
       )
       .bind(id),
   ]);

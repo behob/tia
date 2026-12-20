@@ -67,7 +67,7 @@ const lastShown = firstShown + data.products.length - 1;
           ))
         }
       </nav>
-      <h1>{data.heading}</h1><DesignBoard />
+      <h1>{data.heading}</h1><DesignBoard category={data.group ?? data.category} />
       <p class="intro">{data.intro}</p>
       <p class="meta">
         {data.total} designs{data.rangeLabel && <> · {data.rangeLabel}</>} · Estimates are indicative; final pricing is confirmed
@@ -249,6 +249,8 @@ const lastShown = firstShown + data.products.length - 1;
   .collection-grid :global(.shop-item .price) {
     font-size: 15px;
     color: #574a3c;
+    font-family: var(--tl-ff-body);
+    letter-spacing: 0;
   }
   .collection-grid :global(.shop-thumb > a) {
     display: block;
@@ -305,6 +307,25 @@ const lastShown = firstShown + data.products.length - 1;
     }
     .collection-grid :global(.shop-item .price) {
       font-size: 13px;
+    }
+  }
+  .category-landing {
+    background: linear-gradient(#faf8f3, #fff 650px);
+  }
+  .category-landing :global(.design-label) {
+    color: #76522d;
+    font-size: 12px;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+  }
+  @media (max-width: 850px) {
+    .subcategories ul {
+      flex-wrap: nowrap;
+      overflow: auto;
+      padding-bottom: 8px;
+    }
+    .subcategories a {
+      white-space: nowrap;
     }
   }
 </style>

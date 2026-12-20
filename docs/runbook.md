@@ -78,7 +78,13 @@ Run npm run restore:check -- SNAPSHOT_NAME with the folder name to verify SQL in
 
 ### Staging evidence on 20 December 2026
 
-Candidate staging Worker 355aec70-ee59-400d-8d94-089d4d454cd8 replaced the verified 76e4b39e-370e-4c05-acea-665d14a5d5eb build. The staging bucket now has 2,790 verified public design files. Both environments have migrations 0001–0008, 1,404 products and 15 articles at release preparation. Both passed public rendering, validators, media and signed-out protection smoke checks. The staging board and consultation controls passed at 390 and 1440 pixels. No customer mail was sent. The production Worker remains on the previous release until manual publication. Keep additive migrations on rollback.
+Candidate staging Worker 355aec70-ee59-400d-8d94-089d4d454cd8 replaced the verified 76e4b39e-370e-4c05-acea-665d14a5d5eb build. The staging bucket now has 2,790 verified public design files. Both environments have migrations 0001–0008, 1,404 products and 15 articles at release preparation. Both passed public rendering, validators, media and signed-out protection smoke checks. The staging board and consultation controls passed at 390 and 1440 pixels. No customer mail was sent. Production subsequently moved to 57f9794 (Worker fe1ede24-f866-4ab4-9d8b-20942a445397). Keep additive migrations on rollback.
+
+## Shop sales release
+
+Migration 0009_shop_actions.sql was applied to staging and then production on 20 December 2026. Both databases showed the new table, ledger entry, 1,404 products and 15 posts. Both existing Workers passed smoke checks. Recovery used Cloudflare Time Travel bookmarks and a local media copy verified against the two R2 inventories. No database export was downloaded.
+
+For release verification check the active Worker version, public rendering, protected routes, mobile filters, image preview, quote drawer and WhatsApp drafts. Check Sales activity in an authenticated production session. Staging denies admin access by design. Avoid sending messages during verification. If rolling back the Worker, retain shop_actions and its data. Earlier builds ignore it.
 
 ## Owner decisions
 

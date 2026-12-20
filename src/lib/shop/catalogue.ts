@@ -61,19 +61,21 @@ export const whatsappHref = (
   phoneRaw: string,
   p: Pick<Product, 'id' | 'name' | 'price' | 'estimate'>,
   absoluteUrl: string,
+  quantity = 1,
 ) =>
   'https://wa.me/' +
   phoneRaw.replace(/\D/g, '') +
   '?text=' +
   encodeURIComponent(
-    'Hello TIA Interior, I would like to enquire about ' +
-      p.name +
-      ' (Ref: ' +
-      productRef(p.id) +
-      ', ' +
-      priceLabel(p.price, p.estimate) +
-      '). ' +
+    [
+      'Hello TIA Interior, please quote this design.',
+      p.name,
+      productRef(p.id),
+      priceLabel(p.price, p.estimate),
+      'Quantity: ' + quantity,
       absoluteUrl,
+      'Please confirm the scope and installation timeline.',
+    ].join('\n'),
   );
 // Tokenised AND search: every word must appear somewhere in the haystack, so
 // "vanity pebble" and "TIA-01001" both match "Pebble bathroom vanity · 01001".

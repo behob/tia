@@ -78,6 +78,9 @@ const pages = shop ? Math.ceil(shop.total / PAGE_SIZE) : 0;
           We confirm the price after reviewing your measurements and finishes.
         </p>
       </header>
+      <nav class="category-strip" aria-label="Browse by room">
+        {categories.map((cat) => <a href={categoryUrl(cat.name)}>{cat.name}</a>)}
+      </nav>
       <div class="tools">
         <form role="search" class="search-form">
           <input
@@ -88,6 +91,7 @@ const pages = shop ? Math.ceil(shop.total / PAGE_SIZE) : 0;
           />
           <button type="submit" aria-label="Search products"><i class="fa-regular fa-magnifying-glass"></i></button>
         </form>
+        <button id="filters-open" hidden aria-haspopup="dialog" aria-controls="filter-drawer">Filters</button>
         <select aria-label="Design type" id="design-type"><option value="">All design types</option></select>
         <select aria-label="Sort products" id="order"
           ><option value="">Featured first</option><option value="low">Price · Low to high</option><option value="high"
@@ -95,6 +99,11 @@ const pages = shop ? Math.ceil(shop.total / PAGE_SIZE) : 0;
           ><option value="name">Name · A to Z</option></select
         >
       </div>
+      <dialog id="filter-drawer" aria-label="Design filters">
+        <div><strong>Filter designs</strong><button type="button">Show results</button></div>
+      </dialog>
+      <div id="active-filters"></div>
+      <p hidden id="loading-index" role="status">Loading all designs…</p>
       <div class="browse">
         <aside aria-label="Shop categories">
           <details open>
@@ -161,7 +170,7 @@ const pages = shop ? Math.ceil(shop.total / PAGE_SIZE) : 0;
 </Layout>
 <style>
   .shop-grid {
-    padding: 68px 0 110px;
+    padding: 48px 0 110px;
     --line: #dcd8d0;
     --bronze: #80572c;
   }
@@ -273,7 +282,7 @@ const pages = shop ? Math.ceil(shop.total / PAGE_SIZE) : 0;
     padding-block: 5px;
   }
   .sidebar-list :global(li:has(details) label) {
-    margin-right: 38px;
+    margin-right: 0;
   }
   .sidebar-list :global(label) {
     min-height: 40px;
@@ -282,6 +291,9 @@ const pages = shop ? Math.ceil(shop.total / PAGE_SIZE) : 0;
   .sidebar-list :global(label:has(:checked)) {
     color: var(--bronze);
     font-weight: 500;
+  }
+  .sidebar-list :global(li:has(> details) > .category-row) {
+    padding-right: 42px;
   }
   .sidebar-list :global(li:has(> .category-row input:checked) > .category-row .category-link) {
     color: var(--bronze);
@@ -505,13 +517,6 @@ const pages = shop ? Math.ceil(shop.total / PAGE_SIZE) : 0;
       font-size: 10px;
       letter-spacing: 0.05em;
     }
-    .collection-grid :global(.shop-item .shop-thumb .shop-list) {
-      gap: 4px;
-    }
-    .collection-grid :global(.shop-item .shop-thumb .shop-list a) {
-      width: 36px;
-      height: 36px;
-    }
     .top-grid-content {
       gap: 8px;
     }
@@ -521,6 +526,136 @@ const pages = shop ? Math.ceil(shop.total / PAGE_SIZE) : 0;
     }
     #product-pages button {
       padding: 10px;
+    }
+  }
+  .shop-grid {
+    background: linear-gradient(#faf8f3, #fff 720px);
+  }
+  .shop-grid :global(.collection-grid .shop-content .price) {
+    font-family: var(--tl-ff-body);
+    letter-spacing: 0;
+    font-weight: 500;
+  }
+  .category-strip {
+    display: flex;
+    overflow: auto;
+    gap: 8px;
+    padding: 10px 0;
+    scrollbar-width: thin;
+  }
+  .category-strip a,
+  #active-filters :global(button) {
+    display: inline-flex;
+    align-items: center;
+    padding: 10px 16px;
+    border: 1px solid #d6caba;
+    border-radius: 28px;
+    color: #604426;
+    white-space: nowrap;
+    font-size: 14px;
+    line-height: 1.5;
+    background: white;
+  }
+  .category-strip a:hover,
+  #active-filters :global(button) {
+    background: #f0e9dd;
+  }
+  #active-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 22px;
+  }
+  #active-filters :global(button) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    max-width: 100%;
+  }
+  #active-filters:empty {
+    display: none;
+  }
+  #filter-drawer {
+    position: fixed;
+    inset: 0 0 0 auto;
+    width: min(92vw, 420px);
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    border: none;
+    background: #fcfaf6;
+    color: #27241f;
+    padding: 0 22px 34px;
+    overscroll-behavior: contain;
+  }
+  #filter-drawer::backdrop {
+    background: #241b1466;
+  }
+  #filter-drawer > div {
+    position: sticky;
+    top: 0;
+    background: #fcfaf6;
+    padding: 16px 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 2;
+  }
+  #filter-drawer button:not(#clear-products),
+  #filters-open {
+    background: #29261f;
+    color: white;
+    padding: 12px;
+    border-radius: 6px;
+    font-size: 14px;
+  }
+  #filter-drawer aside {
+    margin-top: 16px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    #filter-drawer[open] {
+      animation: slide-in 0.2s ease-out;
+    }
+    @keyframes slide-in {
+      from {
+        transform: translateX(100%);
+      }
+    }
+  }
+  .tools {
+    margin: 14px 0 22px;
+  }
+  @media (max-width: 850px) {
+    .tools {
+      position: sticky;
+      top: 84px;
+      z-index: 9;
+      background: #faf8f3;
+      padding: 9px 0;
+      grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr);
+      gap: 6px;
+    }
+    .tools select,
+    .search-form {
+      height: 44px;
+    }
+    .tools select {
+      font-size: 13px;
+    }
+    #filters-open {
+      padding: 8px;
+      min-height: 44px;
+    }
+    .collection-intro {
+      gap: 6px;
+    }
+    .collection-intro p {
+      font-size: 15px;
+    }
+    .browse {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .collection-grid :global(.shop-item .title) {
+      font-size: 17px;
     }
   }
 </style>

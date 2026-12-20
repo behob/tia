@@ -37,6 +37,17 @@ assert.equal(calls.length, 2);
 assert.equal(JSON.parse(calls[1][1].body).reply_to, valid.email);
 assert.equal(JSON.parse(calls[1][1].body).to[0], env.CONTACT_EMAIL);
 reset();
+for (const invalid of [{ area: 'a'.repeat(81) }, { reply: 'invalid' }, { timeline: 'first\nsecond' }]) {
+  assert.equal((await handleForm(request({ ...valid, ...invalid }), env, 'contact', mock)).status, 400);
+}
+assert.equal(calls.length, 0);
+assert.equal(
+  (await handleForm(request({ ...valid, area: 'Marina', reply: 'Phone', dimensions: '5 × 3 m' }), env, 'contact', mock))
+    .status,
+  200,
+);
+assert.match(JSON.parse(calls[1][1].body).text, /Installation area: Marina/);
+reset();
 const save = async (...args) => accepted.push(args);
 const consult = { ...valid, appointment: '2099-01-01T10:30', designs: '1,design-abc,wrong!' };
 for (const appointment of ['2000-01-01T13:00', '2099-02-30T12:00', 'bad'])

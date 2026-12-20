@@ -118,10 +118,14 @@ interface Props {}
         if (response.ok) {
           reference = crypto.randomUUID();
           form.reset();
+          if (form.id === 'quote')
+            feedback.textContent += ' The studio will contact you to confirm the scope, estimate and next steps.';
           const detail = form.getAttribute('action') === '/api/newsletter' ? 'newsletter' : 'enquiry';
           window.dispatchEvent(new CustomEvent('tia:conversion', { detail }));
         }
       } catch {
+        feedback.classList.remove('success');
+        feedback.classList.add('error');
         feedback.textContent = 'The request could not be completed. Please try again or email info@tiadecors.com.';
       } finally {
         if (widget) {

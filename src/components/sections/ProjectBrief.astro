@@ -1,0 +1,57 @@
+---
+interface Props {}
+---
+
+<details>
+  <summary>Project details (optional)</summary>
+  <label
+    >Room dimensions<input class="form-control" maxlength="80" name="dimensions" placeholder="e.g. 4 × 5 m" /></label
+  >
+  <label
+    >Installation area<input
+      class="form-control"
+      maxlength="80"
+      name="area"
+      placeholder="Neighbourhood or city"
+    /></label
+  >
+  <label
+    >Budget in AED<select aria-label="Budget in AED" name="budget" class="form-control"
+      ><option value="">To be discussed</option>{
+        ['Under 5,000', '5,000–14,999', '15,000–49,999', '50,000+'].map((label) => <option>{label}</option>)
+      }</select
+    ></label
+  >
+  <label
+    >Preferred timeline<input
+      class="form-control"
+      name="timeline"
+      maxlength="80"
+      placeholder="When would you like to start?"
+    /></label
+  >
+  <label
+    >How should we reply?<select aria-label="How should we reply?" class="form-control" name="reply"
+      ><option value="">No preference</option><option>WhatsApp</option><option>Phone</option><option>Email</option
+      ></select
+    ></label
+  >
+</details>
+<style>
+  summary {
+    cursor: pointer;
+    padding: 12px 0;
+    font-weight: 500;
+  }
+  label {
+    display: block;
+    margin: 8px 0;
+    font-size: 15px;
+  }
+  input,
+  select {
+    display: block;
+    width: 100%;
+    margin-top: 4px;
+  }
+</style>

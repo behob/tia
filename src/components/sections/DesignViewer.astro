@@ -1,0 +1,132 @@
+---
+interface Props {}
+---
+
+<dialog id="design-viewer" aria-label="Design photos">
+  <div class="viewer-tools">
+    <button type="button" id="photo-prev" aria-label="Previous photo">←</button>
+    <span role="status"></span>
+    <button type="button" id="photo-next" aria-label="Next photo">→</button>
+    <button type="button" id="photo-zoom" aria-pressed="false">Zoom in</button>
+    <button type="button" id="photo-close" aria-label="Close photos">×</button>
+  </div>
+  <div class="image-stage"></div>
+</dialog>
+<script>
+  const viewer = document.querySelector<HTMLDialogElement>('#design-viewer')!;
+  const stage = viewer.querySelector<HTMLElement>('.image-stage')!;
+  const prev = viewer.querySelector<HTMLButtonElement>('#photo-prev')!;
+  const next = viewer.querySelector<HTMLButtonElement>('#photo-next')!;
+  const zoom = viewer.querySelector<HTMLButtonElement>('#photo-zoom')!;
+  let images: { src: string; alt: string }[] = [];
+  let index = 0;
+  const img = new Image();
+  stage.appendChild(img);
+  function magnify(on: boolean) {
+    stage.classList.toggle('zoomed', on);
+    zoom.setAttribute('aria-pressed', String(on));
+    zoom.textContent = on ? 'Fit image' : 'Zoom in';
+    stage.scrollTo((stage.scrollWidth - stage.clientWidth) / 2, (stage.scrollHeight - stage.clientHeight) / 2);
+  }
+  function show(n: number) {
+    index = (n + images.length) % images.length;
+    img.src = images[index].src;
+    img.alt = images[index].alt;
+    prev.hidden = next.hidden = images.length < 2;
+    viewer.querySelector('span')!.textContent = index + 1 + ' / ' + images.length;
+    magnify(false);
+  }
+  document.addEventListener('click', (event) => {
+    if (!(event.target instanceof Element) || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const anchor = event.target.closest<HTMLAnchorElement>('.preview-photo,#shop-gallery a,.open-photo');
+    if (!anchor) return;
+    event.preventDefault();
+    const selector = anchor.matches('.preview-photo') ? '.preview-photo' : '.open-photo,#shop-gallery a';
+    const links = Array.from(document.querySelectorAll<HTMLAnchorElement>(selector)).filter(
+      (a) => !a.closest('[hidden]'),
+    );
+    images = links.map((a) => ({
+      src: a.href,
+      alt: a.querySelector('img')?.alt || a.closest('.shop-thumb')?.querySelector('img')?.alt || 'Design preview',
+    }));
+    show(links.indexOf(anchor));
+    viewer.showModal();
+  });
+  prev.onclick = () => show(index - 1);
+  next.onclick = () => show(index + 1);
+  zoom.onclick = img.onclick = () => magnify(!stage.classList.contains('zoomed'));
+  viewer.querySelector<HTMLButtonElement>('#photo-close')!.onclick = () => viewer.close();
+  viewer.onkeydown = (e) => {
+    if (stage.classList.contains('zoomed')) return;
+    if (e.key === 'ArrowLeft') show(index - 1);
+    if (e.key === 'ArrowRight') show(index + 1);
+  };
+  let start: Touch | undefined;
+  stage.ontouchstart = (e) => {
+    start = e.touches.length === 1 ? e.touches[0] : undefined;
+  };
+  stage.ontouchend = (e) => {
+    if (!start || stage.classList.contains('zoomed')) return;
+    const dx = e.changedTouches[0].clientX - start.clientX;
+    if (Math.abs(dx) > Math.max(50, Math.abs(e.changedTouches[0].clientY - start.clientY)))
+      show(index + (dx < 0 ? 1 : -1));
+    start = undefined;
+  };
+</script>
+<style>
+  #design-viewer {
+    padding: 0;
+    border: 0;
+    color: #fff;
+    background: #191816;
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    inset: 0;
+  }
+  #design-viewer[open] {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .viewer-tools {
+    display: flex;
+    justify-content: center;
+    padding: 12px;
+    align-items: center;
+    gap: 10px;
+    color: white;
+    font: 500 14px/1.4 var(--tl-ff-body);
+  }
+  .viewer-tools button {
+    border: 1px solid #fff6;
+    background: transparent;
+    color: white;
+    min-width: 44px;
+    height: 44px;
+    padding: 0 10px;
+    border-radius: 24px;
+  }
+  #photo-close {
+    font-size: 26px;
+    margin-left: auto;
+  }
+  .image-stage {
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  .image-stage :global(img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    cursor: zoom-in;
+  }
+  .image-stage.zoomed :global(img) {
+    width: 220%;
+    height: 220%;
+    max-width: none;
+    cursor: zoom-out;
+  }
+</style>

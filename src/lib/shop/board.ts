@@ -1,3 +1,4 @@
+import { chatLink, selectionText } from './quotes';
 import { loadCards } from './cards';
 import { productUrl, thumbnail, type ShopCard } from './catalogue';
 const find = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -25,6 +26,17 @@ try {
 let shared: string[] = [];
 let cards: ShopCard[] | undefined;
 const result = find('board-result');
+const chat = find<HTMLAnchorElement>('board-chat');
+const quote = find<HTMLButtonElement>('board-quote');
+function selectionMessage() {
+  return selectionText(selection().map((id) => cards!.find((card) => card.id === id)!));
+}
+quote.onclick = () => {
+  const refs = selection().join(',');
+  const text = selectionMessage();
+  dialog.close();
+  window.dispatchEvent(new CustomEvent('tia:quote', { detail: { refs, text } }));
+};
 const contact = find<HTMLAnchorElement>('board-contact');
 const copy = find<HTMLButtonElement>('copy-board');
 const link = find<HTMLInputElement>('board-url');
@@ -59,6 +71,11 @@ function persist() {
 const selection = () => Array.from(items.querySelectorAll<HTMLInputElement>('input:checked'), (el) => el.value);
 function update() {
   const ids = selection();
+  chat.hidden = quote.hidden = !ids.length;
+  if (ids.length) {
+    chat.href = chatLink(selectionMessage());
+    chat.dataset.design = ids[0];
+  }
   contact.hidden = copy.disabled = !ids.length;
   contact.href = '/contact/?designs=' + ids.join(',') + '#enquiry';
   link.hidden = true;
@@ -152,6 +169,7 @@ find('clear-recent').onclick = () => {
     return;
   }
   recent = [];
+  window.dispatchEvent(new Event('tia:history-cleared'));
   sync();
   dialog.close();
   find('open-board').focus();
@@ -179,6 +197,7 @@ find('import-board').onclick = () => {
     result.textContent = 'Select fewer designs. Your board has ' + (12 - saved.length) + ' spaces left.';
     return;
   }
+  for (const id of next) if (!saved.includes(id)) window.dispatchEvent(new CustomEvent('tia:save', { detail: id }));
   saved = next;
   persist();
   shared = [];
@@ -203,7 +222,10 @@ document.addEventListener('click', (event) => {
   else if (saved.length >= 12) {
     void openBoard().then(() => (result.textContent = 'Your board is full. Remove a design to save another.'));
     return;
-  } else saved.push(id);
+  } else {
+    saved.push(id);
+    window.dispatchEvent(new CustomEvent('tia:save', { detail: id }));
+  }
   persist();
 });
 find('open-board').parentElement!.classList.add('ready');

@@ -1,4 +1,5 @@
 ---
+import RecentDesigns from '../components/sections/RecentDesigns.astro';
 import DesignBoard from '../components/sections/DesignBoard.astro';
 import { mobileHeader } from '../lib/pageHeader';
 import OptimizedImage from '../components/ui/OptimizedImage.astro';
@@ -99,19 +100,22 @@ const relatedProducts =
       <div class="row product-layout">
         <div class="col-lg-6 product-details-wrap">
           <div class="product-details-img">
-            {
-              live ? (
-                <img
-                  src={product.image}
-                  alt={live.alt || product.name}
-                  width={size?.width ?? 800}
-                  height={size?.height ?? 700}
-                  fetchpriority="high"
-                />
-              ) : (
-                <OptimizedImage src={product.image} alt={product.name} loading="eager" />
-              )
-            }
+            <a href={product.image} class="open-photo" aria-label={'View full size photo of ' + product.name}>
+              {
+                live ? (
+                  <img
+                    src={product.image}
+                    alt={live.alt || product.name}
+                    width={size?.width ?? 800}
+                    height={size?.height ?? 700}
+                    fetchpriority="high"
+                  />
+                ) : (
+                  <OptimizedImage src={product.image} alt={product.name} loading="eager" />
+                )
+              }
+              <span>View full size</span></a
+            >
           </div>
           <div id="shop-gallery">
             {
@@ -141,13 +145,14 @@ const relatedProducts =
                 {design ? <h1 class="title">{product.name}</h1> : <h2 class="title">{product.name}</h2>}<DesignBoard
                   id={id}
                 />
+                <p class="design-code">{id.match(/-(\d{5})$/)?.[1] ? 'Ref. ' + id.slice(-5) : productRef(id)}</p>
                 <p class="price">{priceLabel(live?.price ?? null, live?.estimate)}</p>
                 <p class="pricing-desc">{product.description}</p>
                 {
                   live?.scope && (
-                    <div class="design-scope">
+                    <details class="design-scope" open>
+                      <summary>Scope of work</summary>
                       <>
-                        <strong>Scope of work</strong>
                         <p>{live.scope}</p>
                       </>
                       {design && (
@@ -156,9 +161,24 @@ const relatedProducts =
                           conditions.
                         </small>
                       )}
-                    </div>
+                    </details>
                   )
                 }
+                <details class="specs">
+                  <summary>Materials, finishes & dimensions</summary>
+                  <p>{tabs[1].text}</p>
+                </details>
+                <details class="specs">
+                  <summary>How is the final price confirmed?</summary><p>
+                    Share room measurements, your preferred finish and the installation area. The studio will confirm
+                    the scope and price with you.
+                  </p>
+                </details>
+                <details class="specs">
+                  <summary>Can I combine designs?</summary><p>
+                    Save up to 12 designs to your mood board. Select the ones you want and request a joint quote.
+                  </p>
+                </details>
                 <h4 class="quantity-title">Quantity:</h4>
                 <div class="product-btn">
                   <form id="item-enquiry" action="/contact/#enquiry">
@@ -166,7 +186,16 @@ const relatedProducts =
                     <input type="hidden" name="ref" value={productRef(id)} />
                     <input type="hidden" name="price" value={priceLabel(live?.price ?? null, live?.estimate)} />
                     <input type="hidden" name="url" value={productUrl(id)} />
-                    <input type="number" name="quantity" min="1" max="100" step="1" value="1" aria-label="Quantity" />
+                    <input
+                      type="number"
+                      required
+                      name="quantity"
+                      min="1"
+                      max="100"
+                      step="1"
+                      value="1"
+                      aria-label="Quantity"
+                    />
                   </form>
                   <div class="cart-btn-wrap-2">
                     <button type="submit" form="item-enquiry" class="cp-primary-btn cart-btn"
@@ -174,15 +203,19 @@ const relatedProducts =
                     >
                   </div>
                 </div>
-                <p class="whatsapp-row">
-                  <a
-                    class="whatsapp-cta"
-                    href={whatsapp}
-                    data-phone={site.phoneRaw}
-                    target="_blank"
-                    rel="noopener noreferrer">Enquire on WhatsApp</a
-                  >
-                </p>
+                <div class="quote-actions">
+                  <a href={enquiry} class="quick-link" data-quick>Quick quote</a>
+                  <p class="whatsapp-row">
+                    <a
+                      class="whatsapp-cta"
+                      data-chat="detail"
+                      href={whatsapp}
+                      data-phone={site.phoneRaw}
+                      target="_blank"
+                      rel="noopener noreferrer">WhatsApp ↗</a
+                    >
+                  </p>
+                </div>
                 <ul class="product-meta">
                   <li><a href={enquiry}>Ask about availability</a></li>
                   <li><a href="/shop/">Browse the collection</a></li>
@@ -251,7 +284,7 @@ const relatedProducts =
   <section class="shop-inner pb-150" hidden={!relatedProducts.length}>
     <div class="container container-2">
       <div class="section-heading">
-        <h2 class="section-title title-2">Related Products</h2>
+        <h2 class="section-title title-2">Similar designs</h2>
       </div>
       {
         !live && (
@@ -274,10 +307,16 @@ const relatedProducts =
     </div>
   </section>
 
+  <RecentDesigns id={id} />
   <div class="sticky-enquire-bar" aria-label="Enquire about this design">
-    <a class="sticky-enquire" href={enquiry}>Enquire</a>
-    <a class="whatsapp-cta" href={whatsapp} data-phone={site.phoneRaw} target="_blank" rel="noopener noreferrer"
-      >WhatsApp</a
+    <a class="sticky-enquire" data-quick href={enquiry}>Get quote</a>
+    <a
+      class="whatsapp-cta"
+      data-chat="sticky"
+      href={whatsapp}
+      data-phone={site.phoneRaw}
+      target="_blank"
+      rel="noopener noreferrer">WhatsApp</a
     >
   </div>
   <div class="sticky-enquire-spacer" aria-hidden="true"></div>
@@ -369,6 +408,8 @@ const relatedProducts =
       overflow-wrap: anywhere;
     }
     .product-info .product-inner .price {
+      margin-bottom: 16px;
+      padding-bottom: 16px;
       font: 500 clamp(24px, 3vw, 36px)/1.2 var(--tl-ff-heading);
       color: #76522d;
     }
@@ -402,6 +443,163 @@ const relatedProducts =
       object-fit: cover;
       width: 76px;
       height: 76px;
+    }
+    .item-header :global(.page-header .page-header-content) {
+      padding: 138px 0 46px;
+    }
+    .item-header :global(.page-header .page-header-content .title) {
+      margin-bottom: 12px;
+    }
+    .open-photo {
+      display: block;
+      position: relative;
+      cursor: zoom-in;
+    }
+    .open-photo span {
+      position: absolute;
+      bottom: 14px;
+      left: 14px;
+      background: #201f1ade;
+      color: white;
+      padding: 8px 15px;
+      border-radius: 32px;
+      font-size: 14px;
+    }
+    .product-details-img :global(img) {
+      max-height: 90vh;
+      border-radius: 12px;
+    }
+    .design-code {
+      font: 500 13px/1.4 var(--tl-ff-body);
+      overflow-wrap: anywhere;
+      color: #705533;
+      letter-spacing: 0.07em;
+      margin: 8px 0;
+    }
+    .specs {
+      border-top: 1px solid #dfd8cb;
+      padding: 14px 0;
+    }
+    .specs p {
+      margin: 10px 0 0;
+    }
+    .specs summary,
+    .design-scope summary {
+      font-weight: 500;
+      color: #31291f;
+      cursor: pointer;
+      line-height: 1.5;
+    }
+    .quote-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin: 18px 0 22px;
+    }
+    .quote-actions .whatsapp-row,
+    .quick-link {
+      flex: 1 1 140px;
+      margin: 0;
+    }
+    .quote-actions a {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 50px;
+      font-size: 16px;
+      border-radius: 8px;
+      padding: 12px;
+    }
+    .quote-actions .whatsapp-cta {
+      background: #135f46;
+      color: white;
+    }
+    .quick-link {
+      background: #29261f;
+      color: white;
+    }
+    .quick-link:hover {
+      background: #76522d;
+      color: white;
+    }
+    .product-info .product-btn {
+      margin: 10px 0;
+      column-gap: 12px;
+    }
+    .product-info .quantity-title {
+      margin: 18px 0 6px;
+    }
+    .product-info .product-btn input {
+      border-radius: 6px;
+      background: #faf8f4;
+      color: #201d18;
+      border: 1px solid #ae9b82;
+    }
+    .product-info .product-btn .cart-btn-wrap-2 .cart-btn {
+      background: transparent;
+      color: #553d24;
+      border: 1px solid #d3c3ac;
+      border-radius: 6px;
+      padding: 10px;
+      font-size: 14px;
+      height: auto;
+    }
+    @media (min-width: 992px) {
+      .product-layout .product-details {
+        height: 100%;
+      }
+      .product-layout .product-info {
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+      }
+      .product-inner {
+        height: 100%;
+      }
+      :global(body:has(.sticky-enquire-bar) #scroll-percentage.active) {
+        bottom: 100px;
+      }
+      .quote-actions {
+        position: sticky;
+        bottom: 12px;
+        z-index: 4;
+        padding: 10px;
+        border-radius: 12px;
+        background: white;
+        box-shadow: 0 5px 22px #30230e14;
+      }
+    }
+    @media (max-width: 767px) {
+      .shop-section.single {
+        padding: 24px 0 40px;
+      }
+      .product-layout {
+        row-gap: 16px;
+      }
+      .product-info .product-inner .title {
+        font-size: 32px;
+      }
+      .item-header :global(.page-header .page-header-content) {
+        padding: 98px 0 18px;
+      }
+      :global(body:has(.sticky-enquire-bar) #scroll-percentage.active) {
+        bottom: calc(88px + env(safe-area-inset-bottom));
+        right: 10px;
+        width: 44px;
+        height: 44px;
+      }
+      .item-header :global(.page-header) {
+        padding: 0;
+      }
+      .item-header :global(.page-header .page-header-content .title) {
+        font-size: 32px !important;
+        margin-bottom: 10px;
+      }
+      .sticky-enquire-bar .whatsapp-cta {
+        background: #135f46;
+        color: white;
+      }
     }
   </style>
   <script>

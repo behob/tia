@@ -1,6 +1,7 @@
 ---
 import Leads from '../../components/sections/Leads.astro';
 import StudioActivity from '../../components/sections/StudioActivity.astro';
+import SalesReport from '../../components/sections/SalesReport.astro';
 import DemandReport from '../../components/sections/DemandReport.astro';
 import { routeMeta } from '../../data/seo';
 import { env } from 'cloudflare:workers';
@@ -208,6 +209,7 @@ const icons: Record<string, string> = {
           )
         }
       </section>
+      <SalesReport />
       <Leads page={Math.max(1, Math.min(100000, parseInt(Astro.url.searchParams.get('leads') || '1', 10) || 1))} />
       <StudioActivity />
     </main>

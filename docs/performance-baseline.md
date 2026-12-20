@@ -7,6 +7,10 @@ These measurements cover the previously deployed site. The local shop changes ha
 - The three-run mobile audit at 390 × 844 with fresh Chromium contexts and no CPU or network throttling measured median LCP of 248 ms on Home, 448 ms on the sample article and 140 ms on Contact. Each route had median CLS and blocking time of zero. The Cloudflare challenge still reported browser API deprecations.
 - Standard Lighthouse 13.8.0 mobile paint runs alternated HTTP/2 and HTTP/3. Home scored 99–100 on 10 of 10 visits. The Design tag archive scored 99–100 on 6 of 10 visits, with a low of 95. No controlled latency replay was used in these 20 visits. These lab scores do not establish field performance or the effect of local edits.
 
+### Follow-up before the sales release
+
+On the deployed site after 57f9794 the same mobile checks measured median LCP of 280 ms on Home, 404 ms on the article and 140 ms on Contact. Median CLS and blocking time were zero. Cloudflare challenge deprecation warnings persisted. Of ten Lighthouse visits per route, nine Home visits scored 99–100 and one scored 91. All ten Design archive visits scored 99–100. These results precede deployment of SHOP-019 through SHOP-023.
+
 ## Secure DNS and simulated paint timing, 19 December 2026
 
 On production revision `ed81362`, Lighthouse 13.8.0 estimated the latency of each origin relative to the fastest origin. In eight of 20 fresh mobile audits, the site had 178–195 ms of additional round-trip time relative to Cloudflare Web Analytics. All eight scored below 99. The other 12 had 0–12 ms of additional latency and scored 100. All responses came through London. These samples cannot establish a UAE-wide latency or a DNS provider effect.

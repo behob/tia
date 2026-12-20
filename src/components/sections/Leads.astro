@@ -43,6 +43,7 @@ interface Total {
   total: number;
   current: number;
   previous: number;
+  due: number;
 }
 async function load() {
   const db = env.SHOP_DB;
@@ -56,6 +57,7 @@ async function load() {
     db
       .prepare(
         `SELECT status,count(*) AS total,
+      sum(CASE WHEN follow_up<=?1 AND status NOT IN ('won','closed') THEN 1 ELSE 0 END) AS due,
       sum(received BETWEEN date(?1,'-29 days') AND ?1) AS current,
       sum(received BETWEEN date(?1,'-59 days') AND date(?1,'-30 days')) AS previous
       FROM enquiries GROUP BY status`,
@@ -88,6 +90,13 @@ const periods = (['current', 'previous'] as const).map((key) => {
     data && (
       <>
         <h3>All enquiries</h3>
+        <p class="reminder">
+          {data.totals.reduce((total, row) => total + row.due, 0)} follow-ups due ·{' '}
+          <>
+            <a href="?follow=overdue#leads">Overdue</a>
+            <a href="?follow=today#leads">Today</a>
+          </>
+        </p>
         <dl>
           {statuses.map((name) => (
             <div>
@@ -259,6 +268,11 @@ const periods = (['current', 'previous'] as const).map((key) => {
     padding: 4px 8px;
     background: #f4f2ed;
     border-radius: 4px;
+  }
+  .reminder {
+    padding: 12px;
+    background: #fbf1df;
+    line-height: 1.6;
   }
   .due {
     color: #8b310d;

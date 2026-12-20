@@ -1,0 +1,128 @@
+---
+interface Props {
+  id: string;
+}
+---
+
+<section class="recent container container-2" data-current={Astro.props.id} hidden>
+  <header>
+    <h2>Recently viewed</h2><button aria-label="Previous designs">←</button><button aria-label="Next designs">→</button>
+  </header>
+  <div tabindex="0" role="region" aria-label="Recently viewed designs"></div>
+</section>
+<script>
+  import { loadCards } from '../../lib/shop/cards';
+  import { productUrl, thumbnail } from '../../lib/shop/catalogue';
+  const section = document.querySelector<HTMLElement>('.recent[data-current]')!;
+  const rail = section.querySelector('div')!;
+  const [prev, next] = section.querySelectorAll('button');
+  function sync() {
+    prev.disabled = rail.scrollLeft <= 1;
+    next.disabled = rail.scrollLeft + rail.clientWidth >= rail.scrollWidth - 1;
+  }
+  rail.onscroll = sync;
+  new ResizeObserver(sync).observe(rail);
+  prev.onclick = () => rail.scrollBy({ left: -rail.clientWidth * 0.8 });
+  next.onclick = () => rail.scrollBy({ left: rail.clientWidth * 0.8 });
+  async function display() {
+    const ids = (localStorage.getItem('tia-recent-v1') || '')
+      .split(',')
+      .filter((id) => id && id !== section.dataset.current)
+      .slice(0, 11);
+    rail.replaceChildren();
+    section.hidden = true;
+    if (!ids.length) return;
+    const { products } = await loadCards();
+    if (!localStorage.getItem('tia-recent-v1')) return;
+    for (const id of ids) {
+      const p = products.find((card) => card.id === id);
+      if (!p) continue;
+      const a = document.createElement('a');
+      a.href = productUrl(id);
+      const photo = new Image(210, 240);
+      photo.loading = 'lazy';
+      photo.alt = '';
+      photo.src = thumbnail(p.images[0]);
+      a.replaceChildren(photo, p.name);
+      rail.appendChild(a);
+    }
+    section.hidden = !rail.childElementCount;
+    sync();
+  }
+  function refresh() {
+    void display().catch(() => {
+      section.hidden = true;
+    });
+  }
+  const observer = new IntersectionObserver(
+    (entries) => {
+      if (entries.some((e) => e.isIntersecting)) {
+        observer.disconnect();
+        refresh();
+      }
+    },
+    { rootMargin: '400px' },
+  );
+  observer.observe(document.querySelector('.product-description')!);
+  window.addEventListener('tia:history-cleared', () => {
+    section.hidden = true;
+    rail.replaceChildren();
+  });
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted) refresh();
+  });
+</script>
+<style>
+  .recent {
+    padding-bottom: 100px;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+  h2 {
+    margin: 0 auto 0 0;
+    font-size: clamp(24px, 4vw, 40px);
+  }
+  button {
+    background: #f5f1e9;
+    border: 1px solid #caba9e;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    color: #241f18;
+  }
+  button:disabled {
+    opacity: 0.45;
+  }
+  .recent div {
+    display: flex;
+    overflow: auto;
+    gap: 18px;
+    scroll-snap-type: x mandatory;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .recent div {
+      scroll-behavior: smooth;
+    }
+  }
+  .recent :global(a) {
+    flex: 0 0 min(210px, 45%);
+    scroll-snap-align: start;
+    color: #29251f;
+    font-size: 16px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+  .recent :global(img) {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 7/8;
+    object-fit: cover;
+    border-radius: 10px;
+    display: block;
+    margin-bottom: 12px;
+  }
+</style>

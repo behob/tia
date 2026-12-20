@@ -1,3 +1,5 @@
+import { chatLink } from './quotes';
+import { site } from '../../data/site';
 import { loadCards } from './cards';
 import {
   thumbnail,
@@ -33,14 +35,13 @@ function updateCard(card: HTMLElement, p: ShopCard) {
   card.querySelector('.design-label')!.textContent = p.group || p.category;
   link(card.querySelector('.title a')!, p);
   card.querySelector('.price')!.textContent = priceLabel(p.price, p.estimate);
-  const [enquiry, zoom] = card.querySelectorAll<HTMLAnchorElement>('.shop-list a');
+  const enquiry = card.querySelector<HTMLAnchorElement>('.enquire-link')!;
   enquiry.href = enquiryHref(p);
-  enquiry.setAttribute('aria-label', 'Enquire about ' + p.name);
-  const textCta = card.querySelector<HTMLAnchorElement>('.enquire-link');
-  if (textCta) {
-    textCta.href = enquiryHref(p);
-    textCta.setAttribute('aria-label', 'Enquire about ' + p.name);
-  }
+  enquiry.setAttribute('aria-label', 'Get quote for ' + p.name);
+  const chat = card.querySelector<HTMLAnchorElement>('.card-chat')!;
+  chat.href = whatsappHref(site.phoneRaw, p, new URL(productUrl(p.id), location.origin).href);
+  chat.setAttribute('aria-label', 'WhatsApp about ' + p.name);
+  const zoom = card.querySelector<HTMLAnchorElement>('.preview-photo')!;
   zoom.href = p.images[0];
   zoom.setAttribute('aria-label', 'Enlarge ' + p.name);
 }
@@ -78,7 +79,42 @@ function browse(grid: HTMLElement) {
   let products: ShopCard[] = [];
   field.value = params.get('q') || '';
   sort.value = params.get('sort') || '';
-  if (matchMedia('(max-width:850px)').matches) grid.querySelector('details')!.open = false;
+  const mobile = matchMedia('(max-width:850px)');
+  const drawer = grid.querySelector<HTMLDialogElement>('#filter-drawer')!;
+  const open = grid.querySelector<HTMLButtonElement>('#filters-open')!;
+  const aside = grid.querySelector('aside')!;
+  const browseArea = aside.parentElement!;
+  const floating = grid.querySelector<HTMLAnchorElement>('.chat-float')!;
+  const originalChat = floating.href;
+  const chips = grid.querySelector<HTMLElement>('#active-filters')!;
+  function adapt() {
+    drawer.close();
+    open.hidden = !mobile.matches;
+    if (mobile.matches) drawer.appendChild(aside);
+    else browseArea.insertBefore(aside, browseArea.firstChild);
+  }
+  adapt();
+  mobile.addEventListener('change', adapt);
+  open.onclick = () => {
+    aside.querySelector('details')!.open = true;
+    drawer.showModal();
+  };
+  drawer.querySelector('button')!.onclick = () => drawer.close();
+  drawer.addEventListener('click', (e) => {
+    if (e.target === drawer && e.clientX < drawer.getBoundingClientRect().left) drawer.close();
+  });
+  function chip(label: string, clear: () => void) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = label + ' ×';
+    button.setAttribute('aria-label', 'Remove ' + label);
+    button.onclick = () => {
+      clear();
+      filter();
+      (chips.querySelector('button') ?? field).focus({ preventScroll: true });
+    };
+    chips.appendChild(button);
+  }
   const checked = () => [...list.querySelectorAll<HTMLInputElement>('input:checked')].map((el) => el.value);
   function types(value: string) {
     const cats = checked();
@@ -97,6 +133,23 @@ function browse(grid: HTMLElement) {
       if (active) button.closest('details')!.open = true;
     }
     const query = field.value.trim().toLowerCase();
+    const focus = type.value || cats.join(', ');
+    floating.href = focus
+      ? chatLink('Hello TIA Interior, I would like advice on ' + focus + ' designs. ' + location.origin + '/shop/')
+      : originalChat;
+    chips.replaceChildren();
+    if (query)
+      chip(field.value.trim(), () => {
+        field.value = '';
+      });
+    list.querySelectorAll<HTMLInputElement>('input:checked').forEach((box) =>
+      chip(box.value, () => {
+        box.checked = false;
+        types('');
+      }),
+    );
+    if (type.value) chip(type.value, () => types(''));
+    open.textContent = 'Filters' + (chips.childElementCount ? ' · ' + chips.childElementCount : '');
     const match = (name: string, category: string) =>
       (!cats.length || cats.includes(category)) && matchesSearch(name, query);
     if (!products.length) {
@@ -190,6 +243,7 @@ function browse(grid: HTMLElement) {
     list.querySelectorAll('details').forEach((branch) => (branch.open = false));
     types('');
     filter();
+    drawer.close();
     field.focus();
   };
   function turn(step: number) {
@@ -206,6 +260,7 @@ function browse(grid: HTMLElement) {
   });
   return ({ products: items, revision }: Awaited<ReturnType<typeof loadCards>>) => {
     products = items;
+    grid.querySelector('#loading-index')?.remove();
     for (const c of checked()) selected.add(c);
     const groups = new Map<string, Map<string, number>>();
     for (const { category, group } of items) {
@@ -305,8 +360,17 @@ function details(products: Product[]) {
   setField('url', productUrl(p.id));
   document.querySelectorAll<HTMLAnchorElement>('.whatsapp-cta').forEach((whatsapp) => {
     if (whatsapp.dataset.phone)
-      whatsapp.href = whatsappHref(whatsapp.dataset.phone, p, new URL(productUrl(p.id), location.origin).href);
+      whatsapp.href = whatsappHref(
+        whatsapp.dataset.phone,
+        p,
+        new URL(productUrl(p.id), location.origin).href,
+        Number(quantity?.value) || 1,
+      );
   });
+  section.querySelector<HTMLAnchorElement>('.quick-link')!.href = enquiryHref(p);
+  section.querySelector<HTMLAnchorElement>('.open-photo')!.href = p.images[0];
+  section.querySelector('.specs p')!.textContent =
+    specs(p) || 'Contact the studio for measurements and finish options.';
   document.querySelector('#description p')!.textContent = p.description;
   if (specs(p)) document.querySelector('#information p')!.textContent = specs(p);
   const enquiry = enquiryHref(p);
@@ -339,12 +403,50 @@ function details(products: Product[]) {
   container.hidden = !related.length;
 }
 
+const quantity = document.querySelector<HTMLInputElement>('#item-enquiry [name=quantity]');
+if (quantity) {
+  const updateQuantity = () => {
+    document.querySelectorAll<HTMLAnchorElement>('.whatsapp-cta').forEach((link) => {
+      const url = new URL(link.href);
+      const text = url.searchParams.get('text');
+      if (text)
+        url.searchParams.set(
+          'text',
+          text.replace(
+            /Quantity: \d+/,
+            'Quantity: ' + (quantity.validity.valid && quantity.value ? quantity.value : '1'),
+          ),
+        );
+      link.href = url.href;
+    });
+  };
+  if (quantity.value !== '1') updateQuantity();
+  quantity.addEventListener('input', updateQuantity);
+
+  document.querySelectorAll('.whatsapp-cta').forEach((link) =>
+    link.addEventListener('click', (e) => {
+      if (!quantity.reportValidity()) e.preventDefault();
+      else updateQuantity();
+    }),
+  );
+}
 async function refresh() {
   if (document.querySelector('[data-product][data-live]')) return;
   const grid = document.querySelector<HTMLElement>('.shop-grid');
   if (grid) {
     const apply = browse(grid);
-    apply(await loadCards());
+    const loading = grid.querySelector<HTMLElement>('#loading-index')!;
+    const timer = setTimeout(() => {
+      loading.hidden = false;
+    }, 400);
+    try {
+      apply(await loadCards());
+    } catch {
+      loading.textContent = 'Live filters unavailable. Browse the designs below or reload to retry.';
+      loading.hidden = false;
+    } finally {
+      clearTimeout(timer);
+    }
     return;
   }
   const id = document.querySelector<HTMLElement>('[data-product]')?.dataset.product || '';
