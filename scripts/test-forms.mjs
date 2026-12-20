@@ -139,15 +139,25 @@ const form = new Request('https://example.test/api/mail', { method: 'POST', body
 assert.equal((await handleForm(form, env, mock)).status, 200);
 const repeat = { ...valid, reference: crypto.randomUUID(), studio: '/portfolio/sample/' };
 reset();
-for (let i = 0; i < 2; i++) assert.equal((await handleForm(request(repeat), env, mock, save)).status, 200);
+const seen = async (ref) => accepted.some(([id]) => id === ref);
+const before = accepted.length;
+assert.equal((await handleForm(request(repeat), env, mock, save, seen)).status, 200);
+const duplicate = await handleForm(request(repeat), env, mock, save, seen);
+assert.equal(duplicate.status, 409);
+assert((await duplicate.text()).includes(repeat.reference));
+assert.equal(accepted.length, before + 1);
 assert.deepEqual(
   calls.map(([url]) => url === 'binding'),
-  [false, true, false, true],
+  [false, true, false],
 );
-assert.equal(calls[1][1].text, calls[3][1].text);
-assert(calls[3][1].text.startsWith('Enquiry: ' + repeat.reference + '\n'));
+assert(calls[1][1].text.startsWith('Enquiry: ' + repeat.reference + '\n'));
 assert.match(calls[1][1].text, /Studio page: \/portfolio\/sample\//);
 assert.equal(accepted.at(-1)[3], repeat.studio);
+const unavailable = async () => {
+  throw new Error('D1 unavailable');
+};
+assert.equal((await handleForm(request(repeat), env, mock, save, unavailable)).status, 200);
+assert.equal(calls.at(-1)[0], 'binding');
 await handleForm(request({ ...repeat, studio: '//example.org' }), env, mock, save);
 assert.equal(accepted.at(-1)[3], null);
 
@@ -195,7 +205,9 @@ const count = accepted.length;
 const outcome = handleForm(request(repeat), delayed, mock, save);
 await started.promise;
 assert.equal(accepted.length, count);
-assert.equal((await outcome).status, 502);
+const uncertain = await outcome;
+assert.equal(uncertain.status, 502);
+assert((await uncertain.text()).includes(repeat.reference));
 pending.resolve({ messageId: 'late' });
 await pending.promise;
 assert.equal(sends, 1);

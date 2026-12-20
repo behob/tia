@@ -115,18 +115,22 @@ interface Props {}
       submit.disabled = true;
       form.setAttribute('aria-busy', 'true');
       feedback.textContent = 'Sending…';
+    const submittedReference = reference;
       try {
         const body = new URLSearchParams();
         new FormData(form).forEach((value, key) => {
           if (typeof value === 'string') body.set(key, value);
         });
-        body.set('reference', reference);
+      body.set('reference', submittedReference);
         body.set('cf-turnstile-response', token);
         const response = await fetch(form.action, { method: 'POST', body, signal: AbortSignal.timeout(30000) });
         feedback.textContent = await response.text();
         feedback.classList.toggle('error', !response.ok);
         feedback.classList.toggle('success', response.ok);
-        if (response.ok) {
+      if (response.ok && submittedReference !== reference) {
+        feedback.textContent = 'Your original enquiry was sent. Your latest edits have not been sent.';
+        count('enquiry');
+      } else if (response.ok) {
           reference = crypto.randomUUID();
           started = false;
           form.reset();
@@ -137,7 +141,7 @@ interface Props {}
       } catch {
         feedback.classList.remove('success');
         feedback.classList.add('error');
-        feedback.textContent = 'The request could not be completed. Please try again or email info@tiadecors.com.';
+      feedback.textContent = `We couldn't confirm delivery. Before resending, email info@tiadecors.com with reference ${submittedReference}.`;
       } finally {
         if (widget) {
           waitForSecurity('Refreshing security check…');

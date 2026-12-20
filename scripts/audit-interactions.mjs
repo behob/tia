@@ -179,13 +179,39 @@ try {
       });
     assert.equal(await page.getByLabel('Full Name').inputValue(), 'Test Visitor');
     await page.unroute('**/api/mail');
+    const references = [];
+    await page.route('**/api/mail', (route) => {
+      references.push(new URLSearchParams(route.request().postData()).get('reference'));
+      return references.length === 1
+        ? route.abort()
+        : route.fulfill({ status: 409, body: 'We already accepted this enquiry.' });
+    });
+    const submitContact = page.getByRole('button', { name: 'Send Message' });
+    await submitContact.click();
+    await page.getByRole('status').filter({ hasText: "couldn't confirm delivery" }).waitFor();
+    assert(references[0] && (await page.getByRole('status').filter({ hasText: references[0] }).count()) === 1);
+    await submitContact.click();
+    await page.getByRole('status').filter({ hasText: 'already accepted' }).waitFor();
+    assert.equal(references[1], references[0]);
+    assert.equal(await page.getByLabel('Full Name').inputValue(), 'Test Visitor');
+    await page.unroute('**/api/mail');
+    await page.getByLabel('Full Name').fill('Updated Visitor');
+    await page.route('**/api/mail', async (route) => {
+      assert.notEqual(new URLSearchParams(route.request().postData()).get('reference'), references[0]);
+      await page.getByLabel('Full Name').fill('Edited during submission');
+      await route.fulfill({ status: 200, body: 'Sent' });
+    });
+    await submitContact.click();
+    await page.getByRole('status').filter({ hasText: 'latest edits' }).waitFor();
+    assert.equal(await page.getByLabel('Full Name').inputValue(), 'Edited during submission');
+    await page.unroute('**/api/mail');
     await page.route('**/api/mail', (route) =>
       route.fulfill({ status: 200, body: 'Thank you! Your message has been sent.' }),
     );
     await page.getByRole('button', { name: 'Send Message' }).click();
     await page.getByRole('status').filter({ hasText: 'Your message has been sent.' }).waitFor();
     assert.equal(await page.getByLabel('Full Name').inputValue(), '');
-    assert.deepEqual(await page.evaluate(() => window.conversions), ['enquiry_start', 'enquiry']);
+    assert.deepEqual(await page.evaluate(() => window.conversions), ['enquiry_start', 'enquiry', 'enquiry']);
     await page.unroute('**/api/mail');
     await page.screenshot({ path: `.astro/site-verification/contact-${width}.png`, fullPage: true });
   }

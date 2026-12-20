@@ -15,6 +15,7 @@ export async function handleForm(
   env: FormEnvironment,
   send: typeof fetch = fetch,
   accepted?: (reference: string, ids: string[], appointment: string | null, studio: string | null) => Promise<void>,
+  alreadyAccepted?: (reference: string) => Promise<boolean>,
 ) {
   const origin = request.headers.get('origin');
   if (origin && origin !== new URL(request.url).origin) return reply('Please submit the form from this website.', 403);
@@ -111,6 +112,19 @@ export async function handleForm(
       .split(',')
       .filter((v) => /^[a-z0-9-]{1,80}$/.test(v))
       .slice(0, 12);
+    // A receipt proves prior acceptance, but cannot prove the submitted details match.
+    if (alreadyAccepted && reference === field('reference')) {
+      try {
+        if (await alreadyAccepted(reference))
+          return reply(
+            `We already accepted enquiry ${reference}. We haven't sent another copy. For updates, email info@tiadecors.com with this reference.`,
+            409,
+          );
+      } catch {
+        // Keep email available during a dashboard outage.
+        console.error('Enquiry receipt lookup unavailable', reference);
+      }
+    }
     // The deadline bounds our wait only. A late acceptance is possible, so never auto-retry.
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
@@ -129,7 +143,10 @@ export async function handleForm(
       if (typeof result?.messageId !== 'string' || !result.messageId.trim()) throw new Error('Missing acceptance');
     } catch {
       console.error('Form provider failure', { reference });
-      return reply('We could not complete your request. Please try again or email info@tiadecors.com.', 502);
+      return reply(
+        `We couldn't confirm delivery. Before resending, email info@tiadecors.com with reference ${reference}.`,
+        502,
+      );
     } finally {
       clearTimeout(timer);
     }

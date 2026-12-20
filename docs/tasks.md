@@ -2,6 +2,8 @@
 
 ## Contact email migration
 
+Phase 1 local changes guard the production mail destination, suppress repeat sends for recorded references and preserve pending edits. See [retry reconciliation](runbook.md#retry-reconciliation). No deployment or migration performed.
+
 MAIL-002 completed on 21 December 2026 (Dubai). See the [contact verification](runbook.md#production-contact-verification) for live inbox and dashboard evidence. Failure and timeout tests used mocks.
 
 ## Studio reliability

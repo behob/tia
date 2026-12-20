@@ -1,6 +1,6 @@
 # Project memory
 
-Production uses Cloudflare Email Sending only. On 21 December 2026 (Dubai), [end-to-end contact verification](runbook.md#production-contact-verification) passed and the single test enquiry was closed. Keep staging free of mail bindings and form secrets (HTTP 503). Retries can duplicate email.
+Production uses Cloudflare Email Sending only. On 21 December 2026 (Dubai), [end-to-end contact verification](runbook.md#production-contact-verification) passed and the single test enquiry was closed. Keep staging free of mail bindings and form secrets (HTTP 503). Local [retry checks](runbook.md#retry-reconciliation) suppress recorded repeats. Concurrent sends and uncertain delivery can still duplicate email.
 
 [Studio reliability](tasks.md#studio-reliability) adds inbox-matched receipt recovery, quotation edit warnings and expanded release checks locally. Use `npm run test:restore` for synthetic D1 exports. Current restore verification requires a 0017 or newer ledger. No live rollout in this batch.
 

@@ -165,8 +165,10 @@ The email reference matched one accepted receipt and one enquiry in production D
 
 Staging had no mail binding or form secrets and returned HTTP 503. Provider rejection and timeout checks used mocks. No production configuration changes were needed.
 
-### Retry and reconciliation
+### Retry reconciliation
 
-The browser blocks concurrent submits and reuses a UUID until input or success. Previously [Resend](https://resend.com/docs/dashboard/emails/idempotency-keys) deduplicated identical requests with `enquiry/<uuid>` for 24 hours. The [Workers API](https://developers.cloudflare.com/email-service/api/send-emails/workers-api/) documents no equivalent key or cancellation. Each validated request attempts one send, without fallback. Missing configuration returns 503. Rejection, missing message ID or a 15-second deadline returns 502 without dashboard capture. A message ID confirms acceptance only. Dashboard failure after acceptance still returns success.
+The browser blocks concurrent submissions and keeps the same reference until input changes or a send succeeds. Edits made while a request is pending remain in the form. After Turnstile passes, the Worker looks up a supplied reference in D1. An accepted receipt or form lead returns HTTP 409 without another send, CRM write or conversion. The visitor keeps their entries. A reference alone cannot confirm that the contents match.
 
-A timeout can leave an accepted email without a receipt. A lost HTTP response can also trigger a visitor retry after success. Either can produce duplicate emails. Compare inbox references and content before acting. D1 deduplicates by reference only. Use dashboard recovery for matched receipts missing a lead. If no receipt exists, reconcile manually against the inbox and failure logs. Edited or reloaded forms can have new references.
+Missing configuration returns 503. Each eligible request attempts one send. Rejection, missing message ID or the 15-second deadline returns 502 without dashboard capture. A message ID confirms provider acceptance only. Dashboard failure after acceptance still returns success. If the receipt lookup fails, the Worker logs the reference and continues sending to keep enquiries available.
+
+A late acceptance, simultaneous requests, missing records, database outage or new reference can still produce duplicate emails. Compare inbox references and content before acting. Use dashboard recovery for inbox-matched receipts missing a lead. If no receipt exists, reconcile manually against the inbox and failure logs. Never replay uncertain submissions automatically.
