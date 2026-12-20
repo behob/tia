@@ -16,7 +16,7 @@ Local verification and live-service checks are distinct. Follow the release guid
 - **Deployment:** Cloudflare Workers (via @astrojs/cloudflare)
 - **Styling:** SCSS (via sass-embedded)
 - **TypeScript:** Strict mode
-- **Email:** Resend (contact enquiries and optional newsletter subscriptions), protected by Cloudflare Turnstile
+- **Email:** [Cloudflare Email Sending](docs/runbook.md#contact-email-cutover) for enquiries and Resend Contacts for newsletter subscriptions, protected by Cloudflare Turnstile
 - **Blog:** [Manage articles](docs/blog-admin.md) at `/admin/blog/` with Cloudflare Access, D1 and private R2. Apply local migrations before developing with live blog routes.
 - **Shop:** Design catalogue/enquiry storefront at `/shop/` (about 1,395 designs) backed by Cloudflare D1 `tia-shop` (`SHOP_DB`) and private R2 `tia-shop-media` (`SHOP_MEDIA`), with a Cloudflare Access-protected admin at `/admin/`. See [shop administration](docs/shop-admin.md).
 
@@ -48,8 +48,9 @@ The official Astro Docs MCP server is registered in the local Codex configuratio
 
 | Variable | Description |
 |----------|-------------|
-| `CONTACT_EMAIL` | Where contact form submissions are sent |
-| `SENDER_EMAIL` | Sender address on a verified Resend domain |
+| `CONTACT_EMAIL` | Must match the CONTACT_MAIL destination info@tiadecors.com |
+| `CONTACT_SENDER_EMAIL` | Bare address on an active Cloudflare Email Sending domain |
+| `SENDER_EMAIL` | Legacy Resend sender retained for rollback |
 | `RESEND_API_KEY` | Resend API key; Contacts access is required for newsletter subscriptions |
 | `TURNSTILE_SECRET_KEY` | Server-side Cloudflare Turnstile secret |
 | `PUBLIC_TURNSTILE_SITE_KEY` | Public Turnstile site key supplied at build time |

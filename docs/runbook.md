@@ -150,3 +150,17 @@ The branch requires [0014](../migrations/0014_studio_entries.sql), [0015](../mig
 On 20 December 2026, staging and then production applied 0014 through 0017 via the Cloudflare D1 API. Both ledgers, tables, views, indexes and triggers were checked. Both quick checks returned OK and foreign-key checks found no violations. Both databases retained 1,404 products, 15 posts and zero enquiries, overrides or studio photos. Production retained all 83 category conversions and staging had no conversion rows.
 
 Recovery uses Cloudflare Time Travel bookmarks in the ignored `.wrangler/backups/studio-0017/` directory. No SQL export was downloaded. The verified backup matched all 2,790 staging and 2,823 production R2 objects. The staging Worker still predates studio routes. Its matching smoke suite passed and the newer suite returned 404 on `/admin/studio/`. Authenticated edits and quotation creation were tested locally only.
+
+## Contact email cutover
+
+Local candidate only. Keep the existing Worker live until ready. Main publishes automatically.
+
+1. In the Worker account, choose a Cloudflare DNS domain and [onboard it for Email Sending](https://developers.cloudflare.com/email-service/get-started/send-emails/). The recipient is verified, but sender onboarding is pending. Review bounce MX and SPF at `cf-bounce`, DKIM at `cf-bounce._domainkey` and DMARC at `_dmarc` (default reject if absent). Check existing mail alignment before approving records. Preserve inbound MX and Resend records. Wait for active status and DNS propagation (up to 24 hours).
+2. Set runtime `CONTACT_SENDER_EMAIL` to a bare mailbox on that domain and confirm `CONTACT_EMAIL=info@tiadecors.com`. Both Wrangler files restrict `CONTACT_MAIL` to this address. Check the final Worker config retains it. No Cloudflare email API key is needed. Keep the matching Turnstile build key and runtime secret, Resend Contacts key, newsletter flag and old Resend sender for rollback. Leave staging secrets absent unless separately authorized. Staging also targets the real inbox.
+3. After separate authorization, check one controlled enquiry in the inbox, reply target, reference and dashboard. Monitor 502/503 rates and missing leads. Roll back to the prior Worker with its original bindings if needed. Never replay uncertain submissions automatically.
+
+### Retry and reconciliation
+
+The browser blocks concurrent submits and reuses a UUID until input or success. Previously [Resend](https://resend.com/docs/dashboard/emails/idempotency-keys) deduplicated identical requests with `enquiry/<uuid>` for 24 hours. The [Workers API](https://developers.cloudflare.com/email-service/api/send-emails/workers-api/) documents no equivalent key or cancellation. Each validated request attempts one send, without fallback. Missing configuration returns 503. Rejection, missing message ID or a 15-second deadline returns 502 without dashboard capture. A message ID confirms acceptance only. Dashboard failure after acceptance still returns success.
+
+A timeout can leave an accepted email without a receipt. A lost HTTP response can also trigger a visitor retry after success. Either can produce duplicate emails. Compare inbox references and content before acting. D1 deduplicates by reference only. Use dashboard recovery for matched receipts missing a lead. If no receipt exists, reconcile manually against the inbox and failure logs. Edited or reloaded forms can have new references.

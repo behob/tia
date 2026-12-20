@@ -24,7 +24,7 @@ This codebase was originally migrated from an HTML5/CSS3/jQuery creative agency 
 - **Language**: TypeScript 5.9 (`strict: true`)
 - **Linting & Formatting**: ESLint (`eslint-plugin-astro`), Prettier (`prettier-plugin-astro`)
 - **Integrations**: `@astrojs/sitemap`
-- **Email Delivery**: Resend + Cloudflare Turnstile bot verification (`src/pages/api/mail.ts`)
+- **Email Delivery**: Cloudflare Email Sending for enquiries, Resend Contacts for newsletters + Cloudflare Turnstile bot verification (`src/pages/api/mail.ts`)
 - **Shop**: Design catalogue/enquiry storefront at `/shop/` (about 1,395 designs, no checkout). Cloudflare D1 `tia-shop` bound as `SHOP_DB`, private R2 `tia-shop-media` bound as `SHOP_MEDIA`, Cloudflare Access-protected admin at `/admin/`. Read [docs/shop-admin.md](docs/shop-admin.md) before touching shop code, storage, or migrations; never configure `SHOP_TEST_PUBLIC_KEY` remotely.
 
 ---

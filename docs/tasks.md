@@ -1,5 +1,9 @@
 # Tasks and progress
 
+## Contact email migration
+
+Prepared locally with mocked acceptance, rejection, timeout and retry checks. MAIL-002 remains blocked pending [cutover prerequisites](runbook.md#contact-email-cutover) and authorized inbox verification.
+
 ## Studio reliability
 
 Local work on top of `2a15893` follows the [five-hour plan](next-five-hours.md). No migration or release is required to run the tests.
