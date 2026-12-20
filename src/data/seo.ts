@@ -44,9 +44,9 @@ export const defaultPageMeta = {
 
 export const routeMeta = {
   '/': {
-    title: 'TIA Interior - Architecture & Interior Design',
+    title: 'Interior design studio in Dubai - TIA Interior',
     description:
-      'TIA Interior - Luxury interior design and architecture studio in Dubai. Transform your vision into beautifully crafted spaces.',
+      'Explore Dubai interiors for homes and businesses, browse designs and request a quote for design, fit-out or custom furniture.',
     schemaType: 'home',
   },
   '/about': {
@@ -56,19 +56,21 @@ export const routeMeta = {
     schemaType: 'about',
   },
   '/service': {
-    title: 'Services - TIA Interior',
+    title: 'Residential interior design in Dubai - TIA Interior',
     description:
-      'Explore our comprehensive interior design services including residential, commercial, and hospitality design.',
+      'Explore interior design for Dubai apartments and villas, from space planning to finishes. Request a quote for your home.',
     schemaType: 'service',
   },
   '/service-2': {
-    title: 'Fit-Out & Execution - TIA Interior',
-    description: 'Our fit-out and execution services bring your interior design vision to life with precision.',
+    title: 'Interior fit-out in Dubai - TIA Interior',
+    description:
+      'Explore fit-out services for homes and commercial spaces in Dubai and request a quote for your project.',
     schemaType: 'service',
   },
   '/service-3': {
-    title: 'Custom Furniture - TIA Interior',
-    description: 'Custom furniture design and manufacturing for luxury interior spaces.',
+    title: 'Custom furniture in Dubai - TIA Interior',
+    description:
+      'Explore custom furniture and joinery for Dubai interiors. Share your measurements and preferred finishes to request a quote.',
     schemaType: 'service',
   },
   '/service-details': {
