@@ -40,6 +40,9 @@ const message = [
     </section>
   )
 }
+<nav aria-label="Explore the studio">
+  <a href={project ? '/service/' : '/portfolio/'}>{project ? 'Browse all services' : 'Browse portfolio'} ↗</a>
+</nav>
 <div class="studio-enquiry">
   <a href={'/contact/?topic=' + encodeURIComponent(fields.title) + '#enquiry'}
     >{project ? 'Request a similar project' : 'Request a quote'}</a

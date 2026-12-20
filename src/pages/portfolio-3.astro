@@ -1,5 +1,5 @@
 ---
-import OptimizedImage from '../components/ui/StudioImage.astro';
+import PortfolioGrid from '../components/sections/PortfolioGrid.astro';
 import Layout from '../layouts/Layout.astro';
 import PageHeader from '../components/ui/PageHeader.astro';
 
@@ -9,35 +9,5 @@ const { fields, meta, projects } = await listing('/portfolio-3/', Astro.isPreren
 
 <Layout {...meta}>
   <PageHeader title={fields.title} currentPage="Hospitality Projects" />
-  <div class="container pt-50"><p>{fields.summary}</p></div>
-
-  <section class="project-section-inner bg-grey pt-130 pb-130">
-    <div class="container container-2">
-      <div class="project-item-wrap-2">
-        {
-          projects.map((p) => (
-            <div class="project-item-2 antra-hover-view">
-              <div class="project-thumb">
-                <a href={p.href}>
-                  <OptimizedImage src={p.image} alt={p.alt} loading="lazy" />
-                </a>
-                <ul>
-                  <li>{p.category}</li>
-                  <li>{p.projectType}</li>
-                </ul>
-              </div>
-              <div class="project-content">
-                <h3 class="title">
-                  <a href={p.href}>{p.title}</a>
-                </h3>
-                <p>
-                  {p.location} <br /> {p.year}
-                </p>
-              </div>
-            </div>
-          ))
-        }
-      </div>
-    </div>
-  </section>
+  <PortfolioGrid projects={projects} intro={fields.summary} />
 </Layout>

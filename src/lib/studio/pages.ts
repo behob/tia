@@ -308,6 +308,8 @@ export async function listing(path: string, snapshot: boolean) {
     projects.map((p) => projectPath(p.slug)),
     (p) => p.path,
   );
+  const featured = (href: string) => pages.get(href)!.fields.featured === 'yes';
+  projectLinks.sort((a, b) => Number(featured(b)) - Number(featured(a)));
   const cardsForPath =
     path === '/service/'
       ? [...featureServices, ...iconServices]
@@ -342,6 +344,7 @@ export async function listing(path: string, snapshot: boolean) {
       const f = pages.get(href)!.fields;
       return {
         href,
+        featured: featured(href),
         title: f.title,
         category: f.category || pages.get(href)?.categories?.[0] || fields.title,
         image: f.cardImage,

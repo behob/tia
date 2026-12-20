@@ -1,5 +1,5 @@
 ---
-import OptimizedImage from '../components/ui/StudioImage.astro';
+import PortfolioGrid from '../components/sections/PortfolioGrid.astro';
 import Layout from '../layouts/Layout.astro';
 import PageHeader from '../components/ui/PageHeader.astro';
 import NewsletterSection from '../components/sections/NewsletterSection.astro';
@@ -10,43 +10,7 @@ const { fields, meta, projects } = await listing('/portfolio-2/', Astro.isPreren
 
 <Layout {...meta}>
   <PageHeader title={fields.title} currentPage="Commercial Projects" />
-  <div class="container pt-50"><p>{fields.summary}</p></div>
-
-  <section class="project-section-inner pt-130 pb-130">
-    <div class="container">
-      <div class="row gy-5">
-        {
-          projects.map((p) => (
-            <div class="col-lg-4 col-md-6">
-              <div class="project-item-3">
-                <div class="project-img">
-                  <OptimizedImage src={p.image} alt={p.alt} loading="lazy" />
-                </div>
-                <div class="project-content">
-                  <ul>
-                    <li>
-                      <a href={p.href}>{p.category}</a>
-                    </li>
-                    <li>
-                      <a href={p.href}>{p.projectType}</a>
-                    </li>
-                  </ul>
-                  <h3 class="title">
-                    <a href={p.href}>{p.title}</a>
-                  </h3>
-                  <span>
-                    {p.location}
-                    <br />
-                    {p.year}
-                  </span>
-                </div>
-              </div>
-            </div>
-          ))
-        }
-      </div>
-    </div>
-  </section>
+  <PortfolioGrid projects={projects} intro={fields.summary} />
 
   <NewsletterSection />
 </Layout>

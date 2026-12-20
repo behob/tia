@@ -22,7 +22,7 @@ export async function createEntry(db: D1Database, data: FormData) {
     if (!original?.fields.heroImage || original.group !== data.get('group'))
       throw new ShopError('Choose a detail page from this section.');
     for (const key of Object.keys(fields))
-      if (!/Image$|Alt$|^(gallery|client|related|seoTitle|seoDescription)$/.test(key))
+      if (!/Image$|Alt$|^(gallery|featured|client|related|seoTitle|seoDescription)$/.test(key))
         fields[key] = original.fields[key] || '';
   }
   fields.title = title;

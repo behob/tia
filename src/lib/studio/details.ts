@@ -36,6 +36,7 @@ export function extraFields(project: boolean): Record<string, string> {
     ...Object.fromEntries(
       Object.values(sections(project)).flatMap((group) => Object.keys(group).map((key) => [key, ''])),
     ),
+    ...(project ? { featured: '' } : {}),
     related: '',
     chatIntro: '',
     gallery: '[]',

@@ -1,4 +1,5 @@
 ---
+import DesignViewer from './DesignViewer.astro';
 import { galleryItems, galleryUrl, sections } from '../../lib/studio/details';
 import type { Fields } from '../../lib/studio/pages';
 interface Props {
@@ -51,10 +52,16 @@ const groups = Object.entries(sections(project))
           <h2 class="details-title-2">
             {index ? (project ? 'Project gallery' : 'Service gallery') : 'Before and after'}
           </h2>
-          <div class:list={['photos', { single: items.length === 1 }]}>
+          <div class:list={['photos', { single: items.length === 1, pair: index === 0 }]}>
             {items.map((p) => (
               <figure>
-                <a href={galleryUrl(p.id)} target="_blank" rel="noopener" aria-label={'Open full image · ' + p.alt}>
+                <a
+                  class="open-photo"
+                  href={galleryUrl(p.id)}
+                  target="_blank"
+                  rel="noopener"
+                  aria-label={'Open full image · ' + p.alt}
+                >
                   <img
                     loading="lazy"
                     decoding="async"
@@ -78,7 +85,44 @@ const groups = Object.entries(sections(project))
       ),
   )
 }
+{photos.length > 0 && <DesignViewer />}
 <style>
+  .photos a {
+    position: relative;
+    display: block;
+    cursor: zoom-in;
+  }
+  .photos a::after {
+    content: '↗';
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    width: 40px;
+    line-height: 40px;
+    text-align: center;
+    background: white;
+    border-radius: 50%;
+    color: #232521;
+  }
+  .pair figure {
+    position: relative;
+  }
+  .pair strong {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    background: #212420;
+    color: white;
+    border-radius: 25px;
+    padding: 5px 14px;
+    pointer-events: none;
+  }
+  .studio-details h2 {
+    font-size: clamp(28px, 3.1vw, 42px);
+    line-height: 1.15;
+    margin-bottom: 24px;
+  }
+
   .studio-details {
     margin: 40px 0;
     overflow-wrap: anywhere;

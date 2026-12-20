@@ -211,6 +211,7 @@ export async function checkStudio(page, base, headers) {
   await form.locator('[name=title]').fill('Studio check project');
   await form.locator('[name=location]').fill('Example location');
   await form.locator('[name=brief]').fill('A private test brief');
+  await form.locator('[name=featured]').check();
   await form.locator('[name=area]').fill('240 m²');
   await form.locator('[name=solution]').fill('A flexible layout');
   await form.locator('summary').filter({ hasText: 'Related services' }).click();
@@ -254,6 +255,12 @@ export async function checkStudio(page, base, headers) {
       .status,
     409,
   );
+  await page.goto(base + '/portfolio-2/');
+  assert.equal(await page.locator('#projects article a').first().getAttribute('href'), project);
+  assert.equal(await page.locator('#projects nav [aria-current=page]').innerText(), 'Commercial');
+  await noOverflow();
+  assert.ok(await page.locator('h1').evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
+  await snapshot('commercial');
   await page.goto(base + project);
   await noOverflow();
   assert.doesNotMatch(await page.locator('.project-details-meta').innerText(), /Client/i);
@@ -263,6 +270,13 @@ export async function checkStudio(page, base, headers) {
     .first()
     .evaluate((img) => img.decode());
   await snapshot('case-study');
+  await page.locator('figure .open-photo').first().click();
+  await page.locator('#photo-zoom').click();
+  assert.equal(await page.locator('#photo-zoom').getAttribute('aria-pressed'), 'true');
+  await page.locator('#photo-zoom').click();
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await page.locator('#design-viewer img').getAttribute('alt'), 'Finished layout');
+  await page.keyboard.press('Escape');
   assert.match(await page.locator('.project-details-wrap').innerText(), /A flexible layout/);
   assert.equal(await page.locator('figure img').count(), 3);
   assert.match(await page.locator('figure').first().innerText(), /Before/);

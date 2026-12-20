@@ -1,0 +1,207 @@
+---
+import StudioImage from '../ui/StudioImage.astro';
+import type { listing } from '../../lib/studio/pages';
+interface Props {
+  projects: Awaited<ReturnType<typeof listing>>['projects'];
+  intro: string;
+}
+const { projects, intro } = Astro.props;
+const categories = [
+  ['Residential', '/portfolio/'],
+  ['Commercial', '/portfolio-2/'],
+  ['Hospitality', '/portfolio-3/'],
+];
+---
+
+<section class="work container container-2" id="projects">
+  <div class="overview">
+    <p>{intro}</p>
+    <nav aria-label="Project categories">
+      {
+        categories.map(([label, path]) => (
+          <a
+            href={path + '#projects'}
+            aria-current={Astro.url.pathname.replace(/\/?$/, '/') === path ? 'page' : undefined}
+          >
+            {label}
+          </a>
+        ))
+      }
+    </nav>
+  </div>
+  <div class="grid">
+    {
+      projects.map((p, i) => (
+        <article class:list={{ feature: p.featured }}>
+          <a href={p.href}>
+            <div class="photo">
+              <StudioImage
+                src={p.image}
+                alt={p.alt}
+                sizes={p.featured ? '100vw' : '(max-width: 720px) 100vw, 50vw'}
+                loading={i === 0 ? 'eager' : 'lazy'}
+              />
+              {p.featured && <span>Featured project</span>}
+            </div>
+            <div class="meta">
+              <small>{[p.category, p.location, p.year].filter(Boolean).join(' · ')}</small>
+              <h2>
+                {p.title} <span aria-hidden="true">↗</span>
+              </h2>
+            </div>
+          </a>
+        </article>
+      ))
+    }
+  </div>
+  <div class="next">
+    <h2>Planning your own space?</h2><a href="/service/">Explore services ↗</a><a
+      href={'/contact/?topic=' +
+        encodeURIComponent(
+          categories.find(([, path]) => Astro.url.pathname.replace(/\/?$/, '/') === path)?.[0] + ' interior design',
+        ) +
+        '#enquiry'}>Request a quote ↗</a
+    >
+  </div>
+</section>
+<style>
+  .work {
+    padding-block: clamp(36px, 6vw, 90px);
+    scroll-margin-top: 80px;
+  }
+  .overview,
+  .next,
+  nav {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .overview {
+    justify-content: space-between;
+    margin-bottom: 36px;
+    gap: 24px;
+  }
+  .overview p {
+    margin: 0;
+    max-width: 620px;
+    font-size: clamp(17px, 1.4vw, 22px);
+    line-height: 1.55;
+  }
+  nav a,
+  .next a {
+    padding: 12px 18px;
+    font-weight: 500;
+    border: 1px solid #c3bdaf;
+    border-radius: 28px;
+    color: #1d231f;
+  }
+  nav a[aria-current],
+  nav a:hover,
+  .next a:last-child {
+    background: #1d231f;
+    color: #fff;
+    border-color: #1d231f;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 42px 28px;
+  }
+  article a {
+    display: block;
+    color: #242823;
+    overflow-wrap: anywhere;
+  }
+  .feature {
+    grid-column: 1/-1;
+  }
+  .photo {
+    position: relative;
+    overflow: hidden;
+    border-radius: 12px;
+    background: #efeae1;
+  }
+  .photo :global(img) {
+    display: block;
+    aspect-ratio: 1.4;
+    width: 100%;
+    height: auto;
+    object-fit: cover;
+  }
+  .feature .photo :global(img) {
+    aspect-ratio: 2.2;
+  }
+  .photo span {
+    position: absolute;
+    top: 18px;
+    left: 18px;
+    background: #fff;
+    color: #252822;
+    font-size: 14px;
+    padding: 7px 16px;
+    border-radius: 24px;
+  }
+  .meta {
+    padding-top: 18px;
+  }
+  .meta small {
+    color: #745b3a;
+    font-size: 13px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  h2 {
+    font-size: clamp(26px, 2.45vw, 42px);
+    margin: 6px 0;
+    line-height: 1.15;
+    display: flex;
+    justify-content: space-between;
+  }
+  .next {
+    margin-top: 55px;
+    border-top: 1px solid #c3bdaf;
+    padding-top: 34px;
+  }
+  .next h2 {
+    margin-right: auto;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .photo :global(img) {
+      transition: transform 0.45s;
+    }
+    a:is(:hover, :focus-visible) .photo :global(img) {
+      transform: scale(1.04);
+    }
+  }
+  @media (max-width: 720px) {
+    .grid {
+      grid-template-columns: 1fr;
+      gap: 26px;
+    }
+    .feature .photo :global(img) {
+      aspect-ratio: 1.3;
+    }
+    nav {
+      gap: 5px;
+    }
+    nav a {
+      font-size: 13px;
+      padding: 10px 9px;
+    }
+    .next a {
+      display: block;
+      width: 100%;
+      text-align: center;
+    }
+  }
+</style>
+
+<style is:global>
+  @media (max-width: 767px) {
+    body:has(#projects article) .page-header .page-header-content .title {
+      font-size: min(11vw, 56px);
+      overflow-wrap: anywhere;
+    }
+  }
+</style>

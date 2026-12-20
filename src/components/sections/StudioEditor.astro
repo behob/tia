@@ -299,7 +299,12 @@ const edit = (p: StudioPage) => '?page=' + encodeURIComponent(p.path);
                     {keys
                       .filter((k) => section(k) === name)
                       .map((key) =>
-                        key === 'related' ? (
+                        key === 'featured' ? (
+                          <label class="choice">
+                            <input type="checkbox" name="featured" value="yes" checked={fields.featured === 'yes'} />
+                            Feature at the top of this project listing
+                          </label>
+                        ) : key === 'related' ? (
                           <details>
                             <summary>Related {project ? 'services' : 'projects'} · choose up to six</summary>
                             {links.map((p) => (

@@ -43,7 +43,8 @@ export async function publish(db: D1Database, data: FormData) {
   const uploads: { key: string; name: string; id: string; bytes: ArrayBuffer; width: number; height: number }[] = [];
   for (const [key, initial] of Object.entries(original.fields)) {
     const value = data.get(key);
-    if (key === 'gallery') {
+    if (key === 'featured') fields.featured = value === 'yes' ? 'yes' : '';
+    else if (key === 'gallery') {
       fields.gallery = await galleryData(db, path, value, original.group === 'Portfolio');
     } else if (key === 'related') {
       const links = data.getAll(key);
@@ -153,7 +154,7 @@ export async function publish(db: D1Database, data: FormData) {
   const previous = JSON.stringify(
     Object.fromEntries(
       Object.entries(current.fields).filter(
-        ([key]) => !key.endsWith('Image') && !['gallery', 'client', 'related'].includes(key),
+        ([key]) => !key.endsWith('Image') && !['gallery', 'client', 'related', 'featured'].includes(key),
       ),
     ),
   );
