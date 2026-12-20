@@ -28,7 +28,7 @@ The D1 blog checks publication dates at request time in UTC. Static collection c
 
 **Current delivery baseline (working MVP, inferred; formal product sign-off TBD):** public studio/sector/service/project pages, a D1 blog and three archive presentations, article/taxonomy routes, search, accessible shared navigation, social icons, project enquiry forms, SEO metadata, optimized images, and repeatable verification.
 
-**Explicit constraints for this phase:** keep existing staff, testimonials, awards, statistics and project claims visible pending owner review. Preserve the template's designs. Email/newsletter configuration was activated on 22 September 2026; real sends, subscriber creation and campaigns still require their own authorization and verification.
+**Explicit constraints for this phase:** keep existing staff, testimonials, awards, statistics and project claims visible pending owner review. Preserve the template's designs. Contact forms use [Cloudflare Email Sending](runbook.md#contact-email-cutover) only. Newsletter signup is retired. Real delivery tests require explicit authorization.
 
 **Potential follow-up work, not committed features:** remaining legacy-script reduction, editorial approval, and authorized live form tests. Production performance measurement, native HTTP redirect verification and the focused accessibility fixes are complete. See [tasks](tasks.md).
 
@@ -48,7 +48,7 @@ The D1 blog checks publication dates at request time in UTC. Static collection c
 
 ## Success measures and product decisions
 
-Technical release measures: the relevant checks and full release verification pass; blog acceptance criteria above hold; public assets contain no configured private keys; live routes return expected statuses. Once activated, owner-approved delivery/subscription tests must succeed. Dated results are in [launch readiness](launch-readiness.md), not evidence of perpetual health.
+Technical release measures: the relevant checks and full release verification pass; blog acceptance criteria above hold; public assets contain no configured private keys; live routes return expected statuses. Use mocked email tests unless the owner explicitly authorizes a real delivery check. Dated results are in [launch readiness](launch-readiness.md), not evidence of perpetual health.
 
 **TBD:** qualified-enquiry/conversion targets, traffic baseline, performance/SLO targets, supported-browser policy, content approval owner and cadence, final business claims, retention/privacy policy, and the fate of directly accessible demo pages. No analytics events or legal policies are implied by this document.
 

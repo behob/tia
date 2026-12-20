@@ -6,7 +6,7 @@ Updated 19 September 2026. Changes are local; this work does not deploy the webs
 |---|---|---|
 | 1 | Repair Cloudflare contact bindings | API routes read `env` from `cloudflare:workers`. Shared server validation handles malformed input, limits, origins, provider failures and timeouts. |
 | 2 | Make enquiry forms consistent | Contact and sector forms share `ContactForm`, Turnstile and accessible feedback. Inactive comment/review submission controls were replaced with enquiry links. Existing review text remains. |
-| 3 | Connect newsletter subscriptions | Newsletter forms post to `/api/newsletter`, require consent and Turnstile, and create a Resend contact. Activation requires the configuration below. |
+| 3 | Newsletter subscriptions | Retired in PR #9. The website offers project enquiries instead. |
 | 4 | Implement search | `/search` indexes published articles, project records and studio/sector/service pages. Header and blog sidebar searches work; results can be bookmarked. Without JavaScript the full index remains available. |
 | 5 | Review business claims | **Retained at the owner's request.** Existing staff, testimonials, awards and statistics still need owner review. Migrated business records carry `reviewStatus: pending`; this flag does not hide them. |
 | 6 | Complete short articles | Seven teaser-only posts now have full articles. Blog records support draft/published status and modification dates. Original weekly publication dates remain intact. |
@@ -25,13 +25,11 @@ Updated 19 September 2026. Changes are local; this work does not deploy the webs
 | 19 | Add a real not-found page | `404.astro` produces the custom 404 document. |
 | 20 | Automate verification | GitHub Actions runs build, diagnostics, deployment dry-run, lint, content/SEO/link/assets checks, mocked form tests and browser checks. Worker observability is enabled; no deployment job is added. |
 
-## Email and newsletter configuration
+## Contact form configuration
 
-Set `CONTACT_EMAIL`, `SENDER_EMAIL`, `RESEND_API_KEY` and `TURNSTILE_SECRET_KEY` as Worker secrets. The sender domain must be verified in Resend. Set `PUBLIC_TURNSTILE_SITE_KEY` in the build environment; it is a public key embedded in static forms. Register the actual site hostname in Turnstile.
+Production uses [Cloudflare Email Sending](runbook.md#contact-email-cutover) and Turnstile. Keep staging without a mail binding or form secrets. A valid staging enquiry returns HTTP 503.
 
-Newsletter activation additionally requires `NEWSLETTER_ENABLED=true` in Worker bindings and a Resend API key with Contacts access. The endpoint uses the current Contacts API, not the deprecated Audiences API. It adds subscribers to the account contact list; it does not send a campaign. Keep the flag off until the correct account and permissions are confirmed. Campaigns must provide the unsubscribe mechanism promised by the form. No real email or subscription was created during verification.
-
-The forms report provider/configuration failures honestly, preserve input on failure, reset Turnstile after each attempt, and offer the studio email as a fallback. Provider logs exclude form content, addresses and tokens. Newsletter consent is explicit in the submitted request; a separate consent-history or double-opt-in system is not included.
+The contact form reports delivery failures and preserves input for retry. Use mocked delivery for automated checks.
 
 ## Publishing content
 
@@ -49,12 +47,11 @@ Image verification is deliberately separate: `npm run audit:images` checks decod
 
 The automated budgets prevent legacy scripts returning to simple pages and cap homepage legacy JS. They are regression checks, not measured field Core Web Vitals or a Lighthouse score. Recheck real-user performance and delivery after deployment.
 
-Verification results: 95 route pages passed SEO/link checks, 71 collection records passed content checks, and 491 generated image variants passed decoded-width checks. The 15 published blogs passed all three views and both pages on desktop and mobile. Homepage legacy scripts decreased from 19 to 11 (481,191 uncompressed bytes); blog and contact pages load none of that legacy stack. The local Worker returned the custom missing-page document with HTTP 404 and rejected invalid contact/newsletter requests with HTTP 400.
+Historical verification results (September 2026): 95 route pages passed SEO/link checks, 71 collection records passed content checks, and 491 generated image variants passed decoded-width checks. The 15 published blogs passed all three views and both pages on desktop and mobile. Homepage legacy scripts decreased from 19 to 11 (481,191 uncompressed bytes); blog and contact pages load none of that legacy stack. The local Worker returned the custom missing-page document with HTTP 404 and rejected invalid contact/newsletter requests with HTTP 400.
 
 ## References
 
 - [Astro Cloudflare adapter](https://docs.astro.build/en/guides/integrations-guide/cloudflare/)
 - [Astro images](https://docs.astro.build/en/guides/images/)
 - [Astro content collections](https://docs.astro.build/en/guides/content-collections/)
-- [Resend Contacts API](https://resend.com/docs/api-reference/contacts/create-contact)
 - [Turnstile server validation](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/)
