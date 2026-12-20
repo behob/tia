@@ -1,3 +1,4 @@
+import { uploadGallery } from '../../lib/studio/gallery';
 import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
 import { identity, protect } from '../../lib/shop/access';
@@ -21,6 +22,7 @@ export const POST: APIRoute = async ({ request, url }) => {
   try {
     const data = await request.formData().catch(() => null);
     if (!data) return reply('Invalid form.', 400);
+    if (data.get('action') === 'upload') return Response.json(await uploadGallery(env.SHOP_DB, data), { headers });
     return Response.json(await publish(env.SHOP_DB, data), { headers });
   } catch (e) {
     return e instanceof ShopError

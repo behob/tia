@@ -1,3 +1,4 @@
+import { extraFields } from './details';
 import { env } from 'cloudflare:workers';
 import { portfolioDetailPages } from '../../data/detailPages';
 import { portfolioDetail } from '../../data/portfolio';
@@ -18,6 +19,8 @@ export interface StudioPage {
   group: string;
   fields: Fields;
   revision: number;
+  updated?: string;
+  categories?: string[];
 }
 const originals = new Map<string, StudioPage>();
 function add(path: string, group: string, fields: Fields) {
@@ -106,6 +109,7 @@ for (const s of [
   },
 ]) {
   const fields: Fields = {
+    ...extraFields(false),
     title: s.title,
     summary: summaries[s.detailSlug] ?? s.desc,
     seoTitle: s.title + ' in Dubai | TIA Interior',
@@ -122,7 +126,7 @@ for (const s of [
     rightImage: '/assets/img/service/service-details-img-3.webp',
     rightAlt: 'Double-height living area with wood panelling and a floating staircase',
   };
-  const tile = [...featureServices, ...fitOutServices, ...customFurnitureServices].find(
+  const tile = [...featureServices, ...fitOutServices, ...customFurnitureServices, ...iconServices].find(
     (item) => item.detailSlug === s.detailSlug,
   );
   if (tile) {
@@ -137,7 +141,13 @@ for (const s of [
     fields['question' + i] = f.question;
     fields['answer' + i] = f.answer;
   });
-  add(s.detailSlug ? serviceHref(s.detailSlug) : '/service-details/', 'Services', fields);
+  const path = s.detailSlug ? serviceHref(s.detailSlug) : '/service-details/';
+  add(path, 'Services', fields);
+  originals.get(path)!.categories = [
+    [...featureServices, ...iconServices],
+    fitOutServices,
+    customFurnitureServices,
+  ].flatMap((items, i) => (items.some((item) => item.detailSlug === s.detailSlug) ? [hubs[i][2]] : []));
 }
 export const projectPaths: Record<string, string> = {
   residential: '/portfolio/',
@@ -148,6 +158,7 @@ export const projectPaths: Record<string, string> = {
 for (const p of [...portfolioDetailPages, portfolioDetail]) {
   const edition = p.title === 'Coastal Harmony Home' ? ' · ' + p.date : '';
   const fields: Fields = {
+    ...extraFields(true),
     title: p.title,
     category: p.category,
     location: 'Dubai, UAE',
@@ -174,7 +185,10 @@ for (const p of [...portfolioDetailPages, portfolioDetail]) {
     fields['room' + i] = r.label;
     fields['size' + i] = r.size;
   });
-  add(p.listingGroup === 'legacy' ? '/portfolio-details/' : '/portfolio/' + p.slug + '/', 'Portfolio', fields);
+  const path = p.listingGroup === 'legacy' ? '/portfolio-details/' : '/portfolio/' + p.slug + '/';
+  add(path, 'Portfolio', fields);
+  originals.get(path)!.categories =
+    p.listingGroup === 'legacy' ? [] : [p.listingGroup[0].toUpperCase() + p.listingGroup.slice(1)];
 }
 export function initialPage(path: string) {
   return originals.get(path);
@@ -189,15 +203,16 @@ export async function readPages(snapshot: boolean, pathsToLoad = paths, strict =
   if (!snapshot) {
     try {
       const rows = await env.SHOP_DB.prepare(
-        'SELECT path,content,revision FROM studio_pages WHERE path IN (SELECT value FROM json_each(?))',
+        'SELECT path,content,revision,updated FROM studio_pages WHERE path IN (SELECT value FROM json_each(?))',
       )
         .bind(JSON.stringify(pathsToLoad))
-        .all<{ path: string; content: string; revision: number }>();
+        .all<{ path: string; content: string; updated: string; revision: number }>();
       for (const row of rows.results) {
         const base = pages.get(row.path)!;
         pages.set(row.path, {
           ...base,
           revision: row.revision,
+          updated: row.updated,
           fields: { ...base.fields, ...JSON.parse(row.content) },
         });
       }

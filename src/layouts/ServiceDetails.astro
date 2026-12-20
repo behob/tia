@@ -1,4 +1,6 @@
 ---
+import StudioDetails from '../components/sections/StudioDetails.astro';
+import StudioEnquiry from '../components/sections/StudioEnquiry.astro';
 import OptimizedImage from '../components/ui/StudioImage.astro';
 import Layout from '../layouts/Layout.astro';
 import PageHeader from '../components/ui/PageHeader.astro';
@@ -103,8 +105,9 @@ const otherServices = serviceDetails.map(({ detailSlug }) => ({
             <p>{fields.summary}</p>
 
             <a class="tl-primary-btn" href={'/contact/?topic=' + encodeURIComponent(title) + '#enquiry'}
-              >Enquire about this service</a
+              >Request a quote</a
             >
+            <StudioDetails fields={fields} />
             <div class="service-details-items">
               {
                 serviceDetailsFeatures.map((f, i) => (
@@ -147,6 +150,7 @@ const otherServices = serviceDetails.map(({ detailSlug }) => ({
               )
             }
             <ServiceFaqAccordion faqs={faqs} />
+            <StudioEnquiry fields={fields} url={url} />
           </div>
         </div>
       </div>

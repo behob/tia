@@ -1,10 +1,16 @@
+import { galleryData } from './gallery';
 import { webpDimensions, ShopError } from '../shop/store';
 import { initialPage, readPages, type Fields } from './pages';
 
 export function limit(key: string) {
   if (key === 'seoTitle') return 120;
   if (key === 'seoDescription') return 320;
-  if (/^(summary|planning|preparation|description|result|answer|featureText)/.test(key)) return 4000;
+  if (
+    /^(overview|included|excluded|deliverables|process|requirements|materials|brief|concept|scope|challenge|solution|summary|planning|preparation|description|result|answer|featureText)/.test(
+      key,
+    )
+  )
+    return 4000;
   return 200;
 }
 export async function publish(db: D1Database, data: FormData) {
@@ -21,7 +27,20 @@ export async function publish(db: D1Database, data: FormData) {
   const uploads: { key: string; id: string; bytes: ArrayBuffer; width: number; height: number }[] = [];
   for (const [key, initial] of Object.entries(original.fields)) {
     const value = data.get(key);
-    if (key.endsWith('Image')) {
+    if (key === 'gallery') {
+      fields.gallery = await galleryData(db, path, value, original.group === 'Portfolio');
+    } else if (key === 'related') {
+      const links = data.getAll(key);
+      if (
+        links.length > 6 ||
+        links.some((link) => {
+          const target = typeof link === 'string' && initialPage(link);
+          return !target || !target.fields.heroImage || target.group === original.group;
+        })
+      )
+        throw new ShopError('Choose up to six related pages from the other section.');
+      fields.related = [...new Set(links)].join(',');
+    } else if (key.endsWith('Image')) {
       fields[key] = current.fields[key];
       if (data.has('restore-' + key)) fields[key] = initial;
       if (value instanceof File && value.size) {
@@ -33,7 +52,7 @@ export async function publish(db: D1Database, data: FormData) {
         uploads.push({ key, id, bytes, width, height });
       }
     } else {
-      if (typeof value !== 'string' || !value.trim() || value.length > limit(key))
+      if (typeof value !== 'string' || (initial !== '' && !value.trim()) || value.length > limit(key))
         throw new ShopError('Check the field ' + key + '.');
       fields[key] = value.trim();
     }
@@ -55,6 +74,22 @@ export async function publish(db: D1Database, data: FormData) {
         db.prepare(`DELETE FROM studio_images WHERE path=? AND field=? AND EXISTS (${gate})`).bind(path, key, ...guard),
       );
     }
+  }
+  // Activate only the selected images in the same transaction as the revision.
+  if (fields.gallery) {
+    const selected = "SELECT json_extract(value,'$.id') FROM json_each(?)";
+    images.push(
+      db
+        .prepare(
+          `UPDATE studio_gallery SET published=1 WHERE path=? AND published=0 AND id IN (${selected}) AND EXISTS (${gate})`,
+        )
+        .bind(path, fields.gallery, ...guard),
+      db
+        .prepare(
+          `DELETE FROM studio_gallery WHERE path=? AND published=1 AND id NOT IN (${selected}) AND EXISTS (${gate})`,
+        )
+        .bind(path, fields.gallery, ...guard),
+    );
   }
   const write =
     revision === 0

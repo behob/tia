@@ -1,0 +1,824 @@
+---
+import { routeMeta } from '../../data/seo';
+import { initialPage, type StudioPage } from '../../lib/studio/pages';
+import { sections, maxGallery } from '../../lib/studio/details';
+import { limit } from '../../lib/studio/save';
+interface Props {
+  group: 'Services' | 'Portfolio';
+  pages: Map<string, StudioPage>;
+}
+const { pages, group } = Astro.props;
+const project = group === 'Portfolio';
+const root = project ? '/admin/portfolio' : '/admin/services';
+const meta = routeMeta[root];
+const all = [...pages.values()];
+const entries = all.filter((p) => p.group === group);
+const items = entries.filter((p) => p.fields.heroImage);
+const hubs = entries.filter((p) => !p.fields.heroImage);
+const categories = [...new Set(items.flatMap((p) => p.categories || []))];
+const selected = entries.find((p) => p.path === Astro.url.searchParams.get('page'));
+const fields = selected?.fields || {};
+const path = selected?.path || '';
+const defaults = initialPage(path)?.fields || {};
+const links = all.filter((p) => p.group !== group && p.fields.heroImage);
+const labels: Record<string, string> = {
+  ...Object.assign({}, ...Object.values(sections(project))),
+  title: project ? 'Project name' : 'Service name',
+  terms: 'Duration',
+  result: 'Project outcome',
+  description: 'Design approach',
+  chatIntro: 'WhatsApp introduction',
+  cardImage: 'Listing thumbnail',
+  summary: 'Introduction',
+  client: 'Client (public display name)',
+  year: 'Year',
+  date: 'Project date',
+};
+if (!fields.heroImage) labels.title = 'Page title';
+function label(key: string) {
+  return (
+    labels[key] ||
+    key
+      .replace(/([A-Z])/g, ' $1')
+      .replace(/(\d+)$/, (_, i) => ' ' + (Number(i) + 1))
+      .replace(/^./, (c) => c.toUpperCase())
+      .replace('Seo ', 'SEO ')
+      .replace('Alt', 'alternative text')
+  );
+}
+function section(key: string) {
+  if (key.startsWith('seo')) return 'Advanced settings';
+  if (/Image$|Alt$/.test(key)) return 'Page images';
+  if (/^(room|size)/.test(key)) return 'Room dimensions';
+  if (key.startsWith('feature')) return 'Features';
+  if (/^(question|answer)/.test(key)) return 'Frequently asked questions';
+  if (key === 'related' || key === 'chatIntro') return 'Connections & enquiries';
+  for (const [name, keys] of Object.entries(sections(project))) if (key in keys) return name;
+  return 'Page content';
+}
+const keys = Object.keys(fields).filter((key) => key !== 'gallery');
+const groups = [
+  'Page content',
+  'Page images',
+  ...Object.keys(sections(project)),
+  'Features',
+  'Room dimensions',
+  'Frequently asked questions',
+  'Connections & enquiries',
+  'Advanced settings',
+].filter((name) => keys.some((k) => section(k) === name));
+const noun = project ? 'projects' : 'services';
+const edit = (p: StudioPage) => '?page=' + encodeURIComponent(p.path);
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content={meta.robots} /><title>{meta.title}</title>
+    <link rel="stylesheet" href="/assets/css/brand-fonts.css" />
+  </head>
+  <body>
+    <header>
+      <a href="/admin/">← Dashboard</a><nav aria-label="Studio">
+        <a href="/admin/services/" aria-current={!project ? 'page' : undefined}>Services</a><a
+          href="/admin/portfolio/"
+          aria-current={project ? 'page' : undefined}>Portfolio</a
+        >
+      </nav>
+    </header>
+    <main class:list={{ editing: selected }}>
+      {
+        !selected ? (
+          <>
+            <small class="eyebrow">TIA Interior / Website</small>
+            <h1>{group}</h1>
+            <div class="tools">
+              <input
+                id="find"
+                type="search"
+                aria-label={'Search ' + noun}
+                placeholder={project ? 'Search by project, location or URL' : 'Search by service or URL'}
+              />
+              <select id="category" aria-label="Filter by category">
+                <option value="">All categories</option>
+                {categories.map((c) => (
+                  <option>{c}</option>
+                ))}
+                <option>Original template</option>
+              </select>
+            </div>
+            <details class="listings">
+              <summary>Listing pages · {hubs.length}</summary>
+              {hubs.map((p) => (
+                <article>
+                  <a href={edit(p)}>{p.fields.title} ↗</a>
+                  <small>{p.path}</small>
+                  <a href={p.path} target="_blank" rel="noopener">
+                    View live ↗
+                  </a>
+                </article>
+              ))}
+            </details>
+            <h2>
+              Manage {noun}{' '}
+              <small id="count" role="status">
+                {items.length}
+              </small>
+            </h2>
+            <>
+              <div class:list={['cards', { services: !project }]}>
+                {items.map((p) => (
+                  <article data-categories={p.categories?.join('|') || 'Original template'}>
+                    <a class="cover" href={edit(p)} aria-label={'Edit ' + p.fields.title + ' ' + p.path}>
+                      <img
+                        class:list={{ symbol: p.fields.cardImage?.includes('/icon/') }}
+                        src={p.fields.cardImage || p.fields.heroImage}
+                        alt=""
+                        width="360"
+                        height="225"
+                        loading="lazy"
+                      />
+                    </a>
+                    <div>
+                      <small class="eyebrow">{p.categories?.join(' · ') || 'Original template'}</small>
+                      <h3>
+                        <a href={edit(p)}>{p.fields.title}</a>
+                      </h3>
+                      {project && (
+                        <p>
+                          {p.fields.location} · {p.fields.year}
+                        </p>
+                      )}
+                      <small>{p.path}</small>
+                      <small>{p.updated ? 'Updated ' + p.updated + ' UTC' : 'Original content'}</small>
+                      <div class="actions">
+                        <a href={edit(p)}>Edit {project ? 'project' : 'service'} →</a>
+                        <a href={p.path} target="_blank" rel="noopener">
+                          View live ↗
+                        </a>
+                      </div>
+                    </div>
+                  </article>
+                ))}
+              </div>
+              <p id="empty" hidden>
+                No matches. Try another search or category.
+              </p>
+            </>
+          </>
+        ) : (
+          <>
+            <aside>
+              <>
+                <a href={root + '/'}>← All {noun}</a>
+                <nav aria-label="Editing sections">
+                  {groups.map((name, i) => (
+                    <a href={'#group-' + i}>{name}</a>
+                  ))}
+                </nav>
+              </>
+            </aside>
+            <form method="post" enctype="multipart/form-data">
+              <>
+                <input type="hidden" name="path" value={path} />
+                <input type="hidden" name="revision" value={selected.revision} />
+              </>
+              <small class="eyebrow">
+                {group} / {selected.revision ? 'Revision ' + selected.revision : 'Original content'}
+              </small>
+              <h1>{fields.title}</h1>
+              <a href={path} target="_blank" rel="noopener">
+                {path} ↗
+              </a>
+              <p>
+                Publishing updates the live page immediately. Check image rights and permission to share client details.
+              </p>
+              {entries.some((p) => p.path !== path && p.fields.title === fields.title) && (
+                <p class="warning">Another page uses this name. Check the URL and confirm the project details.</p>
+              )}
+              {groups.map((name, i) => (
+                <details id={'group-' + i} open={name !== 'Advanced settings'}>
+                  <summary>{name}</summary>
+                  <fieldset>
+                    <legend class="sr">{name}</legend>
+                    {name === 'Page images' && (
+                      <p>JPEG, PNG or WebP up to 12 MB each. Publishing replaces the current photos.</p>
+                    )}
+                    {name === 'Advanced settings' && <p>Search metadata is preserved unless edited.</p>}
+                    {keys
+                      .filter((k) => section(k) === name)
+                      .map((key) =>
+                        key === 'related' ? (
+                          <details>
+                            <summary>Related {project ? 'services' : 'projects'} · choose up to six</summary>
+                            {links.map((p) => (
+                              <label class="choice">
+                                <input
+                                  type="checkbox"
+                                  name="related"
+                                  value={p.path}
+                                  checked={fields.related.split(',').includes(p.path)}
+                                />
+                                <span>
+                                  {p.fields.title}
+                                  <small>{p.path}</small>
+                                </span>
+                              </label>
+                            ))}
+                          </details>
+                        ) : key.endsWith('Image') ? (
+                          <div class="image">
+                            <img
+                              src={fields[key]}
+                              data-original={defaults[key]}
+                              data-current={fields[key]}
+                              width="146"
+                              height="104"
+                              loading="lazy"
+                              alt={label(key)}
+                            />
+                            <div>
+                              <label>
+                                {label(key)}
+                                <input name={key} type="file" accept="image/jpeg,image/png,image/webp" />
+                              </label>
+                              {fields[key].startsWith('/api/') && (
+                                <label>
+                                  <input type="checkbox" name={'restore-' + key} /> Restore original image
+                                </label>
+                              )}
+                            </div>
+                          </div>
+                        ) : (
+                          <label>
+                            {label(key)}
+                            {defaults[key] === '' && <small>Optional</small>}
+                            {limit(key) > 200 ? (
+                              <textarea
+                                name={key}
+                                data-label={label(key)}
+                                rows="3"
+                                maxlength={limit(key)}
+                                required={defaults[key] !== ''}
+                                set:text={fields[key]}
+                              />
+                            ) : (
+                              <input
+                                name={key}
+                                data-label={label(key)}
+                                value={fields[key]}
+                                maxlength={limit(key)}
+                                required={defaults[key] !== ''}
+                              />
+                            )}
+                          </label>
+                        ),
+                      )}
+                    {name === 'Page images' && (
+                      <section id="gallery" data-photos={fields.gallery} data-max={maxGallery(project)}>
+                        <h2>Photo gallery</h2>
+                        <p>
+                          Drop photos here or choose files. Add a description for each image.{' '}
+                          {project && 'For a comparison, mark one photo Before and one After.'}
+                        </p>
+                        <label id="drop">
+                          Add photos · <span id="capacity" />
+                          <input id="files" type="file" multiple accept="image/jpeg,image/png,image/webp" />
+                        </label>
+                        <div id="photos" />
+                        <template id="photo">
+                          <article class="photo">
+                            <div>
+                              <img width="236" height="160" alt="Gallery preview" />
+                              <label>
+                                Replace photo
+                                <input type="file" accept="image/jpeg,image/png,image/webp" />
+                              </label>
+                            </div>
+                            <div>
+                              <label>
+                                Alternative text
+                                <input class="alt" required maxlength="200" />
+                              </label>
+                              <label>
+                                Caption (optional)
+                                <input class="caption" maxlength="300" />
+                              </label>
+                              {project && (
+                                <label>
+                                  Show as
+                                  <select>
+                                    <option value="">Gallery photo</option>
+                                    <option>Before</option>
+                                    <option>After</option>
+                                  </select>
+                                </label>
+                              )}
+                              <div class="buttons">
+                                <button type="button" data-move="-1">
+                                  ↑ Earlier
+                                </button>
+                                <button type="button" data-move="1">
+                                  ↓ Later
+                                </button>
+                                <button type="button" data-remove>
+                                  Remove
+                                </button>
+                              </div>
+                            </div>
+                          </article>
+                        </template>
+                      </section>
+                    )}
+                  </fieldset>
+                </details>
+              ))}
+              <footer>
+                <>
+                  <span role="status">{Astro.url.searchParams.has('saved') ? 'Published' : ''}</span>
+                  <div class="buttons">
+                    <>
+                      <button type="button" id="preview">
+                        Preview
+                      </button>
+                      <button type="submit">Publish changes</button>
+                    </>
+                  </div>
+                </>
+              </footer>
+            </form>
+            <dialog aria-labelledby="review-title">
+              <>
+                <div class="review-head">
+                  <>
+                    <h2 id="review-title">Content preview</h2>
+                    <button type="button" id="close">
+                      Close
+                    </button>
+                  </>
+                </div>
+                <div id="review" />
+              </>
+            </dialog>
+          </>
+        )
+      }
+    </main>
+    <script>
+      import '../../lib/studio/browser';
+    </script>
+  </body>
+</html>
+
+<style>
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    margin: 0;
+    background: #f6f5f0;
+    color: #222620;
+    font:
+      15px/1.5 'Golos Text',
+      sans-serif;
+    overflow-wrap: anywhere;
+  }
+  header,
+  header nav,
+  .tools,
+  .actions,
+  .image,
+  .buttons,
+  footer,
+  .review-head,
+  .choice {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  header,
+  footer,
+  .actions,
+  .review-head {
+    justify-content: space-between;
+  }
+  header {
+    padding: 14px 5vw;
+    background: #1e231f;
+    color: white;
+  }
+  header nav a {
+    padding: 9px 14px;
+    border-radius: 30px;
+    text-decoration: none;
+  }
+  [aria-current] {
+    background: #fcfbf7;
+    color: #17221f;
+  }
+  main {
+    max-width: 1360px;
+    margin: auto;
+    padding: 42px 5vw;
+  }
+  h1,
+  h2,
+  h3,
+  summary {
+    font:
+      400 22px/1.19 'Cal Sans',
+      sans-serif;
+    margin: 0;
+  }
+  h1 {
+    font-size: clamp(32px, 5vw, 58px);
+    margin: 8px 0 16px;
+    letter-spacing: -0.02em;
+  }
+  h2 {
+    font-size: 27px;
+    margin: 26px 0 16px;
+  }
+  h3 {
+    margin: 7px 0;
+  }
+  a {
+    color: inherit;
+    text-underline-offset: 4px;
+  }
+  a:hover {
+    color: #947239;
+  }
+  small {
+    display: block;
+    color: #66685f;
+    font-size: 13px;
+  }
+  .eyebrow {
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #86612e;
+    font-weight: 600;
+    font-size: 11px;
+  }
+  #count,
+  label > small {
+    display: inline-block;
+    margin-left: 7px;
+  }
+  .tools input {
+    flex: 1;
+  }
+  .tools select {
+    width: min(44%, 320px);
+  }
+  details,
+  article {
+    background: white;
+    border-radius: 14px;
+    border: 1px solid #e1e0d8;
+    min-width: 0;
+  }
+  details {
+    margin: 18px 0;
+    scroll-margin: 16px;
+  }
+  summary {
+    cursor: pointer;
+    padding: 20px 22px;
+    font-size: 20px;
+  }
+  .listings summary,
+  details details summary {
+    font:
+      500 16px/1.5 'Golos Text',
+      sans-serif;
+    padding: 14px;
+  }
+  .listings article {
+    display: flex;
+    gap: 12px;
+    padding: 16px;
+    border: 0;
+    border-top: 1px solid #eee;
+    border-radius: 0;
+    flex-wrap: wrap;
+  }
+  .listings article a:last-child {
+    margin-left: auto;
+  }
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 22px;
+  }
+  .services {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cards article:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .cards article > div {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+  }
+  .cards p {
+    margin: 0 0 8px;
+  }
+  .cards h3 a {
+    text-decoration: none;
+  }
+  .cover img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1.65;
+    height: auto;
+    object-fit: cover;
+    background: #efece5;
+  }
+  .services article:not([hidden]) {
+    flex-direction: row;
+  }
+  .services .cover {
+    width: 30%;
+  }
+  .services img.symbol {
+    object-fit: contain;
+    padding: 20px;
+  }
+  .services img {
+    height: 100%;
+    min-height: 160px;
+  }
+  .actions {
+    padding-top: 18px;
+    margin-top: auto;
+    flex-wrap: wrap;
+  }
+  .actions a {
+    font-weight: 500;
+    text-decoration: none;
+    font-size: 14px;
+  }
+  .actions a:first-child {
+    color: #14614a;
+  }
+  .editing {
+    max-width: 1160px;
+    display: grid;
+    grid-template-columns: 210px minmax(0, 1fr);
+    gap: 4vw;
+  }
+  aside {
+    position: sticky;
+    top: 24px;
+    height: fit-content;
+  }
+  aside nav {
+    margin-top: 20px;
+  }
+  aside nav a {
+    display: block;
+    text-decoration: none;
+    padding: 9px 0;
+    border-bottom: 1px solid #d9dad3;
+  }
+  fieldset {
+    min-width: 0;
+    border: 0;
+    border-top: 1px solid #eee;
+    padding: 0 22px 16px;
+    margin: 0;
+  }
+  .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  label {
+    display: block;
+    font-weight: 500;
+    margin: 16px 0;
+  }
+  .choice {
+    margin: 0;
+    padding: 10px 14px;
+    border-top: 1px solid #eee;
+    cursor: pointer;
+  }
+  input:not([type='checkbox']),
+  textarea,
+  select {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    background: #fff;
+    color: inherit;
+    border: 1px solid #caccc3;
+    padding: 12px;
+    border-radius: 8px;
+    font:
+      400 16px/1.45 'Golos Text',
+      sans-serif;
+    margin-top: 6px;
+    scroll-margin-block: 100px;
+  }
+  textarea {
+    resize: vertical;
+  }
+  input[type='checkbox'] {
+    accent-color: #154d3c;
+    width: 18px;
+    height: 18px;
+    flex: none;
+  }
+  input:user-invalid,
+  textarea:user-invalid {
+    border-color: #b43421;
+  }
+  img {
+    max-width: 100%;
+    object-fit: contain;
+  }
+  .image {
+    border-top: 1px solid #eee;
+    margin-top: 20px;
+  }
+  .image div {
+    flex: 1;
+    min-width: 0;
+  }
+  .image img,
+  .photo img {
+    border-radius: 8px;
+    background: #f2f1ed;
+  }
+  #drop {
+    padding: 20px;
+    border: 1px dashed #96805b;
+    background: #faf8f4;
+    border-radius: 10px;
+  }
+  #drop.over {
+    background: #e0efdf;
+  }
+  .photo {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 20px;
+    padding: 16px;
+    margin: 15px 0;
+  }
+  .photo img {
+    width: 100%;
+    object-fit: contain;
+  }
+  .photo label {
+    margin: 0 0 12px;
+  }
+  .buttons {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  button {
+    cursor: pointer;
+    border: 0;
+    border-radius: 9px;
+    background: #e9e9e3;
+    font:
+      500 14px/1.5 'Golos Text',
+      sans-serif;
+    color: inherit;
+    padding: 12px 15px;
+  }
+  button:hover {
+    background: #dadace;
+  }
+  button[type='submit'] {
+    color: white;
+    background: #164f3d;
+  }
+  button:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  .warning,
+  [data-remove],
+  footer [data-error] {
+    color: #933a20;
+  }
+  footer {
+    position: sticky;
+    bottom: 0;
+    padding: 14px 0;
+    background: #f6f5f0;
+    border-top: 1px solid #d4d5cf;
+    flex-wrap: wrap;
+  }
+  footer span {
+    flex: 1;
+    min-width: 130px;
+  }
+  dialog {
+    padding: 0 24px 20px;
+    width: min(780px, 95vw);
+    max-height: 90vh;
+    border: 0;
+    border-radius: 14px;
+    color: inherit;
+  }
+  dialog::backdrop {
+    background: #12181299;
+  }
+  .review-head {
+    position: sticky;
+    top: 0;
+    background: white;
+  }
+  #review {
+    white-space: pre-wrap;
+  }
+  #review :global(img) {
+    display: block;
+    margin: 14px 0;
+    max-width: 100%;
+    max-height: 450px;
+  }
+  @media (max-width: 1020px) {
+    .cards {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .services {
+      grid-template-columns: 1fr;
+    }
+    .editing {
+      grid-template-columns: 160px minmax(0, 1fr);
+    }
+  }
+  @media (max-width: 740px) {
+    header,
+    header nav {
+      gap: 4px;
+      font-size: 14px;
+    }
+    header nav a {
+      padding: 8px 10px;
+    }
+    main {
+      padding: 24px 4vw;
+    }
+    .cards,
+    .editing,
+    .photo {
+      display: block;
+    }
+    .cards article {
+      margin-bottom: 16px;
+    }
+    aside {
+      position: static;
+      margin-bottom: 20px;
+    }
+    aside nav {
+      display: flex;
+      gap: 18px;
+      overflow: auto;
+      white-space: nowrap;
+      margin-top: 8px;
+    }
+    fieldset {
+      padding: 0 14px 8px;
+    }
+    .image,
+    .tools {
+      display: block;
+    }
+    .image img {
+      margin-top: 16px;
+    }
+    .tools select {
+      width: 100%;
+    }
+    footer {
+      gap: 0;
+      padding: 10px 0;
+    }
+    footer span:empty {
+      display: none;
+    }
+    footer span {
+      flex-basis: 100%;
+    }
+    .buttons {
+      margin-left: auto;
+    }
+  }
+</style>

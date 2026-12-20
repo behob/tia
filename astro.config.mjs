@@ -18,7 +18,8 @@ export default defineConfig({
   // Private editors require external scripts under the Access dashboard CSP.
   vite: {
     build: {
-      assetsInlineLimit: (file) => (/(?:^|\/)(?:studio|crm|blog)\.astro[^/]*\.js$/.test(file) ? false : undefined),
+      assetsInlineLimit: (file) =>
+        /(?:^|\/)(?:StudioEditor|studio|crm|blog)\.astro[^/]*\.js$/.test(file) ? false : undefined,
     },
   },
   integrations: [

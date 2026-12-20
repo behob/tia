@@ -1,4 +1,6 @@
 ---
+import StudioDetails from '../components/sections/StudioDetails.astro';
+import StudioEnquiry from '../components/sections/StudioEnquiry.astro';
 import StudioImage from '../components/ui/StudioImage.astro';
 import Layout from './Layout.astro';
 import PageHeader from '../components/ui/PageHeader.astro';
@@ -86,6 +88,7 @@ const schema = {
         </div>
         <h2 class="details-title-2">Design approach</h2>
         <p>{fields.description}</p>
+        <StudioDetails fields={fields} project />
         <div class="project-details-list">
           <ul>
             {
@@ -127,9 +130,7 @@ const schema = {
         <h3 class="details-title-2">Project outcome</h3>
         <p>{fields.result}</p>
         <p><a href={parent}>More {section}</a> · <a href={service}>Explore design services</a></p>
-        <a class="tl-primary-btn" href={'/contact/?topic=' + encodeURIComponent(fields.title) + '#enquiry'}
-          >Discuss a similar project</a
-        >
+        <StudioEnquiry fields={fields} project url={url} />
       </div>
     </div>
   </section>

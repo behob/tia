@@ -1,0 +1,9 @@
+---
+import StudioEditor from '../../components/sections/StudioEditor.astro';
+import { loadEditor } from '../../lib/studio/editor';
+export const prerender = false;
+const pages = await loadEditor(Astro.request, Astro.response.headers);
+if (pages instanceof Response) return pages;
+---
+
+<StudioEditor pages={pages} group="Services" />

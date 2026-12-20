@@ -1,15 +1,18 @@
 ---
+import StudioImage from '../ui/StudioImage.astro';
 import OptimizedImage from '../ui/OptimizedImage.astro';
 
 interface Props {
   icon: string;
+  cover?: string;
+  alt?: string;
   title: string;
   description?: string;
   desc?: string;
   href: string;
 }
 
-const { icon, title, description, desc, href } = Astro.props;
+const { cover, alt, icon, title, description, desc, href } = Astro.props;
 const cardDescription = description || desc || '';
 ---
 
@@ -20,5 +23,6 @@ const cardDescription = description || desc || '';
       <OptimizedImage src={icon} alt={title} />
     </div>
   </div>
+  {cover && <StudioImage src={cover} alt={alt || title} />}
   <p>{cardDescription}</p>
 </div>

@@ -1,0 +1,153 @@
+---
+import { galleryItems, galleryUrl, sections } from '../../lib/studio/details';
+import type { Fields } from '../../lib/studio/pages';
+interface Props {
+  fields: Fields;
+  project?: boolean;
+}
+const { fields, project = false } = Astro.props;
+const photos = galleryItems(fields.gallery);
+const pair = photos.filter((p) => p.role).sort((a, b) => b.role.localeCompare(a.role));
+const gallery = photos.filter((p) => !p.role);
+const groups = Object.entries(sections(project))
+  .map(([name, labels]) => ({ name, entries: Object.entries(labels).filter(([key]) => fields[key]) }))
+  .filter((g) => g.entries.length);
+---
+
+{
+  groups.map(({ name, entries }) => (
+    <section class="studio-details">
+      <h2 class="details-title-2">{name}</h2>
+      <div class="facts">
+        {entries.map(([key, label]) =>
+          key === 'process' ? (
+            <div class="steps">
+              <h3>Our process</h3>
+              <ol>
+                {fields.process
+                  .split('\n')
+                  .filter((line) => line.trim())
+                  .map((line) => (
+                    <li>{line}</li>
+                  ))}
+              </ol>
+            </div>
+          ) : (
+            <div>
+              <h3>{key === 'area' ? 'Floor area' : label}</h3>
+              <p>{fields[key]}</p>
+            </div>
+          ),
+        )}
+      </div>
+    </section>
+  ))
+}
+{
+  [pair, gallery].map(
+    (items, index) =>
+      items.length > 0 && (
+        <section class="studio-details">
+          <h2 class="details-title-2">
+            {index ? (project ? 'Project gallery' : 'Service gallery') : 'Before and after'}
+          </h2>
+          <div class:list={['photos', { single: items.length === 1 }]}>
+            {items.map((p) => (
+              <figure>
+                <a href={galleryUrl(p.id)} target="_blank" rel="noopener" aria-label={'Open full image · ' + p.alt}>
+                  <img
+                    loading="lazy"
+                    decoding="async"
+                    width={p.width}
+                    height={p.height}
+                    src={galleryUrl(p.id, true)}
+                    srcset={galleryUrl(p.id, true) + ' 1x, ' + galleryUrl(p.id) + ' 2x'}
+                    alt={p.alt}
+                  />
+                </a>
+                {(p.role || p.caption) && (
+                  <figcaption>
+                    {p.role && <strong>{p.role} </strong>}
+                    {p.caption}
+                  </figcaption>
+                )}
+              </figure>
+            ))}
+          </div>
+        </section>
+      ),
+  )
+}
+<style>
+  .studio-details {
+    margin: 40px 0;
+    overflow-wrap: anywhere;
+  }
+  .facts,
+  .photos {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+  }
+  .facts > div {
+    border-top: 1px solid #c3b8a5;
+    padding-top: 18px;
+  }
+  .facts h3 {
+    font-size: 21px;
+    margin-bottom: 10px;
+  }
+  .facts p {
+    white-space: pre-line;
+    margin-bottom: 0;
+  }
+  .steps,
+  .single figure {
+    grid-column: 1/-1;
+  }
+  .steps ol {
+    list-style: none;
+    counter-reset: steps;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+    gap: 16px;
+  }
+  .steps li {
+    counter-increment: steps;
+    padding: 18px;
+    background: #f5f3ee;
+  }
+  .steps li::before {
+    content: counter(steps, decimal-leading-zero);
+    display: block;
+    color: #86602b;
+    font-weight: 600;
+    margin-bottom: 12px;
+  }
+  .photos figure {
+    margin: 0;
+  }
+  .photos img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4/3;
+    object-fit: cover;
+    border-radius: 8px;
+  }
+  .photos figcaption {
+    padding-top: 10px;
+  }
+  @media (max-width: 640px) {
+    .facts,
+    .photos {
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+    .studio-details {
+      margin: 28px 0;
+    }
+  }
+</style>

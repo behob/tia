@@ -41,17 +41,55 @@ export async function checkStudio(page, base, headers) {
   for (const path of ['/services/unknown/', '/portfolio/unknown/'])
     assert.equal((await fetch(base + path)).status, 404);
   const form = page.locator('form');
+  const noOverflow = async () =>
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Overflow at ' + page.url());
+  const snapshot = async (name) => page.screenshot({ path: '.astro/studio-' + name + '.jpg' });
+  for (const [group, total, category] of [
+    ['services', 11, 'Interior design services'],
+    ['portfolio', 17, 'Commercial'],
+  ]) {
+    const route = base + '/admin/' + group + '/';
+    assert.equal((await fetch(route)).status, 403);
+    for (const width of [390, 768, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      const response = await page.goto(route);
+      assert.equal(response.status(), 200);
+      assert.match(response.headers()['cache-control'], /no-store/);
+      await noOverflow();
+      const cards = page.locator('[data-categories]:visible');
+      assert.equal(await cards.count(), total);
+      assert.equal(await page.locator('.listings article').count(), 3);
+      await page
+        .locator('.cover img')
+        .first()
+        .evaluate((img) => img.decode());
+      await snapshot(group + '-' + width);
+      await page.locator('#category').selectOption(category);
+      assert((await cards.count()) > 0 && (await cards.count()) < total);
+      await page.locator('#find').fill('no-match-zzz');
+      assert.equal(await cards.count(), 0);
+      await page.locator('#find').fill('');
+      await cards.first().locator('.actions a').first().click();
+      await form.waitFor();
+      await noOverflow();
+    }
+  }
   const open = async (path) => {
     const result = await page.goto(editor + '?page=' + encodeURIComponent(path));
     assert.equal(result.status(), 200);
     assert.match(result.headers()['cache-control'], /no-store/);
-    assert.equal(await page.locator('nav a').count(), paths.length);
+    assert.equal(new URL(page.url()).pathname, path.startsWith('/service') ? '/admin/services/' : '/admin/portfolio/');
+    assert.equal(await form.locator('.preview').count(), 0);
+    assert(await form.locator('[name=seoTitle]').isHidden());
     assert.equal(await form.locator('[name=path]').inputValue(), path);
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Editor overflow');
   };
   async function publish() {
-    const response = page.waitForResponse((res) => res.url() === api);
-    await form.locator('button').click();
+    const response = page.waitForResponse(
+      (res) => res.url() === api && !res.request().postDataBuffer()?.includes(Buffer.from('name="action"')),
+    );
+    page.once('dialog', (dialog) => dialog.accept());
+    await form.locator('[type=submit]').click();
     const saved = await response;
     assert.equal(saved.status(), 200);
     await page.getByText('Published', { exact: true }).waitFor();
@@ -61,14 +99,50 @@ export async function checkStudio(page, base, headers) {
   await open(service);
   const png = await page.locator('header').screenshot();
   await form.locator('[name=title]').fill('Studio check service');
+  await form.getByText('Advanced settings', { exact: true }).first().click();
   await form.locator('[name=seoTitle]').fill('Service SEO check');
   await form.locator('[name=answer0]').fill('A safe </script> test.');
   await form.locator('[name=heroImage]').setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: png });
+  await form.locator('[name=process]').fill('First consultation\nReview drawings');
+  await form.locator('[name=included]').fill('Example scope');
+  await form.locator('[name=chatIntro]').fill('Example service question');
+  await form.locator('summary').filter({ hasText: 'Related projects' }).click();
+  await form.locator('[name=related]').first().check();
+  const file = { name: 'sample.png', mimeType: 'image/png', buffer: png };
+  const photos = form.locator('.photo');
+  await form.locator('#files').setInputFiles(Array(7).fill(file));
+  assert.equal(await photos.count(), 0);
+  await form.locator('#files').setInputFiles([file, file]);
+  await photos.nth(0).locator('.alt').fill('First design');
+  await photos.nth(1).locator('.alt').fill('Second design');
+  await photos.nth(1).locator('.caption').fill('Caption & details');
+  await photos.nth(1).locator('[data-move="-1"]').click();
+  assert.equal(await photos.first().locator('.alt').inputValue(), 'Second design');
+  await form.locator('#preview').click();
+  assert.match(await page.locator('#review').innerText(), /Example scope/);
+  assert(!(await page.locator('#review').innerText()).includes('Service SEO check'));
+  await page.keyboard.press('Escape');
+  page.once('dialog', (dialog) => dialog.dismiss());
+  await form.locator('[type=submit]').click();
+  assert.equal(await form.locator('[name=revision]').inputValue(), '0');
   await publish();
+  const galleryUrls = await photos.locator('img').evaluateAll((imgs) => imgs.map((img) => img.src));
+  assert.equal(galleryUrls.length, 2);
+  for (const url of galleryUrls) {
+    const r = await fetch(url);
+    assert.equal(r.status, 200);
+    assert.equal(r.headers.get('content-type'), 'image/webp');
+  }
   const photo = base + (await form.locator('.image img').first().getAttribute('src'));
   assert(photo.includes('/api/studio-image?'));
   assert.equal((await fetch(photo)).headers.get('content-type'), 'image/webp');
   const publicHtml = await (await fetch(base + service)).text();
+  assert(publicHtml.includes('Example scope'));
+  assert(publicHtml.includes('Review drawings'));
+  assert(publicHtml.includes('Related projects'));
+  assert(publicHtml.indexOf('Second design') < publicHtml.indexOf('First design'));
+  assert(publicHtml.includes('Example%20service%20question'));
+  assert(publicHtml.includes(encodeURIComponent('https://tiadecors.com' + service)));
   assert(publicHtml.includes('<title>Service SEO check</title>'));
   assert(publicHtml.includes('Studio check service'));
   assert(!publicHtml.includes('A safe </script>'));
@@ -83,17 +157,52 @@ export async function checkStudio(page, base, headers) {
   assert.equal((await post(base)).status, 409);
   data.set('revision', '1');
   assert.equal((await post(base)).status, 400);
+  await photos.first().locator('[type=file]').setInputFiles(file);
+  await photos.last().locator('[data-remove]').click();
   await form.locator('[name=restore-heroImage]').check();
   await publish();
   assert.equal((await fetch(photo)).status, 404);
+  for (const url of galleryUrls) assert.equal((await fetch(url)).status, 404);
+  assert.equal(await photos.count(), 1);
+  const servicePhoto = await photos.first().getAttribute('data-id');
   await page.setViewportSize({ width: 390, height: 844 });
   const project = '/portfolio/coastal-harmony-home-commercial-2/';
   await open(project);
   await form.locator('[name=title]').fill('Studio check project');
   await form.locator('[name=location]').fill('Example location');
+  await form.locator('[name=brief]').fill('A private test brief');
+  await form.locator('[name=area]').fill('240 m²');
+  await form.locator('[name=solution]').fill('A flexible layout');
+  await form.locator('summary').filter({ hasText: 'Related services' }).click();
+  await form.locator('[name=related]').first().check();
+  const reject = async (gallery) =>
+    form.evaluate(async (f, gallery) => {
+      const body = new FormData(f);
+      body.set('gallery', JSON.stringify(gallery));
+      return (await fetch('/admin/studio-api', { method: 'POST', headers: { 'x-studio-admin': '1' }, body })).status;
+    }, gallery);
+  assert.equal(await reject([{ id: servicePhoto, role: '', alt: 'Example', caption: '' }]), 400);
+  await form.locator('#files').setInputFiles([file, file, file]);
+  for (const [i, alt] of ['Original layout', 'Finished layout', 'Dining room'].entries())
+    await photos.nth(i).locator('.alt').fill(alt);
+  await photos.nth(0).locator('select').selectOption('Before');
+  await form.locator('[type=submit]').click();
+  assert.match(await form.locator('footer span').innerText(), /Before and one After/);
+  await photos.nth(1).locator('select').selectOption('After');
+  await noOverflow();
+  await snapshot('mobile-gallery');
   await publish();
   for (const path of [project, '/portfolio-2/', '/search/'])
     assert((await (await fetch(base + path)).text()).includes('Studio check project'), path);
+  await page.goto(base + project);
+  await noOverflow();
+  assert.match(await page.locator('.project-details-wrap').innerText(), /A flexible layout/);
+  assert.equal(await page.locator('figure img').count(), 3);
+  assert.match(await page.locator('figure').first().innerText(), /Before/);
+  assert.match(await page.locator('.connections').innerText(), /Related services/);
+  const cta = page.locator('.studio-enquiry a');
+  assert.equal(new URL(await cta.first().getAttribute('href'), base).searchParams.get('topic'), 'Studio check project');
+  assert(new URL(await cta.last().getAttribute('href')).searchParams.get('text').includes(project));
   await open('/portfolio-2/');
   await form.locator('[name=summary]').fill('Studio check introduction');
   await publish();
