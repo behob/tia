@@ -155,7 +155,7 @@ Recovery uses Cloudflare Time Travel bookmarks in the ignored `.wrangler/backups
 
 Production uses Cloudflare Email Sending on `notify.tiadecors.com` since PR #8. Keep `CONTACT_SENDER_EMAIL=enquiries@notify.tiadecors.com` and `CONTACT_EMAIL=info@tiadecors.com`. Verify the live `CONTACT_MAIL` binding restricts delivery to that recipient. Preserve the matching Turnstile site key and secret. Keep staging free of email sending bindings and form secrets. Verify the live bindings before testing for a 503 response.
 
-The contact-only candidate removes new subscriptions. It requires no marketing credentials or data migration. Keep previous secrets and DNS intact during rollback availability. After separate authorization, check a controlled enquiry in the inbox, reply target, reference and dashboard. Monitor 502/503 rates and missing leads.
+The website no longer uses Resend or accepts newsletter signups. No marketing credentials are required. Preserve historical records. Use mocks for automated tests. With explicit authorization, verify a controlled enquiry in the inbox and dashboard, including the reply address and reference. Monitor 502 and 503 responses and missing leads.
 
 ### Retry and reconciliation
 
