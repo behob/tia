@@ -4,6 +4,7 @@
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": false,
   "main": "./src/worker.ts",
+  "send_email": [{ "name": "CONTACT_MAIL", "destination_address": "info@tiadecors.com" }],
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",

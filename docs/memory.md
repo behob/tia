@@ -1,5 +1,7 @@
 # Project memory
 
+[Contact email cutover](runbook.md#contact-email-cutover) is local only. Sender onboarding is pending. Preserve Resend Contacts and account for duplicate enquiry emails on retry.
+
 [Studio reliability](tasks.md#studio-reliability) adds inbox-matched receipt recovery, quotation edit warnings and expanded release checks locally. Use `npm run test:restore` for synthetic D1 exports. Current restore verification requires a 0017 or newer ledger. No live rollout in this batch.
 
 The [studio sales batch](tasks.md#studio-sales-batch) merged into main after staging and production applied [0014–0017](runbook.md#studio-sales-rollout). Keep the original 34 pages live. Draft visibility applies to new entries. Shared studio photos are public only while referenced by published content. Preserve the separation between customer files and the studio library. Quotes use saved AED revisions and never send automatically.

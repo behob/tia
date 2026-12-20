@@ -4,6 +4,7 @@
   "compatibility_flags": ["nodejs_compat"],
   "main": "./dist/server/entry.mjs",
   "workers_dev": true,
+  "send_email": [{ "name": "CONTACT_MAIL", "destination_address": "info@tiadecors.com" }],
   "assets": {
     "directory": "./dist/client",
     "binding": "ASSETS",

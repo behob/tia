@@ -1,6 +1,7 @@
 export interface FormEnvironment {
   CONTACT_EMAIL?: string;
-  SENDER_EMAIL?: string;
+  CONTACT_SENDER_EMAIL?: string;
+  CONTACT_MAIL?: SendEmail;
   RESEND_API_KEY?: string;
   TURNSTILE_SECRET_KEY?: string;
   NEWSLETTER_ENABLED?: string;
@@ -69,11 +70,17 @@ export async function handleForm(
     .join('\n');
   if (kind === 'newsletter' && field('consent') !== 'yes')
     return reply('Please confirm that you want to receive the newsletter.', 400);
+  const mail = env.CONTACT_MAIL;
+  const sender = env.CONTACT_SENDER_EMAIL;
+  const recipient = env.CONTACT_EMAIL;
   if (
-    !env.RESEND_API_KEY ||
     !env.TURNSTILE_SECRET_KEY ||
-    (kind === 'contact' && (!env.CONTACT_EMAIL || !env.SENDER_EMAIL)) ||
-    (kind === 'newsletter' && env.NEWSLETTER_ENABLED !== 'true')
+    (kind === 'contact'
+      ? typeof mail?.send !== 'function' ||
+        recipient !== 'info@tiadecors.com' ||
+        !sender ||
+        !/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(sender)
+      : !env.RESEND_API_KEY || env.NEWSLETTER_ENABLED !== 'true')
   ) {
     return reply('This form is temporarily unavailable. Please contact info@tiadecors.com.', 503);
   }
@@ -103,6 +110,22 @@ export async function handleForm(
     const result = validation.ok ? ((await validation.json()) as { success?: boolean; hostname?: string }) : null;
     if (!result?.success || result.hostname?.toLowerCase() !== new URL(request.url).hostname.toLowerCase())
       return reply('The security check expired or failed. Please try again.', 400);
+    if (kind === 'newsletter') {
+      const response = await send('https://api.resend.com/contacts', {
+        method: 'POST',
+        signal: AbortSignal.timeout(15000),
+        headers: {
+          Authorization: `Bearer ${env.RESEND_API_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ email, unsubscribed: false }),
+      });
+      if (!response.ok) {
+        console.error('Form provider failure', { kind, status: response.status });
+        return reply('We could not complete your request. Please try again or email info@tiadecors.com.', 502);
+      }
+      return reply('Thank you! You are subscribed to the TIA Interior newsletter.');
+    }
     const reference = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(field('reference'))
       ? field('reference')
       : crypto.randomUUID();
@@ -115,39 +138,33 @@ export async function handleForm(
       .split(',')
       .filter((v) => /^[a-z0-9-]{1,80}$/.test(v))
       .slice(0, 12);
-    const response = await send(`https://api.resend.com/${kind === 'contact' ? 'emails' : 'contacts'}`, {
-      method: 'POST',
-      signal: AbortSignal.timeout(15000),
-      headers: {
-        ...(kind === 'contact' ? { 'Idempotency-Key': 'enquiry/' + reference } : {}),
-        Authorization: `Bearer ${env.RESEND_API_KEY}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(
-        kind === 'contact'
-          ? {
-              from: `TIA Interior <${env.SENDER_EMAIL}>`,
-              to: [env.CONTACT_EMAIL],
-              reply_to: email,
-              subject: `Website enquiry from ${fullname.replace(/[\r\n]/g, ' ')}`,
-              text: `Enquiry: ${reference}\nStudio page: ${studio || 'None'}\nDesigns: ${ids.map((id) => 'TIA-' + id).join(', ') || 'General'}\nRequested consultation (Dubai): ${appointment || 'None'}\nName: ${fullname}\nEmail: ${email}\nPhone: ${phone}\n${project ? project + '\n' : ''}Message: ${message}`,
-            }
-          : { email, unsubscribed: false },
-      ),
-    });
-    if (!response.ok) {
-      console.error('Form provider failure', { kind, status: response.status });
+    // The deadline bounds our wait only. A late acceptance is possible, so never auto-retry.
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const result = await Promise.race([
+        mail!.send({
+          from: { name: 'TIA Interior', email: sender! },
+          to: recipient!,
+          replyTo: email,
+          subject: `Website enquiry from ${fullname.replace(/[\r\n]/g, ' ')}`,
+          text: `Enquiry: ${reference}\nStudio page: ${studio || 'None'}\nDesigns: ${ids.map((id) => 'TIA-' + id).join(', ') || 'General'}\nRequested consultation (Dubai): ${appointment || 'None'}\nName: ${fullname}\nEmail: ${email}\nPhone: ${phone}\n${project ? project + '\n' : ''}Message: ${message}`,
+        }),
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(() => reject(new Error('Email deadline exceeded')), 15000);
+        }),
+      ]);
+      if (typeof result?.messageId !== 'string' || !result.messageId.trim()) throw new Error('Missing acceptance');
+    } catch {
+      console.error('Form provider failure', { kind, reference });
       return reply('We could not complete your request. Please try again or email info@tiadecors.com.', 502);
+    } finally {
+      clearTimeout(timer);
     }
-    if (kind === 'contact' && accepted)
+    if (accepted)
       await accepted(reference, ids, appointment || null, studio).catch(() =>
         console.error('Accepted enquiry missing from dashboard', reference),
       );
-    return reply(
-      kind === 'contact'
-        ? 'Thank you! Your message has been sent.'
-        : 'Thank you! You are subscribed to the TIA Interior newsletter.',
-    );
+    return reply('Thank you! Your message has been sent.');
   } catch {
     console.error('Form provider unavailable', { kind });
     return reply('The service is temporarily unavailable. Please try again shortly.', 502);
