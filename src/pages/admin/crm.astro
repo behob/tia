@@ -1,4 +1,5 @@
 ---
+import { dubaiDay } from '../../lib/conversions';
 import { env } from 'cloudflare:workers';
 import { routeMeta } from '../../data/seo';
 import { identity, protect } from '../../lib/shop/access';
@@ -84,6 +85,14 @@ const photo = (id: string) => '/admin/crm-api?photo=' + id;
                           TIA-{id}
                         </a>
                       ))}
+                      {c.studio_path && (
+                        <a class="ref" href={c.studio_path}>
+                          {c.studio_path}
+                        </a>
+                      )}
+                      <a class="ref" href={'/admin/quote/?reference=' + c.reference}>
+                        Quotation {c.expires && (c.expires < dubaiDay() ? 'expired ' : 'valid through ') + c.expires}
+                      </a>
                       <a class="ref" href={'/admin/?reference=' + c.reference + '#leads'} title={c.reference}>
                         #{c.reference}
                       </a>

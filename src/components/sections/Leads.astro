@@ -11,6 +11,7 @@ const today = dubaiDay();
 interface Lead {
   reference: string;
   received: string;
+  expires: string | null;
   studio_path: string | null;
   designs: string;
   appointment: string | null;
@@ -62,19 +63,20 @@ interface Total {
   previous: number;
   due: number;
   outstanding: number;
+  pipeline: number | null;
 }
 async function load() {
   const db = env.SHOP_DB;
   const [rows, totals] = await db.batch<Lead | Total>([
     db
       .prepare(
-        `SELECT * FROM enquiries ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
+        `SELECT *, (SELECT expires FROM studio_quotes q WHERE q.reference=enquiries.reference ORDER BY version DESC LIMIT 1) expires FROM enquiries ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
       ORDER BY CASE WHEN follow_up<=? AND status NOT IN ('won','closed') THEN 0 ELSE 1 END,received DESC,rowid DESC LIMIT 26 OFFSET ?`,
       )
       .bind(...values, today, 25 * (page - 1)),
     db
       .prepare(
-        `SELECT status,count(*) AS total,sum(quotation!='' AND status NOT IN ('won','closed')) AS outstanding,
+        `SELECT status,sum(value_fils) pipeline,count(*) AS total,sum(quotation!='' AND status NOT IN ('won','closed')) AS outstanding,
       sum(CASE WHEN follow_up<=?1 AND status NOT IN ('won','closed') THEN 1 ELSE 0 END) AS due,
       sum(received BETWEEN date(?1,'-29 days') AND ?1) AS current,
       sum(received BETWEEN date(?1,'-59 days') AND date(?1,'-30 days')) AS previous
@@ -84,6 +86,11 @@ async function load() {
   ]);
   return { rows: rows.results as Lead[], totals: totals.results as Total[] };
 }
+const losses = await env.SHOP_DB.prepare(
+  "SELECT coalesce(nullif(lost_reason,''),'unspecified') reason,count(*) entries FROM enquiries WHERE status='closed' GROUP BY 1 ORDER BY 2 DESC",
+)
+  .all<{ reason: string; entries: number }>()
+  .catch(() => null);
 const data = await load().catch(() => null);
 const receipts = await env.SHOP_DB.prepare(
   'SELECT reference,received FROM accepted_forms a WHERE NOT EXISTS (SELECT 1 FROM enquiries e WHERE e.reference=a.reference) ORDER BY received DESC LIMIT 25',
@@ -150,6 +157,16 @@ const periods = (['current', 'previous'] as const).map((key) => {
           </>
         </form>
         <h3>All enquiries</h3>
+        <p>
+          Open pipeline · AED{' '}
+          {(
+            data.totals.reduce((n, r) => n + (['won', 'closed'].includes(r.status) ? 0 : (r.pipeline ?? 0)), 0) / 100
+          ).toLocaleString('en-AE', { minimumFractionDigits: 2 })}{' '}
+          in recorded estimates
+        </p>
+        {losses && losses.results.length > 0 && (
+          <p>Lost opportunities · {losses.results.map((l) => l.reason + ' ' + l.entries).join(' · ')}</p>
+        )}
         <p class="reminder">
           {data.totals.reduce((total, row) => total + row.due, 0)} follow-ups due ·{' '}
           <>
@@ -245,6 +262,11 @@ const periods = (['current', 'previous'] as const).map((key) => {
           <summary>
             {row.received} · {row.status} · {row.reference}
             <span>{row.source === 'whatsapp' ? 'WhatsApp' : row.source === 'crm' ? 'CRM' : 'Form'}</span>
+            {row.expires && (
+              <span>
+                {row.expires < today ? 'Expired' : 'Valid through'} {row.expires}
+              </span>
+            )}
             {row.quotation && <span>Quote {row.quotation}</span>}
             {row.value_fils !== null && <span>Est. AED {(row.value_fils / 100).toLocaleString('en-AE')}</span>}
             {row.lost_reason && <span>Lost · {row.lost_reason}</span>}
@@ -253,6 +275,9 @@ const periods = (['current', 'previous'] as const).map((key) => {
               <strong class:list={{ due: row.follow_up <= today }}>Follow up {row.follow_up}</strong>
             )}
           </summary>
+          <p>
+            <a href={'/admin/quote/?reference=' + row.reference}>Itemised quotation</a>
+          </p>
           {row.studio_path && (
             <p>
               <a href={row.studio_path}>{row.studio_path}</a>

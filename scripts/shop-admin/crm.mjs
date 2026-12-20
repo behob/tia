@@ -48,6 +48,48 @@ export async function checkCrm(page, base, headers) {
   assert.match(await card.innerText(), /Updated location/);
   await card.dragTo(page.locator('[data-stage=contacted] h2'));
   await page.locator('[data-stage=contacted] article').filter({ hasText: 'Sample Customer' }).waitFor();
+  const quote = base + '/admin/quote/?reference=' + reference;
+  assert.equal((await fetch(quote)).status, 403);
+  await card.locator('a[href*="/admin/quote/"]').click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  const editor = page.locator('form');
+  await editor.locator('[name=description]').fill('Panel');
+  await editor.locator('[name=quantity]').fill('3');
+  await editor.locator('[name=unit]').fill('50.05');
+  await editor.locator('#add').click();
+  assert.equal(await editor.locator('[name=description]').count(), 2);
+  await editor.locator('[name=description]').last().fill('Assembly');
+  await editor.locator('[name=unit]').last().fill('20');
+  await editor.locator('[name=expires]').fill('2099-02-01');
+  await editor.locator('[name=follow]').fill('2099-01-30');
+  await editor.locator('[name=discount]').fill('200');
+  const save = editor.locator('[type=submit]');
+  const invalid = page.waitForResponse((r) => r.url() === api);
+  await save.click();
+  assert.equal((await invalid).status(), 400);
+  await editor.locator('[name=discount]').fill('5.12');
+  assert.match(await editor.locator('output').innerText(), /165\.03/);
+  const stale = new FormData();
+  for (const [k, v] of await editor.evaluate((f) => Array.from(new FormData(f)))) stale.append(k, v);
+  await submit(save);
+  assert.equal(
+    (await fetch(api, { method: 'POST', headers: { ...headers, origin: base, 'x-shop-admin': '1' }, body: stale }))
+      .status,
+    409,
+  );
+  assert.match(await page.locator('h1').innerText(), /Rev 1/);
+  await editor.locator('[name=quantity]').first().fill('4');
+  await submit(save);
+  assert.match(await page.locator('strong').innerText(), /215\.08/);
+  await page.goto(quote + '&version=1');
+  assert.match(await page.locator('strong').innerText(), /165\.03/);
+  await page.emulateMedia({ media: 'print' });
+  assert.doesNotMatch(await page.locator('body').innerText(), /Sample Customer|CRM board|Save PDF/);
+  assert((await page.pdf()).length > 1000);
+  await page.emulateMedia({ media: 'screen' });
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto(url);
   await card.locator('select').selectOption('won');
   await page.locator('[data-stage=won] article').filter({ hasText: 'Sample Customer' }).waitFor();
   const body = new FormData();

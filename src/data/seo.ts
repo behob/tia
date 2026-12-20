@@ -180,6 +180,12 @@ export const routeMeta = {
     robots: 'noindex, nofollow',
     schemaType: 'utility',
   },
+  '/admin/quote': {
+    title: 'Quotation · TIA Interior',
+    description: 'Private quotation editor for studio enquiries.',
+    robots: 'noindex, nofollow',
+    schemaType: 'utility',
+  },
   '/admin/crm': {
     title: 'CRM board · TIA Interior',
     description: 'Private customer and enquiry management for TIA Interior.',

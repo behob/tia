@@ -1,0 +1,367 @@
+---
+import { env } from 'cloudflare:workers';
+import { identity, protect } from '../../lib/shop/access';
+import { amount, type Estimate, type Line } from '../../lib/shop/quotation';
+import { dubaiDay } from '../../lib/conversions';
+import { routeMeta } from '../../data/seo';
+export const prerender = false;
+protect(Astro.response.headers);
+const fail = (status: number, message: string) => new Response(message, { status, headers: Astro.response.headers });
+if (!(await identity(Astro.request, env))) return fail(403, 'Sign in through Cloudflare Access.');
+const reference = Astro.url.searchParams.get('reference') || '';
+const version = Astro.url.searchParams.get('version');
+const db = env.SHOP_DB;
+const lead = await db
+  .prepare('SELECT revision,status,follow_up,studio_path FROM enquiries WHERE reference=?')
+  .bind(reference)
+  .first<{ revision: number; status: string; follow_up: string | null; studio_path: string | null }>();
+if (!lead) return fail(404, 'Enquiry unavailable.');
+const history = (
+  await db
+    .prepare('SELECT version,issued FROM studio_quotes WHERE reference=? ORDER BY version DESC')
+    .bind(reference)
+    .all<{ version: number; issued: string }>()
+).results;
+const current = await db
+  .prepare(
+    'SELECT *, (SELECT min(id) FROM studio_quotes WHERE reference=?1) AS number FROM studio_quotes WHERE reference=?1 AND version=?2',
+  )
+  .bind(reference, Number(version ?? history[0]?.version ?? 0))
+  .first<Estimate>();
+if (version !== null && !current) return fail(404, 'Revision unavailable.');
+const lines: Line[] = current ? JSON.parse(current.items) : [{ description: '', quantity: 1, unit: 0 }];
+const today = dubaiDay();
+const editable = !version && !['won', 'closed'].includes(lead.status);
+const base = '/admin/quote/?reference=' + encodeURIComponent(reference);
+const meta = routeMeta['/admin/quote'];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content={meta.robots} /><title>{meta.title}</title>
+  </head>
+  <body
+    ><main>
+      <nav>
+        <a href={'/admin/?reference=' + encodeURIComponent(reference) + '#leads'}>← Enquiry</a> · <a href="/admin/crm/"
+          >CRM board</a
+        >
+        {lead.studio_path && <a href={lead.studio_path}>{lead.studio_path}</a>}
+      </nav>
+      <header>
+        <img src="/assets/img/logo/tia.svg" width="112" height="28" alt="TIA Interior" /><span
+          >Dubai · tiadecors.com</span
+        >
+      </header>
+      <h1>Quotation {current ? 'TIA-Q' + current.number + ' / Rev ' + current.version : ''}</h1>
+      {
+        current && (
+          <section>
+            <p>
+              Issued {current.issued} · Valid through {current.expires} {current.expires < today && ' · Expired'}
+            </p>
+            <table>
+              <thead>
+                <tr>
+                  <>
+                    <th>Item</th>
+                    <th>Qty</th>
+                    <th>Unit AED</th>
+                    <th>AED</th>
+                  </>
+                </tr>
+              </thead>
+              <tbody>
+                {lines.map((line) => (
+                  <tr>
+                    <td>{line.description}</td>
+                    <td>{line.quantity}</td>
+                    <td>{amount(line.unit)}</td>
+                    <td>{amount(line.quantity * line.unit)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <div class="totals">
+              Subtotal AED {amount(current.total + current.discount)}
+              <br />
+              Discount AED {amount(current.discount)}
+              <br />
+              <strong>Total AED {amount(current.total)}</strong>
+            </div>
+            <button id="print">Print saved revision / Save PDF</button>
+          </section>
+        )
+      }
+      <nav>
+        {
+          history.length > 0 && (
+            <>
+              <a href={base}>Latest</a>
+              {history.map((row) => (
+                <a href={base + '&version=' + row.version}>
+                  Rev {row.version} · {row.issued}
+                </a>
+              ))}
+            </>
+          )
+        }
+      </nav>
+      {
+        editable ? (
+          <form method="post" action="/admin/crm-api" enctype="multipart/form-data">
+            <h2>{current ? 'Prepare a revision' : 'Prepare an estimate'}</h2>
+            <p>
+              Use scope and materials only. Keep customer details in the CRM. Saving updates the pipeline estimate and
+              follow-up date. No message is sent.
+            </p>
+            <>
+              <input type="hidden" name="action" value="estimate" />
+              <input type="hidden" name="reference" value={reference} />
+              <input type="hidden" name="revision" value={lead.revision} />
+            </>
+            <div id="items">
+              {lines.map((line) => (
+                <div class="row">
+                  <label>
+                    Item
+                    <input name="description" required maxlength="160" value={line.description} />
+                  </label>
+                  <label>
+                    Quantity
+                    <input name="quantity" required type="number" min="1" max="9999" value={line.quantity} />
+                  </label>
+                  <label>
+                    Unit AED
+                    <input required name="unit" inputmode="decimal" value={amount(line.unit)} />
+                  </label>
+                  <button type="button" data-remove>
+                    Remove
+                  </button>
+                </div>
+              ))}
+            </div>
+            <button type="button" id="add">
+              + Add item
+            </button>
+            <div class="options">
+              <label>
+                Discount AED
+                <input name="discount" inputmode="decimal" value={amount(current?.discount ?? 0)} />
+              </label>
+              <label>
+                Valid through
+                <input
+                  type="date"
+                  required
+                  name="expires"
+                  min={today}
+                  value={current && current.expires >= today ? current.expires : ''}
+                />
+              </label>
+              <label>
+                Follow up
+                <input type="date" name="follow" value={lead.follow_up ?? ''} />
+              </label>
+            </div>
+            <output aria-live="polite" />
+            <button type="submit">Save revision</button>
+            <p role="status" />
+          </form>
+        ) : (
+          !version && <p>This enquiry is {lead.status}. Reopen it to prepare a quotation.</p>
+        )
+      }
+    </main>
+    <script>
+      import { calculation, amount } from '../../lib/shop/quotation';
+      document.querySelector('#print')?.addEventListener('click', () => window.print());
+      const form = document.querySelector('form');
+      if (form) {
+        const list = form.querySelector('#items')!;
+        const add = form.querySelector<HTMLButtonElement>('#add')!;
+        const show = () => {
+          const result = calculation(new FormData(form));
+          form.querySelector('output')!.textContent = result
+            ? 'Revision total AED ' + amount(result.total)
+            : 'Check each item, quantity, unit price and discount.';
+          add.disabled = list.children.length >= 30;
+          list.querySelectorAll<HTMLButtonElement>('button').forEach((b) => (b.disabled = list.children.length === 1));
+        };
+        add.onclick = () => {
+          const row = list.firstElementChild!.cloneNode(true) as HTMLElement;
+          row.querySelectorAll('input').forEach((i) => (i.value = i.name === 'quantity' ? '1' : ''));
+          list.append(row);
+          row.querySelector('input')!.focus();
+          show();
+        };
+        list.addEventListener('click', (e) => {
+          if (e.target instanceof HTMLButtonElement && list.children.length > 1) {
+            e.target.closest('.row')!.remove();
+            show();
+          }
+        });
+        form.oninput = show;
+        show();
+        form.onsubmit = async (e) => {
+          e.preventDefault();
+          const button = form.querySelector<HTMLButtonElement>('[type=submit]')!;
+          const status = form.querySelector<HTMLElement>('[role=status]')!;
+          if (button.disabled) return;
+          button.disabled = true;
+          try {
+            const res = await fetch('/admin/crm-api', {
+              method: 'POST',
+              headers: { 'x-shop-admin': '1' },
+              body: new FormData(form),
+            });
+            if (res.ok) {
+              location.reload();
+              return;
+            }
+            status.textContent =
+              res.status === 409 ? 'Enquiry changed. Reload before saving.' : 'Unable to save. Check values and dates.';
+          } catch {
+            status.textContent = 'Check the latest revision before retrying.';
+          }
+          button.disabled = false;
+        };
+      }
+    </script>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        background: #f5f3ee;
+        color: #252e2b;
+        font: 16px/1.55 system-ui;
+        margin: 0;
+      }
+      main {
+        background: white;
+        max-width: 900px;
+        margin: auto;
+        padding: clamp(15px, 4vw, 44px);
+        overflow-wrap: anywhere;
+      }
+      a {
+        color: #305855;
+      }
+      nav,
+      header,
+      .options,
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: end;
+        margin-bottom: 18px;
+      }
+      header {
+        background: #24322f;
+        color: white;
+        justify-content: space-between;
+        padding: 20px;
+        align-items: center;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-variant-numeric: tabular-nums;
+      }
+      td,
+      th {
+        text-align: right;
+        padding: 10px 4px;
+        border-bottom: 1px solid #ddd;
+      }
+      td:first-child,
+      th:first-child {
+        text-align: left;
+        width: 46%;
+      }
+      .totals {
+        text-align: right;
+        margin: 20px 0;
+      }
+      strong,
+      output {
+        display: block;
+        font-size: 1.25rem;
+        margin: 12px 0;
+      }
+      form {
+        border-top: 2px solid #be995e;
+      }
+      label {
+        display: block;
+        flex: 1 1 105px;
+        min-width: 0;
+      }
+      .row label:first-child {
+        flex: 3 1 270px;
+      }
+      input,
+      button {
+        padding: 10px;
+        border-radius: 6px;
+        font: inherit;
+        border: 1px solid #777;
+        background: white;
+        color: inherit;
+      }
+      input {
+        display: block;
+        width: 100%;
+      }
+      button {
+        cursor: pointer;
+      }
+      button:disabled {
+        opacity: 0.5;
+      }
+      #add,
+      #print,
+      [type='submit'] {
+        background: #24322f;
+        color: white;
+        margin-bottom: 18px;
+      }
+      @media (max-width: 540px) {
+        table {
+          font-size: 13px;
+        }
+        .row label:first-child {
+          flex-basis: 100%;
+        }
+        .row {
+          padding-bottom: 15px;
+          border-bottom: 1px solid #ddd;
+        }
+      }
+      @media print {
+        nav,
+        form,
+        button,
+        main > p {
+          display: none;
+        }
+        body,
+        header {
+          background: white;
+          color: black;
+        }
+        header img {
+          filter: brightness(0);
+        }
+        tr,
+        .totals {
+          break-inside: avoid;
+        }
+      }
+    </style>
+  </body>
+</html>

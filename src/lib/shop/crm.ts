@@ -5,6 +5,8 @@ import { webpDimensions } from './store';
 export interface Card {
   reference: string;
   received: string;
+  studio_path: string | null;
+  expires: string | null;
   source: string;
   status: string;
   revision: number;
@@ -23,7 +25,7 @@ export async function board(db: D1Database) {
   return (
     await db
       .prepare(
-        `SELECT e.reference,e.received,e.source,e.status,e.revision,e.designs,
+        `SELECT e.reference,e.received,e.studio_path,(SELECT expires FROM studio_quotes WHERE reference=e.reference ORDER BY version DESC LIMIT 1) expires,e.source,e.status,e.revision,e.designs,
  c.name,c.phone,c.location,c.brief,coalesce(c.design,'') design,
  p.name title,json_extract(p.details,'$.images[0]') cover,
  (SELECT json_group_array(id) FROM crm_photos WHERE reference=e.reference) photos

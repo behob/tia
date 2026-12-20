@@ -1,3 +1,4 @@
+import { saveEstimate } from '../../lib/shop/quotation';
 import { env } from 'cloudflare:workers';
 import type { APIRoute } from 'astro';
 import { identity, protect } from '../../lib/shop/access';
@@ -26,6 +27,7 @@ export const ALL: APIRoute = async ({ request }) => {
     const length = Number(request.headers.get('content-length'));
     if (!length || length > 1250000) return reply(413);
     const data = await request.formData().catch(() => null);
+    if (data?.get('action') === 'estimate') return reply(await saveEstimate(env.SHOP_DB, data));
     return reply(data ? await saveCard(env.SHOP_DB, data) : 400);
   } catch {
     return reply(503);
