@@ -131,10 +131,16 @@ Recovery used Cloudflare Time Travel bookmarks in the ignored `.wrangler/backups
 
 ## Studio sales rollout
 
-The branch requires [0014](../migrations/0014_studio_entries.sql), [0015](../migrations/0015_studio_library.sql), [0016](../migrations/0016_project_guide.sql) and [0017](../migrations/0017_quotations.sql) in sequence after 0013. Only isolated test databases were migrated in this batch.
+The branch requires [0014](../migrations/0014_studio_entries.sql), [0015](../migrations/0015_studio_library.sql), [0016](../migrations/0016_project_guide.sql) and [0017](../migrations/0017_quotations.sql) in sequence after 0013. The migration record below covers both remote databases.
 
 1. Confirm the target D1 identity and ledger, capture recovery points and verify backups per the [shop guide](shop-admin.md). Record counts for studio pages, images, enquiries and conversion totals by event. Keep private exports out of Git.
 2. Apply to staging first. Check migration history, foreign keys and preserved counts, especially the rebuilt conversion table. Confirm the new views, triggers and tables. Run the staged Worker with its original Access protections. Never deploy the test public key.
 3. Test draft isolation, reused photo protection, category and search discovery, enquiry attribution and a sample quote revision in staging. Use mocked delivery. Keep the previous Worker version and avoid concurrent editor writes during cutover.
 4. After release approval repeat the migration checks on production before deploying the branch. Verify the deployed commit, existing and new public URLs, sitemap and unauthenticated admin denial. Do not send an enquiry during smoke checks.
 5. If rollout fails, pause edits and preserve post-cutover data. The older Worker lacks state and library checks. Do not roll back to it with new draft or shared media rows in place. Rehearse recovery on a separate database, reconcile newer enquiries and revisions and verify private media access before switching traffic.
+
+### Studio sales migration record
+
+On 20 December 2026, staging and then production applied 0014 through 0017 via the Cloudflare D1 API. Both ledgers, tables, views, indexes and triggers were checked. Both quick checks returned OK and foreign-key checks found no violations. Both databases retained 1,404 products, 15 posts and zero enquiries, overrides or studio photos. Production retained all 83 category conversions and staging had no conversion rows.
+
+Recovery uses Cloudflare Time Travel bookmarks in the ignored `.wrangler/backups/studio-0017/` directory. No SQL export was downloaded. The verified backup matched all 2,790 staging and 2,823 production R2 objects. The staging Worker still predates studio routes. Its matching smoke suite passed and the newer suite returned 404 on `/admin/studio/`. Authenticated edits and quotation creation were tested locally only.

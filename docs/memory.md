@@ -1,6 +1,6 @@
 # Project memory
 
-The [studio sales batch](tasks.md#studio-sales-batch) is on `codex/studio-sales`. Apply [0014–0017](runbook.md#studio-sales-rollout) before rollout. Keep the original 34 pages live. Draft visibility applies to new entries. Shared studio photos are public only while referenced by published content. Preserve the separation between customer files and the studio library. Quotes use saved AED revisions and never send automatically. Remote databases remain at 0013 for this batch.
+The [studio sales batch](tasks.md#studio-sales-batch) merged into main after staging and production applied [0014–0017](runbook.md#studio-sales-rollout). Keep the original 34 pages live. Draft visibility applies to new entries. Shared studio photos are public only while referenced by published content. Preserve the separation between customer files and the studio library. Quotes use saved AED revisions and never send automatically.
 
 The [split Services and Portfolio editors](shop-admin.md#services-and-portfolio-editor) retain 34 fixed public URLs. Staging and production D1 have [migration 0013](runbook.md#studio-gallery-rollout). Staging still runs the pre-editor Worker. Keep CRM attachments private and editor scripts external. Public edits use D1 and offline verification uses bundled defaults. STUDIO-002 still needs owner review.
 

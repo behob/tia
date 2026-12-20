@@ -2,7 +2,7 @@
 
 ## Studio sales batch
 
-Implemented on `codex/studio-sales`. [Release steps](runbook.md#studio-sales-rollout) and [editor instructions](shop-admin.md#new-studio-entries-and-photos) cover the four migrations. Production rollout is pending.
+Implemented on `codex/studio-sales`. [Release steps](runbook.md#studio-sales-rollout) and [editor instructions](shop-admin.md#new-studio-entries-and-photos) cover the four migrations. Merged into main after staging and production reached 0017.
 
 1. `d20b23c` adds services and portfolio projects with reserved slugs, text copying, listing placement, draft and archive controls, search and sitemap discovery.
 2. `5670700` adds shared studio photos, usage checks and recovery of one previous text revision.
@@ -12,7 +12,7 @@ Implemented on `codex/studio-sales`. [Release steps](runbook.md#studio-sales-rol
 
 Local checks passed with `npm run verify`, `npm run audit:release -- --built` and `npm run test:shop`. Astro diagnostics covered 362 files with zero errors, warnings or hints. The integration suite used isolated D1 and 2,790 verified WebPs. It exercised all 34 original routes, new entry publication and archival, photo reuse, guide persistence, receipt reconciliation and quotation PDF output. The integration follow-up fixed DOM type conflicts and a missing-receipt notice that intercepted sidebar clicks.
 
-No live email or WhatsApp message was sent. No remote migrations or main deployment were performed. STUDIO-002, CONTENT-001, team and testimonial review, pricing indexation policy and MAIL-002 remain unchanged.
+No live email or WhatsApp message was sent. See the [migration record](runbook.md#studio-sales-migration-record) for release checks. STUDIO-002, CONTENT-001, team and testimonial review, pricing indexation policy and MAIL-002 remain unchanged.
 
 ## Services and portfolio
 
