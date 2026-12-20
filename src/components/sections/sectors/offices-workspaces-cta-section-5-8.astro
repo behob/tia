@@ -1,6 +1,8 @@
 ---
 import SectorContactPanel from './shared/SectorContactPanel.astro';
-interface Props {}
+interface Props {
+  enquiryHref: string;
+}
 ---
 
-<SectorContactPanel />
+<SectorContactPanel enquiryHref={Astro.props.enquiryHref} />

@@ -1,7 +1,9 @@
 ---
 import HeroBackground from '../../ui/HeroBackground.astro';
 import OptimizedImage from '../../ui/OptimizedImage.astro';
-interface Props {}
+interface Props {
+  enquiryHref: string;
+}
 ---
 
 <section class="slider-section overflow-hidden">
@@ -20,7 +22,7 @@ interface Props {}
                     Find Your <span>Inspired <br /> Interior Design</span>
                   </h1>
                   <div class="slider-btn mt-50">
-                    <a href="/contact/">Start <br /> Project</a>
+                    <a href={Astro.props.enquiryHref}>Start <br /> Project</a>
                   </div>
                 </div>
                 <div class="bottom-content">
@@ -65,7 +67,7 @@ interface Props {}
                     Find Your <span>Inspired <br /> Interior Design</span>
                   </h2>
                   <div class="slider-btn mt-50">
-                    <a href="/contact/">Start <br /> Project</a>
+                    <a href={Astro.props.enquiryHref}>Start <br /> Project</a>
                   </div>
                 </div>
                 <div class="bottom-content">

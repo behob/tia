@@ -1,5 +1,6 @@
 ---
 interface Props {
+  enquiryHref: string;
   reveal?: boolean;
 }
 const { reveal = false } = Astro.props;
@@ -31,7 +32,7 @@ const { reveal = false } = Astro.props;
         <h2 class="section-title cursor-effect">Let's start <span>your new <br />dream</span> project</h2>
       </div>
       <div class={reveal ? 'cta-btn-wrap fade-top' : 'cta-btn-wrap'}>
-        <a href="/contact/" class="cta-btn">Get <br />a quote</a>
+        <a href={Astro.props.enquiryHref} class="cta-btn">Get <br />a quote</a>
       </div>
     </div>
   </div>

@@ -2,7 +2,9 @@
 import HeroBackground from '../../ui/HeroBackground.astro';
 
 import { phoneMedia, sectorPhone } from '../../../lib/sectorHero';
-interface Props {}
+interface Props {
+  enquiryHref: string;
+}
 const phone = await sectorPhone('villas');
 ---
 
@@ -31,7 +33,7 @@ const phone = await sectorPhone('villas');
                     </p>
                   </div>
                   <div class="slider-btn mt-50">
-                    <a href="/contact/">Start <br /> Project</a>
+                    <a href={Astro.props.enquiryHref}>Start <br /> Project</a>
                   </div>
                 </div>
               </div>
@@ -57,7 +59,7 @@ const phone = await sectorPhone('villas');
                     </p>
                   </div>
                   <div class="slider-btn mt-50">
-                    <a href="/contact/">Start <br /> Project</a>
+                    <a href={Astro.props.enquiryHref}>Start <br /> Project</a>
                   </div>
                 </div>
               </div>

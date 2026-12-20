@@ -1,6 +1,8 @@
 ---
 import SectorContactBanner from './shared/SectorContactBanner.astro';
-interface Props {}
+interface Props {
+  enquiryHref: string;
+}
 ---
 
-<SectorContactBanner />
+<SectorContactBanner enquiryHref={Astro.props.enquiryHref} />

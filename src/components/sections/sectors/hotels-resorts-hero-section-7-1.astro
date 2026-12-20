@@ -1,6 +1,8 @@
 ---
 import OptimizedImage from '../../ui/OptimizedImage.astro';
-interface Props {}
+interface Props {
+  enquiryHref: string;
+}
 ---
 
 <section class="hero-section-7 overflow-hidden">
@@ -40,7 +42,7 @@ interface Props {}
         </p>
       </div>
       <div class="hero-btn">
-        <a href="/contact/" class="tl-primary-btn white-btn"
+        <a href={Astro.props.enquiryHref} class="tl-primary-btn white-btn"
           >Take Counsel <span class="icon"><i class="fa-regular fa-arrow-right"></i></span></a
         >
       </div>
