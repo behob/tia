@@ -151,7 +151,8 @@ export const routeMeta = {
     schemaType: 'portfolio',
   },
   '/gallery-2': {
-    title: 'Gallery Style 2 - TIA Interior',
+    title: 'Interior gallery - TIA Interior',
+    robots: 'noindex, follow',
     description: 'Browse our gallery of stunning interior design projects.',
     schemaType: 'portfolio',
   },
