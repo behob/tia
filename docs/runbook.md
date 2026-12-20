@@ -11,7 +11,7 @@ Updated 20 December 2026. Read [shop administration](shop-admin.md) before any d
 | D1            | `tia-shop` (`SHOP_DB`)                   | `tia-shop-staging` (`SHOP_DB`)                              |
 | R2            | `tia-shop-media` (`SHOP_MEDIA`, private) | `tia-shop-media-staging` (`SHOP_MEDIA`, private)            |
 | KV            | `SESSION` (bound, unused)                | separate `SESSION` namespace (unused)                       |
-| Secrets       | Resend, Turnstile, Access bindings       | none — forms return 503 and `/admin/` returns 403 by design |
+| Secrets       | Contact, Turnstile, Access bindings       | none — forms return 503 and `/admin/` returns 403 by design |
 | `workers.dev` | disabled (`workers_dev: false`)          | enabled                                                     |
 
 The Astro adapter drops named-environment overrides from the generated Worker config, so staging uses the
@@ -100,7 +100,7 @@ Apply 0010 before publishing the new production Worker. After deployment check t
 
 Keep the current Access policy until the editor enrols a second factor and tests recovery in another session. Keep recovery codes offline and verify the recovery contact. Review CSP reports against forms, Access, analytics, fonts and video before enforcement. Confirm all subdomains support HTTPS before changing HSTS scope. Continue dependency reviews with npm audit and test upgrades on staging. The [SVGO override](tasks.md#astro-752) cleared the December CSS selector findings in the local npm audit. Recheck the dependency tree on Astro upgrades.
 
-Before a newsletter send, designate a studio inbox owner. Retain explicit subscription consent in the mailing system. Never import enquiry addresses. Check suppression requests before campaigns, mark unsubscribes in Resend and verify suppression with a consenting test address before sending. No live subscriber messages are part of verification.
+Enquiry details are for studio follow-up only. Preserve historical contacts and suppression records. Retire obsolete provider credentials separately after rollout and rollback review.
 
 ## CRM production release
 
@@ -153,11 +153,9 @@ Recovery uses Cloudflare Time Travel bookmarks in the ignored `.wrangler/backups
 
 ## Contact email cutover
 
-Local candidate only. Keep the existing Worker live until ready. Main publishes automatically.
+Production uses Cloudflare Email Sending on `notify.tiadecors.com` since PR #8. Keep `CONTACT_SENDER_EMAIL=enquiries@notify.tiadecors.com` and `CONTACT_EMAIL=info@tiadecors.com`. Verify the live `CONTACT_MAIL` binding restricts delivery to that recipient. Preserve the matching Turnstile site key and secret. Staging targets the same inbox, so leave its form secrets absent.
 
-1. In the Worker account, choose a Cloudflare DNS domain and [onboard it for Email Sending](https://developers.cloudflare.com/email-service/get-started/send-emails/). The recipient is verified, but sender onboarding is pending. Review bounce MX and SPF at `cf-bounce`, DKIM at `cf-bounce._domainkey` and DMARC at `_dmarc` (default reject if absent). Check existing mail alignment before approving records. Preserve inbound MX and Resend records. Wait for active status and DNS propagation (up to 24 hours).
-2. Set runtime `CONTACT_SENDER_EMAIL` to a bare mailbox on that domain and confirm `CONTACT_EMAIL=info@tiadecors.com`. Both Wrangler files restrict `CONTACT_MAIL` to this address. Check the final Worker config retains it. No Cloudflare email API key is needed. Keep the matching Turnstile build key and runtime secret, Resend Contacts key, newsletter flag and old Resend sender for rollback. Leave staging secrets absent unless separately authorized. Staging also targets the real inbox.
-3. After separate authorization, check one controlled enquiry in the inbox, reply target, reference and dashboard. Monitor 502/503 rates and missing leads. Roll back to the prior Worker with its original bindings if needed. Never replay uncertain submissions automatically.
+The contact-only candidate removes new subscriptions. It requires no marketing credentials or data migration. Keep previous secrets and DNS intact during rollback availability. After separate authorization, check a controlled enquiry in the inbox, reply target, reference and dashboard. Monitor 502/503 rates and missing leads.
 
 ### Retry and reconciliation
 

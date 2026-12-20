@@ -1,6 +1,7 @@
 ---
 import { sectorPhone, phoneMedia } from '../lib/sectorHero';
 import Layout from './Layout.astro';
+import EnquirySection from '../components/sections/EnquirySection.astro';
 import SectorDesigns from '../components/sections/SectorDesigns.astro';
 import type { CollectionEntry } from 'astro:content';
 interface Props {
@@ -29,7 +30,7 @@ const designCategories: Record<string, string[]> = {
   'Fit-Out & Custom Joinery': ['Bedroom', 'Entryway & Foyer', 'Kitchen'],
 };
 const categories = designCategories[sector.title] ?? [];
-const newsletterAt = sector.sections.findIndex((name) => name.toLowerCase().includes('newsletter'));
+const hasRequestForm = sector.sections.some((name) => name.includes('-request-section-'));
 const sections = sector.sections.map((name) => {
   const component = modules[`../components/sections/sectors/${name}.astro`]?.default;
   if (!component) throw new Error(`Missing section: ${name}`);
@@ -45,15 +46,7 @@ const sections = sector.sections.map((name) => {
       )
     }
   </Fragment>
-  {
-    sections.map((Section, index) => (
-      <>
-        {index === newsletterAt && categories.length > 0 && (
-          <SectorDesigns sectorTitle={sector.title} categories={categories} />
-        )}
-        <Section enquiryHref={enquiryHref} />
-      </>
-    ))
-  }
-  {newsletterAt === -1 && categories.length > 0 && <SectorDesigns sectorTitle={sector.title} categories={categories} />}
+  {sections.map((Section) => <Section enquiryHref={enquiryHref} />)}
+  {categories.length > 0 && <SectorDesigns sectorTitle={sector.title} categories={categories} />}
+  {!hasRequestForm && <EnquirySection extraClass="pt-130" />}
 </Layout>

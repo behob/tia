@@ -9,9 +9,7 @@ const env = {
       return { messageId: 'mock-id' };
     },
   },
-  RESEND_API_KEY: 'test-only',
   TURNSTILE_SECRET_KEY: 'test-only',
-  NEWSLETTER_ENABLED: 'true',
 };
 const valid = {
   fullname: 'A Visitor',
@@ -19,7 +17,6 @@ const valid = {
   email: 'visitor@example.test',
   message: 'Please discuss a living room project.',
   'cf-turnstile-response': 'test-token',
-  consent: 'yes',
 };
 const request = (body = valid, options = {}) =>
   new Request('https://example.test/api/mail', {
@@ -31,14 +28,13 @@ let calls = [];
 const accepted = [];
 const mock = async (url, options) => {
   calls.push([url, options]);
-  return new Response(
-    JSON.stringify(url.includes('siteverify') ? { success: true, hostname: 'example.test' } : { id: 'mock-id' }),
-  );
+  assert.equal(url, 'https://challenges.cloudflare.com/turnstile/v0/siteverify');
+  return Response.json({ success: true, hostname: 'example.test' });
 };
 const reset = () => {
   calls = [];
 };
-assert.equal((await handleForm(request(), { ...env, RESEND_API_KEY: undefined }, 'contact', mock)).status, 200);
+assert.equal((await handleForm(request(), env, mock)).status, 200);
 assert.deepEqual(
   calls.map(([url]) => url),
   ['https://challenges.cloudflare.com/turnstile/v0/siteverify', 'binding'],
@@ -49,7 +45,7 @@ assert.equal(calls[1][1].replyTo, valid.email);
 assert.equal(calls[1][1].to, env.CONTACT_EMAIL);
 reset();
 for (const project of ['', 'Villa', 'a'.repeat(80)]) {
-  assert.equal((await handleForm(request({ ...valid, project }), env, 'contact', mock)).status, 200);
+  assert.equal((await handleForm(request({ ...valid, project }), env, mock)).status, 200);
   const { text } = calls[1][1];
   if (project) assert(text.includes('Project type: ' + project));
   else assert(!text.includes('Project type:'));
@@ -63,12 +59,11 @@ for (const invalid of [
   { reply: 'invalid' },
   { timeline: 'first\nsecond' },
 ]) {
-  assert.equal((await handleForm(request({ ...valid, ...invalid }), env, 'contact', mock)).status, 400);
+  assert.equal((await handleForm(request({ ...valid, ...invalid }), env, mock)).status, 400);
 }
 assert.equal(calls.length, 0);
 assert.equal(
-  (await handleForm(request({ ...valid, area: 'Marina', reply: 'Phone', dimensions: '5 × 3 m' }), env, 'contact', mock))
-    .status,
+  (await handleForm(request({ ...valid, area: 'Marina', reply: 'Phone', dimensions: '5 × 3 m' }), env, mock)).status,
   200,
 );
 assert.match(calls[1][1].text, /Installation area: Marina/);
@@ -76,7 +71,7 @@ reset();
 const save = async (...args) => accepted.push(args);
 const consult = { ...valid, appointment: '2099-01-01T10:30', designs: '1,design-abc,wrong!' };
 for (const appointment of ['2000-01-01T13:00', '2099-02-30T12:00', 'bad'])
-  assert.equal((await handleForm(request({ ...consult, appointment }), env, 'contact', mock, save)).status, 400);
+  assert.equal((await handleForm(request({ ...consult, appointment }), env, mock, save)).status, 400);
 for (const send of [
   async () => {
     throw new Error('private provider detail');
@@ -84,95 +79,67 @@ for (const send of [
   async () => undefined,
   async () => ({ messageId: ' ' }),
 ]) {
-  const response = await handleForm(request(consult), { ...env, CONTACT_MAIL: { send } }, 'contact', mock, save);
+  const response = await handleForm(request(consult), { ...env, CONTACT_MAIL: { send } }, mock, save);
   assert.equal(response.status, 502);
   assert.equal(response.headers.get('cache-control'), 'no-store');
   assert.doesNotMatch(await response.text(), /private provider detail/);
 }
 assert.equal(accepted.length, 0);
 reset();
-assert.equal((await handleForm(request(consult), env, 'contact', mock, save)).status, 200);
+assert.equal((await handleForm(request(consult), env, mock, save)).status, 200);
 assert.deepEqual(accepted, [[accepted[0][0], ['1', 'design-abc'], consult.appointment, null]]);
 assert(calls[1][1].text.includes(consult.appointment));
 assert(calls[1][1].text.startsWith('Enquiry: ' + accepted[0][0] + '\n'));
 reset();
-assert.equal(
-  (
-    await handleForm(
-      request(),
-      { RESEND_API_KEY: 'test-only', NEWSLETTER_ENABLED: 'true', TURNSTILE_SECRET_KEY: 'test-only' },
-      'newsletter',
-      mock,
-    )
-  ).status,
-  200,
-);
-assert.equal(calls[1][0], 'https://api.resend.com/contacts');
-assert.deepEqual(JSON.parse(calls[1][1].body), { email: valid.email, unsubscribed: false });
-assert.equal(calls[1][1].headers.Authorization, 'Bearer test-only');
 const cases = [
-  [{ ...valid, email: 'invalid' }, env, 'contact', 400],
-  [{ ...valid, fullname: {} }, env, 'contact', 400],
-  [{ ...valid, phone: '' }, env, 'contact', 400],
-  [{ ...valid, message: 'x'.repeat(5001) }, env, 'contact', 400],
-  [{ ...valid, 'cf-turnstile-response': '' }, env, 'contact', 400],
-  [{ ...valid, consent: '' }, env, 'newsletter', 400],
-  [valid, { ...env, CONTACT_MAIL: undefined }, 'contact', 503],
-  [valid, { ...env, CONTACT_SENDER_EMAIL: undefined, SENDER_EMAIL: 'old@example.test' }, 'contact', 503],
-  [valid, { ...env, CONTACT_EMAIL: 'wrong@example.test' }, 'contact', 503],
-  [valid, { ...env, RESEND_API_KEY: undefined }, 'newsletter', 503],
-  [valid, {}, 'contact', 503],
-  [valid, { ...env, NEWSLETTER_ENABLED: 'false' }, 'newsletter', 503],
-  [{ ...valid, company_name: 'spam' }, env, 'contact', 200],
-  ['{', env, 'contact', 400],
-  [null, env, 'contact', 400],
-  ['x'.repeat(20001), env, 'contact', 413],
+  [{ ...valid, email: 'invalid' }, env, 400],
+  [{ ...valid, fullname: {} }, env, 400],
+  [{ ...valid, phone: '' }, env, 400],
+  [{ ...valid, message: 'x'.repeat(5001) }, env, 400],
+  [{ ...valid, 'cf-turnstile-response': '' }, env, 400],
+  [valid, { ...env, CONTACT_MAIL: undefined }, 503],
+  [valid, { ...env, CONTACT_SENDER_EMAIL: undefined }, 503],
+  [valid, { ...env, CONTACT_EMAIL: 'wrong@example.test' }, 503],
+  [valid, {}, 503],
+  [{ ...valid, company_name: 'spam' }, env, 200],
+  ['{', env, 400],
+  [null, env, 400],
+  ['x'.repeat(20001), env, 413],
 ];
-for (const [body, config, kind, status] of cases) {
+for (const [body, config, status] of cases) {
   reset();
-  assert.equal((await handleForm(request(body), config, kind, mock)).status, status);
+  assert.equal((await handleForm(request(body), config, mock)).status, status);
   assert.equal(calls.length, 0);
 }
 reset();
 assert.equal(
-  (await handleForm(request(valid, { headers: { Origin: 'https://elsewhere.test' } }), env, 'contact', mock)).status,
+  (await handleForm(request(valid, { headers: { Origin: 'https://elsewhere.test' } }), env, mock)).status,
   403,
 );
 assert.equal(calls.length, 0);
-assert.equal((await handleForm(request(), env, 'contact', async () => new Response('{"success":false}'))).status, 400);
+assert.equal((await handleForm(request(), env, async () => new Response('{"success":false}'))).status, 400);
 for (const hostname of [undefined, 'elsewhere.test']) {
   let calls = 0;
-  const response = await handleForm(request(), env, 'contact', async () => {
+  const response = await handleForm(request(), env, async () => {
     calls++;
     return new Response(JSON.stringify({ success: true, hostname }));
   });
   assert.equal(response.status, 400);
   assert.equal(calls, 1);
 }
-let attempt = 0;
 assert.equal(
   (
-    await handleForm(request(), env, 'newsletter', async () =>
-      ++attempt === 1
-        ? new Response('{"success":true,"hostname":"example.test"}')
-        : new Response('error', { status: 500 }),
-    )
-  ).status,
-  502,
-);
-assert.equal(
-  (
-    await handleForm(request(), env, 'contact', async () => {
+    await handleForm(request(), env, async () => {
       throw new Error('timeout');
     })
   ).status,
   502,
 );
 const form = new Request('https://example.test/api/mail', { method: 'POST', body: new URLSearchParams(valid) });
-assert.equal((await handleForm(form, env, 'contact', mock)).status, 200);
+assert.equal((await handleForm(form, env, mock)).status, 200);
 const repeat = { ...valid, reference: crypto.randomUUID(), studio: '/portfolio/sample/' };
 reset();
-for (let i = 0; i < 2; i++) assert.equal((await handleForm(request(repeat), env, 'contact', mock, save)).status, 200);
+for (let i = 0; i < 2; i++) assert.equal((await handleForm(request(repeat), env, mock, save)).status, 200);
 assert.deepEqual(
   calls.map(([url]) => url === 'binding'),
   [false, true, false, true],
@@ -181,7 +148,7 @@ assert.equal(calls[1][1].text, calls[3][1].text);
 assert(calls[3][1].text.startsWith('Enquiry: ' + repeat.reference + '\n'));
 assert.match(calls[1][1].text, /Studio page: \/portfolio\/sample\//);
 assert.equal(accepted.at(-1)[3], repeat.studio);
-await handleForm(request({ ...repeat, studio: '//example.org' }), env, 'contact', mock, save);
+await handleForm(request({ ...repeat, studio: '//example.org' }), env, mock, save);
 assert.equal(accepted.at(-1)[3], null);
 
 const confirmed = Promise.withResolvers();
@@ -197,7 +164,7 @@ const waiting = handleForm(
       },
     },
   },
-  'contact',
+
   mock,
   save,
 );
@@ -225,7 +192,7 @@ const delayed = {
   },
 };
 const count = accepted.length;
-const outcome = handleForm(request(repeat), delayed, 'contact', mock, save);
+const outcome = handleForm(request(repeat), delayed, mock, save);
 await started.promise;
 assert.equal(accepted.length, count);
 assert.equal((await outcome).status, 502);
@@ -235,12 +202,12 @@ assert.equal(sends, 1);
 assert.equal(accepted.length, count);
 assert.equal(
   (
-    await handleForm(request(repeat), env, 'contact', mock, async () => {
+    await handleForm(request(repeat), env, mock, async () => {
       throw new Error('dashboard unavailable');
     })
   ).status,
   200,
 );
 console.log(
-  'Form tests passed: contact, newsletter, malformed input, limits, origin, honeypot, consent, config, Turnstile and provider failures. All outbound requests mocked.',
+  'Form tests passed: contact, malformed input, limits, origin, honeypot, config, Turnstile and provider failures. All outbound requests mocked.',
 );

@@ -32,7 +32,7 @@ Use `/assets/img/logo/tia.svg` on dark surfaces and `/assets/img/logo/tia-dark.s
 
 ## December audit adjustments
 
-Preserve the gold accent on dark backgrounds and as a fill. Use dark gold for meaningful text on light surfaces and dark lettering on gold badges. The decorative gallery watermark is generated in CSS. Product cards retain their grid and expose actions on touch and keyboard focus. Product tabs provide details and enquiry guidance. Contact and newsletter forms link to the privacy notice.
+Preserve the gold accent on dark backgrounds and as a fill. Use dark gold for meaningful text on light surfaces and dark lettering on gold badges. The decorative gallery watermark is generated in CSS. Product cards retain their grid and expose actions on touch and keyboard focus. Product tabs provide details and enquiry guidance. Enquiry forms link to the privacy notice.
 
 ## Existing visual system
 
@@ -63,7 +63,7 @@ Token sources: [colors](../src/assets/scss/utilities/_colors.scss), [typography]
 - `BlogViewToggle` is a labeled navigation group with text/icons and `aria-current`. `BlogPagination` shows existing pages and only valid previous/next links; changing views preserves the page. These are links, not client-only filtering buttons.
 - `BlogPostCard`, `BlogArchiveCard`, `ProjectCard`, `ServiceCard`, `TeamMemberCard` and `OptimizedImage` preserve established imagery and metadata treatment. Do not feature/enlarge the first List article again.
 - `SiteControls` coordinates menu/search/sidebar focus, Escape, scroll locking and focus return. Mobile navigation is rendered in HTML with native disclosure groups. Footer social links use icons with accessible labels; Behance is absent.
-- `ContactForm`, `NewsletterForm` and `FormFeedback` share validation/feedback behavior. Search includes a visible query field, result count and an empty-results message.
+- `ContactForm` and `FormFeedback` handle validation and feedback. `EnquirySection` pairs a project prompt with the form and stacks below 992px. Sectors with a request form keep it once. Search includes a visible query field, result count and an empty-results message.
 
 ## Responsive and accessibility requirements
 
@@ -81,9 +81,9 @@ Verify at 390px and 1440px as existing regression baselines, and at affected bre
 | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Initial/loading     | Main content and hero render before JS. Turnstile initializes near viewport or on form focus. There is no general skeleton/loading framework.                                                                           |
 | Submitting/disabled | Forms announce “Sending…”, set `aria-busy` and prevent duplicates. Security-protected submit buttons remain disabled while Turnstile loads, after expiry/error and during token refresh; callback success enables them. |
-| Success             | Server response is announced; successful form resets. Production configuration is active, but received delivery and subscription/unsubscribe behavior remain unverified.                                                |
+| Success             | Server response is announced; successful form resets. Production configuration is active, but received delivery remains unverified.                                                |
 | Validation/error    | Native field constraints plus server feedback. Network/provider failures keep input and expose an email fallback; Turnstile resets after attempts.                                                                      |
-| Service unavailable | Missing runtime configuration/disabled newsletter returns an unavailable message. The public form remains visible; do not describe it as active delivery.                                                               |
+| Service unavailable | Missing runtime configuration returns an unavailable message. The public form remains visible; do not describe it as active delivery.                                                               |
 | Empty               | Search shows no-match guidance. A dedicated zero-post blog message is not implemented; its copy/behavior is TBD if required.                                                                                            |
 | Missing page        | Custom 404 with a home link; missing live URLs return HTTP 404.                                                                                                                                                         |
 | No JavaScript       | Blog links and content remain usable; search shows the full index. Protected forms require JavaScript for Turnstile and show an email fallback.                                                                         |

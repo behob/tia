@@ -7,7 +7,6 @@ import { checkStudioRelease } from './studio-release.mjs';
 
 const environment = {
   PUBLIC_TURNSTILE_SITE_KEY: '0x4AAAA-valid-public-fixture',
-  RESEND_API_KEY: 're_private-fixture-never-publish',
   TURNSTILE_SECRET_KEY: 'private-turnstile-fixture-never-publish',
 };
 assert.equal(auditRelease({ environment }).length, 0);
@@ -29,6 +28,8 @@ try {
   const form = (key) => `<form action="/api/mail" data-enhanced-form><div data-turnstile-key="${key}"></div></form>`;
   writeFileSync(page, form(environment.PUBLIC_TURNSTILE_SITE_KEY));
   assert.deepEqual(auditRelease({ environment, root, built: true }), []);
+  writeFileSync(page, form(environment.PUBLIC_TURNSTILE_SITE_KEY).replace('/api/mail', '/api/obsolete'));
+  assert(auditRelease({ environment, root, built: true }).some((error) => error.includes('unexpected form action')));
   writeFileSync(page, form('previous-build-site-key'));
   assert(auditRelease({ environment, root, built: true }).some((error) => error.includes('Rebuild')));
   writeFileSync(page, '<form action="/api/mail" data-enhanced-form></form>');
@@ -36,12 +37,11 @@ try {
   writeFileSync(page, '<main>No form</main>');
   assert(auditRelease({ environment, root, built: true }).some((error) => error.includes('No enhanced forms')));
   writeFileSync(page, form(environment.PUBLIC_TURNSTILE_SITE_KEY));
-  for (const key of ['RESEND_API_KEY', 'TURNSTILE_SECRET_KEY']) {
-    writeFileSync(join(client, 'app.js'), `const accidentallyPublished = '${environment[key]}'`);
-    const failures = auditRelease({ environment, root, built: true });
-    assert(failures.some((error) => error.includes(key)));
-    assert(!failures.join('\n').includes(environment[key]), 'diagnostics must not expose the leaked value');
-  }
+  const secret = environment.TURNSTILE_SECRET_KEY;
+  writeFileSync(join(client, 'app.js'), `const accidentallyPublished = '${secret}'`);
+  const failures = auditRelease({ environment, root, built: true });
+  assert(failures.some((error) => error.includes('TURNSTILE_SECRET_KEY')));
+  assert(!failures.join('\n').includes(secret), 'diagnostics must not expose the leaked value');
 } finally {
   // Verify the exact generated target before recursively removing the fixture.
   assert(
