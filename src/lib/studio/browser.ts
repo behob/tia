@@ -94,9 +94,16 @@ function edit(form: HTMLFormElement) {
     a.onclick = () => {
       find<HTMLDetailsElement>(a.hash).open = true;
     };
-  function showFile(img: HTMLImageElement, file: File) {
-    if (img.src.startsWith('blob:')) URL.revokeObjectURL(img.src);
-    img.src = URL.createObjectURL(file);
+  function showFile(img: HTMLImageElement, file: File, isCurrent: () => boolean) {
+    void compress(file)
+      .then((blob) => {
+        if (!isCurrent()) return;
+        if (img.src.startsWith('blob:')) URL.revokeObjectURL(img.src);
+        img.src = URL.createObjectURL(blob);
+      })
+      .catch(() => {
+        if (isCurrent()) message('Could not preview the image.', true);
+      });
   }
   function valid(file: File) {
     if (!file.size || file.size > 12000000 || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
@@ -166,7 +173,7 @@ function edit(form: HTMLFormElement) {
         img.src = img.dataset.current!;
         return;
       }
-      showFile(img, file);
+      showFile(img, file, () => input.files?.[0] === file);
     };
   }
   const gallery = find('#gallery');
@@ -195,7 +202,7 @@ function edit(form: HTMLFormElement) {
     }
     const replace = (f: File) => {
       files.set(row, f);
-      showFile(image, f);
+      showFile(image, f, () => files.get(row) === f && row.isConnected);
       changed();
     };
     if (file) replace(file);
