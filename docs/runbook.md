@@ -167,7 +167,11 @@ Staging had no mail binding or form secrets and returned HTTP 503. Provider reje
 
 ### Retry reconciliation
 
-**Local candidate, migration required.** Before deploying the Worker, follow the backup and restore checks above, review pending migrations, and apply [0018](../migrations/0018_form_reservations.sql) to staging first, then production under release authorization. Verify the ledger, table and trigger in each environment. Keep staging mail disabled. Run `npm run test:forms` with local D1 and mocked providers. Leave the additive migration in place on rollback. Older Workers ignore reservations, so monitor for duplicates while versions overlap.
+**Staging verified on 21 December 2026 Dubai time.** Commit `c0b4b5106dbac4700e070adfc1ca55586b019302` replaced staging Worker `f554bf3d-e0f4-4fa4-9e21-5af6600cadc6` with `48c59c60-0411-4a53-add2-51d3bf37bbab` at 100%. The pre-migration staging D1 export restored in memory. All 2,790 original media files passed SHA-256 and image checks and matched staging keys and ETags. The ignored backup directory is `.wrangler/backups/staging-0018-c0b4b51/`.
+
+Staging applied [0018](../migrations/0018_form_reservations.sql) with no pending migrations. The trigger was present, 1,404 products remained and lead, receipt and reservation counts were zero. Staging and production smoke checks passed. The staging mail endpoint returned 503. No production migration or deployment took place.
+
+**Before pushing main**, follow the production backup and restore checks above, review pending migrations and apply 0018 to production under release authorization. A push can trigger a production build. Verify the ledger, table and trigger in each environment. Keep staging mail disabled. Run `npm run test:forms` with local D1 and mocked providers. Leave the additive migration in place on rollback. Older Workers ignore reservations, so monitor for duplicates while versions overlap.
 
 The browser keeps one reference until input changes or submission succeeds. Pending edits remain in the form. After validation and Turnstile the Worker reserves that reference in D1. With storage available only the winner attempts delivery. Existing receipts, form leads, in-flight requests and unconfirmed attempts return 409 without another send, lead or conversion. The response distinguishes prior acceptance from processing and uncertain delivery. A matching reference does not prove matching contents.
 

@@ -27,7 +27,7 @@ Staging had assets, KV, D1 and R2 only. A synthetic form POST returned 503. Cont
 
 ## Remaining release gates
 
-1. Release operator — associate a verified SHA with a staging version. Compare a private backup manifest to remote media checksums before recovery. Pause editing, rehearse [Worker rollback](runbook.md#rollback) and return to that candidate, recording versions and smoke results at each step. Keep D1 and R2 intact.
+1. Release operator — [staging deployment and media comparison](runbook.md#retry-reconciliation) completed for the subsequent candidate `c0b4b51`. Pause editing, rehearse [Worker rollback](runbook.md#rollback) and return to that candidate, recording versions and smoke results at each step. Keep D1 and R2 intact.
 2. Studio lead — staging deliberately denies admin access. Use an approved Access-protected test environment with synthetic records for staff sign-in, CRM, quote conflicts, print and publishing acceptance. Do not install local test keys remotely. Record staff approval separately from automated tests.
 3. Owner — decide MFA enrolment and recovery before changing sign-in, main branch bypass before changing release permissions, and retention and access before storing private backup copies. Existing policies remain unchanged.
 
