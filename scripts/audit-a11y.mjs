@@ -26,11 +26,38 @@ function attr(tag, name) {
   return match?.[2] ?? '';
 }
 
-function stripTags(value) {
-  return value
-    .replace(/<[^>]*>/g, '')
-    .replace(/\s+/g, ' ')
-    .trim();
+function hasTextContent(markup) {
+  let inTag = false;
+  let quote = null;
+
+  for (let index = 0; index < markup.length; index++) {
+    if (!inTag && markup.startsWith('<!--', index)) {
+      const commentEnd = markup.indexOf('-->', index + 4);
+      if (commentEnd === -1) return false;
+      index = commentEnd + 2;
+      continue;
+    }
+
+    const character = markup[index];
+    if (!inTag) {
+      if (character === '<') {
+        inTag = true;
+      } else if (!/\s/.test(character)) {
+        return true;
+      }
+      continue;
+    }
+
+    if (quote) {
+      if (character === quote) quote = null;
+    } else if (character === '"' || character === "'") {
+      quote = character;
+    } else if (character === '>') {
+      inTag = false;
+    }
+  }
+
+  return false;
 }
 
 const failures = [];
@@ -74,7 +101,7 @@ for (const { route, file } of routes) {
 
   for (const match of html.matchAll(/<button\b[^>]*>([\s\S]*?)<\/button>/gi)) {
     const tag = match[0];
-    const label = attr(tag, 'aria-label') || attr(tag, 'title') || stripTags(match[1]);
+    const label = attr(tag, 'aria-label') || attr(tag, 'title') || hasTextContent(match[1]);
 
     if (!label) {
       failures.push(`${route}: button missing accessible name`);
