@@ -1,13 +1,29 @@
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
 import { getPlatformProxy, unstable_splitSqlQuery } from 'wrangler';
 import { handleForm } from '../src/lib/formHandlers.ts';
 import { markUncertain, reserveForm } from '../src/lib/formReservations.ts';
 
 test('overlapping submissions with one reference send and record only one enquiry', async (t) => {
-  const proxy = await getPlatformProxy({ persist: false, remoteBindings: false });
-  t.after(() => proxy.dispose());
+  // Keep local D1 independent of the shared Wrangler dev registry and its permissions.
+  const registry = mkdtempSync(join(tmpdir(), 'tia-forms-'));
+  const previous = process.env.CLOUDFLARE_DEV_REGISTRY_PATH;
+  process.env.CLOUDFLARE_DEV_REGISTRY_PATH = registry;
+  let proxy;
+  t.after(async () => {
+    if (previous === undefined) delete process.env.CLOUDFLARE_DEV_REGISTRY_PATH;
+    else process.env.CLOUDFLARE_DEV_REGISTRY_PATH = previous;
+    await proxy?.dispose();
+    rmSync(registry, { recursive: true, force: true });
+  });
+  proxy = await getPlatformProxy({
+    configPath: 'scripts/wrangler.forms.json',
+    persist: { path: join(registry, 'state') },
+    remoteBindings: false,
+  });
   const db = proxy.env.SHOP_DB;
   for (const file of readdirSync('migrations')
     .filter((name) => name.endsWith('.sql'))
@@ -61,8 +77,14 @@ test('overlapping submissions with one reference send and record only one enquir
 
   // Keep the winner in flight until the other request has completed its reservation attempt.
   const requests = [submit('first'), submit('second')];
-  const conflict = await Promise.race(requests);
-  provider.resolve({ messageId: 'mock' });
+  let timer;
+  const deadline = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`No reservation response after 10s (${sends} sends)`)), 10_000);
+  });
+  const conflict = await Promise.race([...requests, deadline]).finally(() => {
+    clearTimeout(timer);
+    provider.resolve({ messageId: 'mock' });
+  });
   const responses = await Promise.all(requests);
   assert.deepEqual(tokens.sort(), ['first', 'second']);
   assert.equal(sends, 1, 'A concurrent retry must not trigger another provider send');

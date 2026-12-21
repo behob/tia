@@ -118,6 +118,8 @@ The separate enquiry board uses five status columns with counts, horizontal scro
 
 ## Services and portfolio publishing
 
+Portfolio cards show the year for unique titles. When titles repeat within one listing, use the recorded full date where available to distinguish them. Sector highlights without a confirmed project association use “Browse portfolio” to reach the category overview.
+
 The dashboard separates Services and Portfolio. Services uses horizontal cards. Portfolio uses a photo grid with location and year. Both show fixed URLs and distinguish original content from published updates. The category filter applies to detail cards. Listing introductions sit in a separate disclosure.
 
 The editor groups page fields in collapsible sections. Navigation moves above the form on phones. Preview and Publish remain available while scrolling. Search metadata stays in collapsed Advanced settings with no search preview. A content preview dialog supports Escape. Gallery order uses keyboard-accessible buttons. Uploads have progress and error feedback.

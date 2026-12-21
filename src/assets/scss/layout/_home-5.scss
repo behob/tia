@@ -530,7 +530,8 @@
       @include flex-vertical-center;
       z-index: 2;
       li {
-        a {
+        a,
+        span {
           font-family: var(--tl-ff-heading);
           color: var(--tl-color-common-white);
           font-size: 13px;

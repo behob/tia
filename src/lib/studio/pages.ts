@@ -318,6 +318,11 @@ export async function listing(path: string, snapshot: boolean) {
   );
   const featured = (href: string) => pages.get(href)!.fields.featured === 'yes';
   projectLinks.sort((a, b) => Number(featured(b)) - Number(featured(a)));
+  const titleCounts = new Map<string, number>();
+  for (const href of projectLinks) {
+    const { title } = pages.get(href)!.fields;
+    titleCounts.set(title, (titleCounts.get(title) ?? 0) + 1);
+  }
   const cardsForPath =
     path === '/service/'
       ? [...featureServices, ...iconServices]
@@ -359,6 +364,7 @@ export async function listing(path: string, snapshot: boolean) {
         alt: f.cardAlt,
         location: f.location,
         year: f.year,
+        displayDate: (titleCounts.get(f.title) ?? 0) > 1 && f.date ? f.date : f.year,
         projectType: f.projectType,
       };
     }),

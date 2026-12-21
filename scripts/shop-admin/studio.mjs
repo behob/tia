@@ -248,6 +248,11 @@ export async function checkStudio(page, base, headers) {
   const servicePhoto = await photos.first().getAttribute('data-id');
   await page.setViewportSize({ width: 390, height: 844 });
   const project = '/portfolio/coastal-harmony-home-commercial-2/';
+  for (const path of ['/portfolio-2/', '/portfolio-3/']) {
+    await page.goto(base + path);
+    const captions = await page.locator('#projects article small').allTextContents();
+    assert(captions.length > 1 && new Set(captions).size === captions.length, path + ' needs distinct captions');
+  }
   await open(project);
   await form.locator('[data-pick=heroImage]').click();
   await page.locator('#picker input').fill('second design');

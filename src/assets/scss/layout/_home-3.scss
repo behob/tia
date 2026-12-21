@@ -418,6 +418,11 @@
   overflow: visible;
 }
 
+.project-content .portfolio-link {
+  color: inherit;
+  text-decoration: underline;
+}
+
 .project-item-3 {
   position: relative;
   .project-img {
@@ -465,7 +470,8 @@
       z-index: 2;
       margin-bottom: 20px;
       li {
-        a {
+        a,
+        span {
           font-family: var(--tl-ff-heading);
           color: var(--tl-color-common-white);
           font-size: 13px;

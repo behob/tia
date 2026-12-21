@@ -44,7 +44,7 @@ const categories = [
               {p.featured && <span>Featured project</span>}
             </div>
             <div class="meta">
-              <small>{[p.category, p.location, p.year].filter(Boolean).join(' · ')}</small>
+              <small>{[p.category, p.location, p.displayDate].filter(Boolean).join(' · ')}</small>
               <h2>
                 {p.title} <span aria-hidden="true">↗</span>
               </h2>

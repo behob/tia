@@ -1,5 +1,11 @@
 # Tasks and progress
 
+## Phase 7 portfolio review
+
+[Review sheet and owner decisions](portfolio-review.md) cover 16 listed projects and one standalone detail. CONTENT-001 remains open. Repeated names now use full dates on listing cards and ambiguous sector links lead to the portfolio overview. Keep all records pending until the studio confirms project identity, measurements, photo assignments and permissions.
+
+Start with the [current audit and phase priorities](audit-12f0be4.md) and [Phase 5–6 recheck](phase-5-verification.md). The local concurrency stall is resolved. Both remote ledgers match migration 0018. Worker rollback rehearsal, source attribution, staff acceptance and owner decisions remain open.
+
 See the [audit and proposed Phases 5–9](next-five-phases.md) for the next implementation sequence after Phase 4. Phase 5 is in progress. The [candidate checks and open release gates](phase-5-verification.md) include the Phase 6 regression that reproduced two mocked sends.
 
 ## Phase 6 enquiry reservations

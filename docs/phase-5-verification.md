@@ -1,5 +1,28 @@
 # Phase 5 release evidence
 
+## Phase 5–6 recheck on 21 December 2026
+
+Base `12f0be4342f8c0eae8e9d69b153e28d8d7fe7171` plus local test changes. Git blobs for reproduction are `792beedbe500561898a7c6ceed718c4f92dea611` (concurrency test) and `2aa69c626d6b51277b88ee8c04f94543cfe36d44` (D1 fixture). Node 24.21.0 on Windows with installed dependencies and the CI Turnstile test key.
+
+The sandbox blocked the shared Miniflare registry. A dedicated registry exposed a D1 migration error with nonpersistent storage. A disposable D1 directory and minimal Wrangler config resolved both symptoms. Three consecutive sandbox runs passed in 2.28–2.43 seconds. The mock now releases the provider on failure and reports send count if neither request resolves within ten seconds. No production handler changed.
+
+Read-only checks found all 18 tracked migration filenames in both D1 ledgers, plus the reservation table and receipt trigger. Both public smoke suites passed with 1,404 products each, including media, cache revalidation and private routes.
+
+| Environment | Worker version serving 100% |
+| --- | --- |
+| Staging | `48c59c60-0411-4a53-add2-51d3bf37bbab` |
+| Production | `de3c0f1f-678f-4f74-8d19-60c77f1fed41` |
+
+Version IDs alone do not prove source SHA parity. No deployment, remote data changes, live mail or rollback performed. The [remaining release gates](#remaining-release-gates) still apply.
+
+The final sequential run passed all three CI commands. Run them in order because rebuilding replaces chunks used by the shop Worker.
+
+- `npm run verify` passed including mocked concurrency, SEO and accessibility on 114 routes, 652 resized variants, desktop and mobile interactions, both builds, zero Astro diagnostics, TypeScript and Wrangler dry run.
+- `npm run test:restore` passed local D1 export, loss detection and R2 repair.
+- `npm run test:shop` passed with 2,790 synthetic media fixtures, including private access, stale writes, publishing and all 34 original studio routes.
+
+## Earlier candidate
+
 Candidate `6bf3e74ae385a6fd47a1a5137fc0dd2ecef732cd`, checked 21 December 2026 Dubai time. No release or remote edits were made during verification.
 
 ## Local checks
