@@ -1,5 +1,57 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { salesDesk, exportCustomer } from '../src/lib/shop/salesDesk.ts';
+test('sales desk protects revisions, reports expiry and restricts customer exports', async (t) => {
+  const db = await localD1(t);
+  const reference = crypto.randomUUID();
+  const lead = {
+    reference,
+    revision: 0,
+    status: 'confirmed',
+    quotation: 'sent',
+    date: '2027-01-01',
+    owner: 'Studio A',
+    closing: '2027-01-15',
+    probability: '25',
+    value: '1000',
+  };
+  await db
+    .prepare("INSERT INTO enquiries(reference,received,designs) VALUES(?,'2026-12-01','[]')")
+    .bind(reference)
+    .run();
+  for (const patch of [{ probability: '101' }, { closing: '2027-02-30' }, { owner: 'x'.repeat(61) }])
+    assert.equal(await writeLead(db, { ...lead, ...patch }), 400);
+  assert.equal(await writeLead(db, lead), 200);
+  assert.equal(await writeLead(db, { ...lead, owner: 'Other' }), 409);
+  assert.equal((await db.prepare('SELECT owner FROM lead_plan').first()).owner, 'Studio A');
+  assert.equal((await db.prepare('SELECT count(*) n FROM lead_history').first()).n, 2);
+  const first = await salesDesk(db, '2027-01-01');
+  assert.deepEqual(first.months, [{ month: '2027-01', deals: 1, gross: 100000, weighted: 25000 }]);
+  assert.equal((await salesDesk(db, '2027-01-16')).summary.slipped, 1);
+  await db.prepare("INSERT INTO crm_details VALUES(?,'Sample','1234567','','','')").bind(reference).run();
+  const data = new FormData();
+  data.set('reference', reference);
+  data.set('revision', '1');
+  assert.equal(await exportCustomer(db, data), null);
+  data.set('confirm', 'export-one');
+  const customer = await exportCustomer(db, data);
+  assert.equal(customer.name, 'Sample');
+  assert.equal(customer.photo_count, 0);
+  assert(!('crm_write' in customer || 'value_fils' in customer));
+  await db
+    .prepare(
+      "INSERT INTO studio_quotes(reference,version,issued,expires,items,discount,total) VALUES(?,1,'2026-12-01','2027-01-08','[]',0,100000)",
+    )
+    .bind(reference)
+    .run();
+  assert.equal(await exportCustomer(db, data), null);
+  assert.equal((await salesDesk(db, '2027-01-01')).summary.expiring, 1);
+  assert.equal((await salesDesk(db, '2027-01-09')).summary.expired, 1);
+  assert.equal(await writeLead(db, { ...lead, revision: 2, quotation: 'accepted' }), 200);
+  assert.equal((await salesDesk(db, '2027-01-09')).summary.expired, 0);
+  assert.equal(await writeLead(db, { ...lead, revision: 3, status: 'closed', reason: 'budget' }), 200);
+  assert.equal((await salesDesk(db, '2027-01-01')).months.length, 0);
+});
 import { localD1 } from './local-d1.mjs';
 import { dubaiDay, recordConversion } from '../src/lib/conversions.ts';
 import { monthlyReport, writeLead } from '../src/lib/shop/pipeline.ts';

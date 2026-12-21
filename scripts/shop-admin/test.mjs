@@ -1294,9 +1294,16 @@ try {
   assert.equal(await leads.locator('a[href="/services/residential-interior-design/"]').count(), 1);
   await page.locator('#leads details select').first().selectOption('confirmed');
   await page.locator('#leads details select[name="quotation"]').first().selectOption('accepted');
+  await leads.locator('[name=owner]').fill('North studio');
+  await leads.locator('[name=value]').last().fill('12000');
+  await leads.locator('[name=closing]').fill('2099-01-05');
+  await leads.locator('[name=probability]').fill('50');
   await page.getByRole('button', { name: 'Update enquiry' }).first().click();
   await page.locator('#leads summary').filter({ hasText: 'confirmed' }).first().waitFor();
   assert.match(await leads.locator('summary').first().innerText(), /accepted/);
+  assert.match(await leads.locator('.forecast').innerText(),/6,000/);
+  assert.match(await leads.locator('summary').first().innerText(),/North studio/);
+  assert.match(await leads.locator('ol').first().textContent(),/Pipeline saved/);
   const manualId = crypto.randomUUID();
   const leadChange = (body, auth = headers) =>
     fetch(api + '?lead', {

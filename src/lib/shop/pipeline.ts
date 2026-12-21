@@ -1,3 +1,4 @@
+import { ensureDesk, planChanges, validDate } from './salesDesk.ts';
 import { dubaiDay } from '../conversions.ts';
 
 export const statuses = ['new', 'contacted', 'confirmed', 'won', 'closed'];
@@ -26,15 +27,6 @@ export const outstanding = '(' + quoteState + ") IN ('sent','negotiating') AND s
 
 export const channels = ['form', 'whatsapp', 'crm'];
 
-function validDate(date: unknown) {
-  return (
-    typeof date === 'string' &&
-    (!date ||
-      (/^\d{4}-\d{2}-\d{2}$/.test(date) &&
-        Number.isFinite(Date.parse(date)) &&
-        new Date(date).toISOString().slice(0, 10) === date))
-  );
-}
 export async function writeLead(db: D1Database, input: Record<string, unknown>) {
   const { reference, revision, status, date, quotation = '', value = '', reason = '', design = '' } = input;
   if (input.recover === true) {
@@ -90,8 +82,10 @@ export async function writeLead(db: D1Database, input: Record<string, unknown>) 
     (reason && !lostReasons.includes(reason))
   )
     return 400;
-  await ensureDecisions(db);
-  // Both statements see the same expected revision inside the D1 transaction.
+  const changes = planChanges(db, input, reference, revision as number);
+  if (!changes) return 400;
+  await Promise.all([ensureDesk(db), ensureDecisions(db)]);
+  // Every write checks the same revision before the final update increments it.
   const decision =
     quotation === 'accepted'
       ? db.prepare(
@@ -100,7 +94,8 @@ export async function writeLead(db: D1Database, input: Record<string, unknown>) 
       : db.prepare(
           'DELETE FROM accepted_quotes WHERE reference IN (SELECT reference FROM enquiries WHERE reference=? AND revision=?)',
         );
-  const [, result] = await db.batch([
+  const results = await db.batch([
+    ...changes,
     decision.bind(reference, revision),
     db
       .prepare(
@@ -116,7 +111,7 @@ export async function writeLead(db: D1Database, input: Record<string, unknown>) 
         revision,
       ),
   ]);
-  return result.meta.changes ? 200 : 409;
+  return results[results.length - 1].meta.changes ? 200 : 409;
 }
 
 export interface Month {
@@ -127,6 +122,9 @@ export interface Month {
   won: number;
   lost: number;
   outstanding: number;
+  accepted: number;
+  quoted: number;
+  missing_reason: number;
   open_value: number | null;
   won_value: number | null;
 }
@@ -137,6 +135,8 @@ export async function monthlyReport(db: D1Database) {
       `SELECT substr(received,1,7) AS month,source,count(*) AS received,
  sum(status='confirmed') AS confirmed,sum(status='won') AS won,sum(status='closed') AS lost,
  sum(${outstanding}) AS outstanding,
+        sum(quotation!='') AS quoted,sum((${quoteState})='accepted') AS accepted,
+        sum(status='closed' AND lost_reason='') AS missing_reason,
  sum(CASE WHEN ${outstanding} THEN value_fils END) AS open_value,
  sum(CASE WHEN status='won' THEN value_fils END) AS won_value
  FROM enquiries WHERE received BETWEEN date(?1,'start of month','-5 months') AND ?1

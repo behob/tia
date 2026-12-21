@@ -1,4 +1,5 @@
 ---
+import { ensureDesk, activeLead, unanswered, latestExpiry, deadlines, salesDesk } from '../../lib/shop/salesDesk';
 import { env } from 'cloudflare:workers';
 import { receiptLimit, unmatchedReceipts, unresolvedSends } from '../../lib/shop/recovery';
 import { reportingPeriods } from '../../lib/shop/sales';
@@ -21,6 +22,10 @@ interface Lead {
   reference: string;
   received: string;
   expires: string | null;
+  owner: string | null;
+  closing: string | null;
+  probability: number | null;
+  history: string;
   studio_path: string | null;
   designs: string;
   appointment: string | null;
@@ -40,11 +45,36 @@ const follow = ['overdue', 'today', 'upcoming'].find((s) => s === params.get('fo
 const source = channels.find((c) => c === params.get('source')) ?? '';
 const quote = [...quotations, 'outstanding'].find((c) => c === params.get('quote')) ?? '';
 const filters = new URLSearchParams({ reference, status, follow, source, quote });
+const queues = {
+  unassigned: 'Unassigned',
+  expired: 'Expired estimates',
+  expiring: 'Expire within 7 days',
+  slipped: 'Past expected close',
+  incomplete: 'Forecast incomplete',
+} as const;
+const keys = Object.keys(queues) as (keyof typeof queues)[];
+const queue = keys.find((k) => params.get('queue') === k);
+if (queue) filters.set('queue', queue);
 const missingReceipt = params.get('receipt') === 'missing';
 if (missingReceipt) filters.set('receipt', 'missing');
 const pageUrl = (n: number) => '?' + filters + '&leads=' + n + '#leads';
 const where: string[] = [];
 const values: string[] = [];
+if (queue) {
+  where.push(activeLead);
+  if (queue === 'unassigned') where.push("coalesce(owner,'')=''");
+  if (queue === 'slipped') {
+    where.push('closing<?');
+    values.push(today);
+  }
+  if (queue === 'incomplete') where.push('(closing IS NULL OR probability IS NULL OR value_fils IS NULL)');
+  if (queue === 'expired' || queue === 'expiring') {
+    where.push(unanswered);
+    where.push(latestExpiry + (queue === 'expired' ? '<?' : ' BETWEEN ? AND ?'));
+    values.push(today);
+    if (queue === 'expiring') values.push(deadlines(today).soon);
+  }
+}
 if (missingReceipt) {
   where.push(
     "source='form' AND received BETWEEN date(?,'-59 days') AND ? AND NOT EXISTS (SELECT 1 FROM accepted_forms a WHERE a.reference=enquiries.reference)",
@@ -85,12 +115,15 @@ interface Total {
 }
 async function load() {
   const db = env.SHOP_DB;
-  await ensureDecisions(db);
+  await Promise.all([ensureDecisions(db), ensureDesk(db)]);
   const [rows, totals] = await db.batch<Lead | Total>([
     db
       .prepare(
-        `SELECT *, ${quoteState} AS quote_state, (SELECT expires FROM studio_quotes q WHERE q.reference=enquiries.reference ORDER BY version DESC LIMIT 1) expires FROM enquiries ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
-      ORDER BY CASE WHEN follow_up<=? AND status NOT IN ('won','closed') THEN follow_up ELSE '9999-12-31' END,received DESC,rowid DESC LIMIT 26 OFFSET ?`,
+        `SELECT enquiries.*,owner,closing,probability,
+          (SELECT json_group_array(json_object('at',stamp,'event',event)) FROM
+             (SELECT datetime(occurred,'+4 hours') stamp,event FROM lead_history h WHERE h.reference=enquiries.reference ORDER BY id DESC LIMIT 20)) history,
+          ${quoteState} AS quote_state, (SELECT expires FROM studio_quotes q WHERE q.reference=enquiries.reference ORDER BY version DESC LIMIT 1) expires FROM enquiries LEFT JOIN lead_plan USING(reference) ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
+      ORDER BY CASE WHEN follow_up<=? AND status NOT IN ('won','closed') THEN follow_up ELSE '9999-12-31' END,received DESC,enquiries.rowid DESC LIMIT 26 OFFSET ?`,
       )
       .bind(...values, today, 25 * (page - 1)),
     db
@@ -112,6 +145,8 @@ const losses = await env.SHOP_DB.prepare(
   .all<{ reason: string; entries: number }>()
   .catch(() => null);
 const data = await load().catch(() => null);
+const desk = data ? await salesDesk(env.SHOP_DB, today).catch(() => null) : null;
+const money = new Intl.NumberFormat('en-AE', { style: 'currency', currency: 'AED' });
 const requestedPage = Number(params.get('receipts'));
 const receiptPage =
   Number.isSafeInteger(requestedPage) && requestedPage > 0 && requestedPage <= 1000000 ? requestedPage : 1;
@@ -139,6 +174,39 @@ const periods = reportingPeriods(today).map(({ key, start, end }) => {
 
 <section id="leads">
   <h2>Studio enquiries</h2>
+  {
+    desk?.summary ? (
+      <section class="forecast">
+        <h3>Open pipeline · {today} Dubai</h3>
+        <div class="queues">
+          {keys.map((key) => (
+            <a href={'?queue=' + key + '#lead-filters'}>
+              {queues[key]} · {desk.summary![key]}
+            </a>
+          ))}
+        </div>
+        <h4>Forecast by expected close month</h4>
+        <p>
+          Weighted value uses each open estimate and the probability entered by staff. Past closing dates and incomplete
+          entries are excluded.
+        </p>
+        {desk.months.length ? (
+          <ul>
+            {desk.months.map((m) => (
+              <li>
+                <strong>{m.month}</strong> · {m.deals} open · {money.format(m.gross / 100)} total ·{' '}
+                {money.format(m.weighted / 100)} weighted
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p>No complete upcoming estimates.</p>
+        )}
+      </section>
+    ) : (
+      <p>Pipeline forecast unavailable.</p>
+    )
+  }
   {
     !sends ? (
       <p role="alert">Delivery checks unavailable. Check the studio inbox.</p>
@@ -292,6 +360,17 @@ const periods = reportingPeriods(today).map(({ key, start, end }) => {
             />
           </label>
           <label>
+            Work queue
+            <select name="queue">
+              <option value="">All enquiries</option>
+              {keys.map((key) => (
+                <option value={key} selected={queue === key}>
+                  {queues[key]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
             Enquiry status
             <select name="status">
               <option value="">All statuses</option>
@@ -351,6 +430,7 @@ const periods = reportingPeriods(today).map(({ key, start, end }) => {
                 {row.expires < today ? 'Expired' : 'Valid through'} {row.expires}
               </span>
             )}
+            <span>{row.owner || 'Unassigned'}</span>
             {row.quote_state && <span>Quote {row.quote_state}</span>}
             {row.value_fils !== null && <span>Est. AED {(row.value_fils / 100).toLocaleString('en-AE')}</span>}
             {row.lost_reason && <span>Lost · {row.lost_reason}</span>}
@@ -414,11 +494,32 @@ const periods = reportingPeriods(today).map(({ key, start, end }) => {
                 ))}
               </select>
             </label>
+            <label>
+              Lead owner
+              <input name="owner" maxlength="60" placeholder="Staff name" value={row.owner ?? ''} />
+            </label>
+            <label>
+              Expected close
+              <input name="closing" type="date" value={row.closing ?? ''} />
+            </label>
+            <label>
+              Win probability (%)
+              <input name="probability" type="number" min="0" max="100" step="1" value={row.probability ?? ''} />
+            </label>
             <button type="submit" class="primary">
               Update enquiry
             </button>
             <output role="status" />
           </form>
+          <h4>Recent activity · Dubai</h4>
+          <ol>
+            {(JSON.parse(row.history) as { at: string; event: string }[]).map((item) => (
+              <li>
+                {item.at} · {item.event}
+              </li>
+            ))}
+          </ol>
+          <p>Received {row.received} · Latest 20 recorded changes</p>
         </details>
       ))
     )
@@ -427,6 +528,34 @@ const periods = reportingPeriods(today).map(({ key, start, end }) => {
   {rows && rows.length > 25 && <a href={pageUrl(page + 1)}>Next enquiries</a>}
 </section>
 <style>
+  .forecast {
+    background: #f8f5ef;
+    padding: 16px;
+    border-radius: 8px;
+    margin: 14px 0;
+  }
+  .forecast h3,
+  .forecast h4 {
+    margin: 6px 0;
+  }
+  .queues {
+    display: flex;
+    gap: 6px 14px;
+    flex-wrap: wrap;
+  }
+  .queues a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    text-decoration: underline;
+    color: #724915;
+  }
+  .forecast ul,
+  ol {
+    padding-left: 20px;
+    line-height: 1.8;
+    font-size: 14px;
+  }
   dl,
   .periods {
     display: grid;

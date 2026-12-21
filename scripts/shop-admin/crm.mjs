@@ -23,6 +23,8 @@ export async function checkCrm(page, base, headers) {
   await form.locator('[name=phone]').fill('+971 50 000 0000');
   await form.locator('[name=location]').fill('Sample location');
   await form.locator('[name=brief]').fill('Custom wall');
+  await form.locator('[name=owner]').fill('Studio A');
+  await form.locator('[name=review]').fill('2020-01-01');
   await form.locator('[name=design]').fill('TIA-1');
   await form
     .locator('[type=file]')
@@ -38,6 +40,20 @@ export async function checkCrm(page, base, headers) {
   const card = page.locator('article').filter({ hasText: 'Sample Customer' });
   assert.match(await card.innerText(), /Sample location/);
   const { reference, photos } = JSON.parse(await card.getAttribute('data-card'));
+  await page.selectOption('#owners', 'staff:Studio A');
+  await page.selectOption('#reminders', 'review');
+  assert(await card.isVisible());
+  await card.locator('button.edit').click();
+  page.once('dialog', (d) => d.accept());
+  const exported = page.waitForResponse((res) => res.url() === api && res.request().method() === 'POST');
+  await form.locator('#export-one').click();
+  const download = await exported;
+  assert.equal(download.status(), 200);
+  assert.match(download.headers()['cache-control'], /no-store/);
+  assert.match(download.headers()['content-disposition'], /attachment/);
+  await form.locator('#cancel').click();
+  await page.selectOption('#owners', '');
+  await page.selectOption('#reminders', '');
   const image = api + '?photo=' + JSON.parse(photos)[0];
   assert.equal((await fetch(image)).status, 403);
   for (const param of ['id', 'gallery'])

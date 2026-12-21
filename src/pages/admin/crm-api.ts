@@ -1,3 +1,4 @@
+import { exportCustomer } from '../../lib/shop/salesDesk';
 import { saveEstimate } from '../../lib/shop/quotation';
 import { env } from 'cloudflare:workers';
 import type { APIRoute } from 'astro';
@@ -27,6 +28,12 @@ export const ALL: APIRoute = async ({ request }) => {
     const length = Number(request.headers.get('content-length'));
     if (!length || length > 1250000) return reply(413);
     const data = await request.formData().catch(() => null);
+    if (data?.get('action') === 'export') {
+      const record = await exportCustomer(env.SHOP_DB, data);
+      if (!record) return reply(409);
+      headers.set('Content-Disposition', 'attachment; filename="studio-customer.json"');
+      return Response.json(record, { headers });
+    }
     if (data?.get('action') === 'estimate') return reply(await saveEstimate(env.SHOP_DB, data));
     return reply(data ? await saveCard(env.SHOP_DB, data) : 400);
   } catch {

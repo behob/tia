@@ -78,6 +78,8 @@ const peak = Math.max(1, ...(data?.summary.flatMap((r) => [r.current, r.previous
               {((m.won / m.received) * 100).toFixed(1)}%)
             </p>
             <p>
+              {m.accepted} accepted of {m.quoted} quoted · {m.missing_reason} closed without a reason
+              <br />
               {m.outstanding} outstanding quotes · {amount(m.open_value)}
               <br />
               Won value · {amount(m.won_value)}

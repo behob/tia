@@ -11,6 +11,8 @@ protect(Astro.response.headers);
 if (!(await identity(Astro.request, env)))
   return new Response('Sign in through Cloudflare Access.', { status: 403, headers: Astro.response.headers });
 const cards = await board(env.SHOP_DB).catch(() => null);
+const today = dubaiDay();
+const owners = Array.from(new Set(cards?.map((c) => c.owner).filter(Boolean))).sort();
 const photo = (id: string) => '/admin/crm-api?photo=' + id;
 ---
 
@@ -38,6 +40,23 @@ const photo = (id: string) => '/admin/crm-api?photo=' + id;
         <input type="search" placeholder="Search customers, designs or locations" aria-label="Search enquiries" />
         <button id="add" disabled={!cards}>+ Add enquiry</button>
       </div>
+      <div class="desk" data-day={today}>
+        <label
+          >Lead owner <select id="owners"
+            ><option value="">Everyone</option><option value="0">Unassigned</option>{
+              owners.map((name) => <option value={'staff:' + name}>{name}</option>)
+            }</select
+          ></label
+        >
+        <label
+          >Reminders <select id="reminders"
+            ><option value="">All enquiries</option><option value="follow">Follow-up due</option><option value="review"
+              >Retention review due</option
+            ><option value="missing">Customer without review date</option></select
+          ></label
+        >
+        <span>Dubai · {today}</span>
+      </div>
       <p role="status">
         {
           cards
@@ -63,6 +82,17 @@ const photo = (id: string) => '/admin/crm-api?photo=' + id;
                       <small>
                         {c.source === 'whatsapp' ? 'WhatsApp' : c.source} · {c.received}
                       </small>
+                      <small>{c.owner || 'Unassigned'}</small>
+                      {c.follow_up && (
+                        <small class="follow" hidden={['won', 'closed'].includes(c.status)}>
+                          {c.follow_up <= today ? 'Follow-up due' : 'Follow up'} · {c.follow_up}
+                        </small>
+                      )}
+                      {c.review && (
+                        <small>
+                          {c.review <= today ? 'Retention review due' : 'Review details'} · {c.review}
+                        </small>
+                      )}
                       <button class="edit">{c.name || 'Add customer details'}</button>
                       {c.phone && <a href={'tel:' + c.phone.replace(/[^+\d]/g, '')}>{c.phone}</a>}
                       {c.location && <p>{c.location}</p>}
@@ -130,6 +160,10 @@ const photo = (id: string) => '/admin/crm-api?photo=' + id;
         <label>Reference images · up to 4<input type="file" accept="image/jpeg,image/png,image/webp" multiple /></label>
         <div id="existing"></div>
         <label>Enquiry status<select name="status">{statuses.map((s) => <option>{s}</option>)}</select></label>
+        <label>Lead owner<input name="owner" maxlength="60" placeholder="Staff name" /></label>
+        <label>Review customer details on<input name="review" type="date" /></label>
+        <small>Review dates flag details for staff review. Nothing is erased automatically.</small>
+        <button type="button" id="export-one" hidden>Export saved customer details</button>
         <p role="alert"></p>
         <a id="latest" href="/admin/crm/" target="_blank" rel="noopener" hidden>Open latest in new tab</a>
         <footer>
@@ -165,6 +199,10 @@ const photo = (id: string) => '/admin/crm-api?photo=' + id;
         original = '';
       };
       const search = document.querySelector<HTMLInputElement>('[type=search]')!;
+      const owners = document.querySelector<HTMLSelectElement>('#owners')!;
+      const reminders = document.querySelector<HTMLSelectElement>('#reminders')!;
+      const today = document.querySelector<HTMLElement>('.desk')!.dataset.day!;
+      const exportOne = document.querySelector<HTMLButtonElement>('#export-one')!;
       const stages = document.querySelectorAll<HTMLElement>('[data-stage]');
       const card = (el: HTMLElement): Card => JSON.parse(el.dataset.card!);
       let current: Card | undefined,
@@ -176,16 +214,28 @@ const photo = (id: string) => '/admin/crm-api?photo=' + id;
           let count = 0;
           for (const el of stage.querySelectorAll('article')) {
             const data = card(el);
-            el.hidden = ![el.textContent, data.brief, data.reference, data.phone?.replace(/\D/g, '')]
-              .join(' ')
-              .toLowerCase()
-              .includes(term);
+            const open = !['won', 'closed'].includes(data.status);
+            const follow = el.querySelector<HTMLElement>('.follow');
+            if (follow) follow.hidden = !open;
+            const reminder = reminders.value;
+            el.hidden =
+              !!(
+                (owners.value && owners.value !== (data.owner ? 'staff:' + data.owner : '0')) ||
+                (reminder === 'review' && (!data.review || data.review > today)) ||
+                (reminder === 'missing' && (!data.name || data.review)) ||
+                (reminder === 'follow' && (!open || !data.follow_up || data.follow_up > today))
+              ) ||
+              ![el.textContent, data.brief, data.reference, data.phone?.replace(/\D/g, '')]
+                .join(' ')
+                .toLowerCase()
+                .includes(term);
             if (!el.hidden) count++;
           }
           stage.querySelector('span')!.textContent = String(count);
           stage.querySelector<HTMLElement>('.empty')!.hidden = !!count;
         }
       }
+      owners.onchange = reminders.onchange = filter;
       search.oninput = filter;
       function edit(row?: Card) {
         if (busy) return;
@@ -196,11 +246,11 @@ const photo = (id: string) => '/admin/crm-api?photo=' + id;
         latest.href = '/admin/crm/#' + encodeURIComponent(reference);
         alertBox.textContent = '';
         form.querySelector('h2')!.textContent = row ? 'Edit enquiry' : 'Add enquiry';
-        clear.hidden = !row?.name;
+        clear.hidden = exportOne.hidden = !row?.name;
         const existing = document.querySelector('#existing')!;
         existing.replaceChildren();
         if (row) {
-          for (const key of ['name', 'phone', 'location', 'brief', 'status', 'design'] as const) {
+          for (const key of ['name', 'phone', 'location', 'brief', 'status', 'design', 'owner', 'review'] as const) {
             (form.elements.namedItem(key) as HTMLInputElement).value = row[key] ?? '';
           }
           for (const id of JSON.parse(row.photos)) {
@@ -296,6 +346,44 @@ const photo = (id: string) => '/admin/crm-api?photo=' + id;
         e.preventDefault();
         if (await save(current ? 'edit' : 'create', current, form.querySelector('select')!.value)) location.reload();
       };
+      exportOne.onclick = async () => {
+        if (!current?.name || busy) return;
+        if (dirty()) {
+          alertBox.textContent = 'Save or discard changes before exporting.';
+          return;
+        }
+        if (
+          !confirm(
+            'Download this customer’s saved contact and project details as private JSON? Photos and quotations are excluded. Store the file securely.',
+          )
+        )
+          return;
+        const data = new FormData();
+        data.set('action', 'export');
+        data.set('reference', current.reference);
+        data.set('revision', String(current.revision));
+        data.set('confirm', 'export-one');
+        exportOne.disabled = true;
+        try {
+          const response = await fetch('/admin/crm-api', {
+            method: 'POST',
+            headers: { 'x-shop-admin': '1' },
+            body: data,
+          });
+          if (!response.ok || !response.headers.get('content-disposition')?.startsWith('attachment')) throw Error();
+          const url = URL.createObjectURL(await response.blob());
+          const link = document.createElement('a');
+          link.download = 'studio-customer.json';
+          link.href = url;
+          link.click();
+          setTimeout(() => URL.revokeObjectURL(url), 30000);
+          alertBox.textContent = 'Private download requested. Keep the file secure.';
+        } catch {
+          alertBox.textContent = 'Export unavailable. Reload to check the current record and your sign-in.';
+        } finally {
+          exportOne.disabled = false;
+        }
+      };
       clear.onclick = async () => {
         if (
           current &&
@@ -350,6 +438,29 @@ const photo = (id: string) => '/admin/crm-api?photo=' + id;
   </body>
 </html>
 <style>
+  .desk {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin: 18px 0;
+  }
+  .desk label {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  .desk select {
+    max-width: 100%;
+    min-height: 44px;
+  }
+  article small {
+    display: block;
+    overflow-wrap: anywhere;
+  }
+  #export-one[hidden],
+  .follow[hidden] {
+    display: none;
+  }
   * {
     box-sizing: border-box;
   }

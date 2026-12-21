@@ -1,3 +1,4 @@
+import { ensureDesk, ownerName, validDate } from './salesDesk';
 import { dubaiDay } from '../conversions';
 import { statuses } from './pipeline';
 import { webpDimensions } from './store';
@@ -15,6 +16,10 @@ export interface Card {
   location: string | null;
   brief: string | null;
   design: string;
+  owner: string | null;
+  review: string | null;
+  follow_up: string | null;
+  lost_reason: string;
   cover: string | null;
   title: string | null;
   designs: string;
@@ -22,14 +27,15 @@ export interface Card {
 }
 
 export async function board(db: D1Database) {
+  await ensureDesk(db);
   return (
     await db
       .prepare(
-        `SELECT e.reference,e.received,e.studio_path,(SELECT expires FROM studio_quotes WHERE reference=e.reference ORDER BY version DESC LIMIT 1) expires,e.source,e.status,e.revision,e.designs,
+        `SELECT plan.owner,plan.review,e.follow_up,e.lost_reason,e.reference,e.received,e.studio_path,(SELECT expires FROM studio_quotes WHERE reference=e.reference ORDER BY version DESC LIMIT 1) expires,e.source,e.status,e.revision,e.designs,
  c.name,c.phone,c.location,c.brief,coalesce(c.design,'') design,
  p.name title,json_extract(p.details,'$.images[0]') cover,
  (SELECT json_group_array(id) FROM crm_photos WHERE reference=e.reference) photos
- FROM enquiries e LEFT JOIN crm_details c USING(reference)
+ FROM enquiries e LEFT JOIN lead_plan plan USING(reference) LEFT JOIN crm_details c USING(reference)
  LEFT JOIN shop_products p ON p.id=coalesce(nullif(c.design,''),json_extract(e.designs,'$[0]')) AND p.status='published'
  ORDER BY e.received DESC,e.rowid DESC`,
       )
@@ -43,6 +49,9 @@ export async function saveCard(db: D1Database, data: FormData) {
     status = field('status'),
     revision = Number(field('revision'));
   const action = field('action');
+  const owner = ownerName(field('owner'));
+  const review = field('review');
+  if (owner === null || !validDate(review)) return 400;
   if (
     !/^[a-z0-9-]{1,80}$/.test(reference) ||
     !statuses.includes(status) ||
@@ -141,5 +150,32 @@ export async function saveCard(db: D1Database, data: FormData) {
           .bind(crypto.randomUUID(), photo, reference, token),
       );
   }
+  await ensureDesk(db);
+  if (details && data.has('owner')) {
+    batch.push(
+      db
+        .prepare(
+          `INSERT INTO lead_plan(reference,owner,review)
+      SELECT reference,?,? FROM enquiries WHERE reference=? AND crm_write=?
+      ON CONFLICT(reference) DO UPDATE SET owner=excluded.owner,review=excluded.review`,
+        )
+        .bind(owner, review || null, reference, token),
+    );
+  }
+  if (action === 'clear')
+    batch.push(db.prepare('UPDATE lead_plan SET review=NULL WHERE reference IN (' + gate + ')').bind(reference, token));
+  const events: Record<string, string> = {
+    create: 'Customer added',
+    edit: 'Customer updated',
+    clear: 'Customer details erased',
+  };
+  if (events[action])
+    batch.push(
+      db
+        .prepare(
+          'INSERT INTO lead_history(reference,event) SELECT reference,? FROM enquiries WHERE reference=? AND crm_write=?',
+        )
+        .bind(events[action], reference, token),
+    );
   return (await db.batch(batch))[0].meta.changes ? 200 : 409;
 }

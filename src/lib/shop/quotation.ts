@@ -1,3 +1,4 @@
+import {ensureDesk} from './salesDesk.ts';
 import { dubaiDay } from '../conversions';
 
 export interface Line {
@@ -68,6 +69,7 @@ export async function saveEstimate(db: D1Database, data: FormData) {
     (follow && !valid(follow))
   )
     return 400;
+  await ensureDesk(db);
   const result = await db
     .prepare(
       `INSERT INTO studio_quotes(reference,version,issued,expires,follow_up,items,discount,total)
