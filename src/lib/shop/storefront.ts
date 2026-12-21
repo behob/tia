@@ -43,8 +43,26 @@ function browse(grid: HTMLElement) {
   let aiIds: string[] | null = null;
   let aiKey = '';
   let aiTimer: ReturnType<typeof setTimeout> | undefined;
-  let aiSeq = 0;
-  function scheduleAiSearch() {
+  let pendingSearch: (() => void) | undefined;
+  let activeSearch: AbortController | undefined;
+  let backgrounded = false;
+  let retryOnReturn = false;
+  function flushSearch() {
+    clearTimeout(aiTimer);
+    const start = pendingSearch;
+    pendingSearch = undefined;
+    start?.();
+  }
+  // Timers may stop when the page is backgrounded. Start before suspension
+  // and also handle a page opened in a background tab or restored from cache.
+  function resumeSearch() {
+    if (document.hidden && activeSearch) backgrounded = true;
+    if (!document.hidden && retryOnReturn) scheduleAiSearch(true);
+    flushSearch();
+  }
+  document.addEventListener('visibilitychange', resumeSearch);
+  window.addEventListener('pageshow', resumeSearch);
+  function scheduleAiSearch(retrying = false) {
     const query = field.value.trim();
     const cats = checked();
     const key = [normaliseQuery(query), cats.join(','), search.low.value, search.high.value, sort.value].join('|');
@@ -52,12 +70,21 @@ function browse(grid: HTMLElement) {
     aiKey = key;
     aiIds = null;
     clearTimeout(aiTimer);
-    const seq = ++aiSeq;
+    pendingSearch = undefined;
+    activeSearch?.abort();
+    activeSearch = undefined;
+    retryOnReturn = false;
     if (!products.length || sort.value || !isNaturalLanguageQuery(query)) return;
-    aiTimer = setTimeout(async () => {
+    pendingSearch = async () => {
+      const controller = new AbortController();
+      activeSearch = controller;
+      backgrounded = document.hidden;
+      const { signal } = controller;
+      const deadline = setTimeout(() => controller.abort(), 10000);
       try {
         const response = await fetch('/api/design-search', {
           method: 'POST',
+          signal,
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             q: query,
@@ -66,15 +93,25 @@ function browse(grid: HTMLElement) {
             ...(search.high.value ? { max: Number(search.high.value) } : {}),
           }),
         });
-        if (!response.ok || seq !== aiSeq) return;
+        if (!response.ok || signal.aborted) return;
         const { hits } = (await response.json()) as { hits: { id: string }[] };
-        if (seq !== aiSeq || !Array.isArray(hits) || !hits.length) return;
+        if (signal.aborted || !Array.isArray(hits) || !hits.length) return;
         aiIds = hits.map((hit) => hit.id);
         render();
       } catch {
-        /* tokenised results already shown */
+        if (activeSearch === controller) {
+          aiKey = '';
+          // A frozen tab may deliver the failure only after it is visible again.
+          retryOnReturn = backgrounded && !retrying;
+          if (retryOnReturn && !document.hidden) resumeSearch();
+        }
+      } finally {
+        clearTimeout(deadline);
+        if (activeSearch === controller) activeSearch = undefined;
       }
-    }, 700);
+    };
+    if (document.hidden) flushSearch();
+    else aiTimer = setTimeout(flushSearch, 700);
   }
   field.value = params.get('q') || '';
   sort.value = params.get('sort') || '';
@@ -266,6 +303,7 @@ function browse(grid: HTMLElement) {
   field.form!.onsubmit = (e) => {
     e.preventDefault();
     filter();
+    flushSearch();
     search.hide();
   };
   list.addEventListener('change', (e) => {
