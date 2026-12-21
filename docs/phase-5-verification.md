@@ -10,7 +10,7 @@ An isolated Git archive used Node 24.24.0, a copy of the installed dependencies,
 - `npm run test:restore` passed for synthetic D1 data including receipt references, photo integrity and quotation revisions. A separate run after extending the test also passed with a disposable local R2 bucket. It checks original and upload bytes and content types, detects a missing thumbnail and incorrect replacement bytes, then checks the repaired set.
 - `npm run test:shop` passed using 2,790 SHA-256 verified originals extracted from `1ad7570:public/designs`. The local suite covered signed-out denial, synthetic editor credentials, CRM error recovery, quotation conflicts and print totals, publishing and all 34 original studio routes.
 
-The [CI workflow](../.github/workflows/verify.yml) now reports the tested commit and each suite outcome, including skipped steps. Confirm the summary on the next GitHub run. The workflow uses synthetic design media when originals are unavailable.
+The [CI workflow](../.github/workflows/verify.yml) runs all three suites. The optional job summary is deferred pending GitHub workflow permission. The concurrency regression runs through the existing verification command. The workflow uses synthetic design media when originals are unavailable.
 
 ## Remote observations
 

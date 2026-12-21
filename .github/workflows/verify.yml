@@ -18,25 +18,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - id: website
-        run: npm run verify
-      - id: restore
-        run: npm run test:restore
-      - id: shop
-        run: npm run test:shop
-      - name: Record release candidate checks
-        if: always()
-        env:
-          WEBSITE: ${{ steps.website.outcome }}
-          RESTORE: ${{ steps.restore.outcome }}
-          SHOP: ${{ steps.shop.outcome }}
-        run: |
-          {
-            echo "### Candidate $GITHUB_SHA"
-            echo "- Website verification — $WEBSITE"
-            echo "- Local D1 and R2 recovery — $RESTORE"
-            echo "- Isolated shop and studio — $SHOP"
-          } >> "$GITHUB_STEP_SUMMARY"
+      - run: npm run verify
+      - run: npm run test:restore
+      - run: npm run test:shop
       - uses: actions/upload-artifact@v6
         if: failure()
         with:
