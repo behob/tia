@@ -73,6 +73,8 @@ Token sources: [colors](../src/assets/scss/utilities/_colors.scss), [typography]
 
 ## Responsive and accessibility requirements
 
+At widths up to 480px, center the homepage hero description within 388px. Check that font loading preserves line positions at 412px and 430px on Linux and Windows.
+
 At 767px and below, Homepage reveal, text and slide targets render in their final state without SplitType or GSAP scroll-reveal initialization. Desktop motion remains unchanged. This prevents mobile content from waiting in invisible scroll states.
 
 Existing SCSS mixins use max-width breakpoints 1700, 1600, 1399, 1199, 992 and 767px; controls additionally use 991px and 575px. Bootstrap and local overrides coexist. Preserve existing breakpoint behavior on touched pages rather than assuming a single new scale.
