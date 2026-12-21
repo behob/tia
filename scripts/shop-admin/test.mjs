@@ -483,6 +483,35 @@ try {
   const query = visitor.locator('.shop-grid input[type=search]');
   await visitor.locator('.sidebar-list button[data-group]').first().waitFor({ state: 'attached' });
   assert.equal(await visitor.locator('.features a').count(), 3);
+  // A hidden tab can lose its debounce timer. Change visibility with the
+  // clock stopped, then simulate a stalled fetch and resume the same query.
+  const background = await browser.newPage();
+  let requests = 0;
+  await background.route('**/api/design-search', async (route) => {
+    if (++requests === 1) return;
+    await route.fulfill({ json: { hits: [{ id: sample.id, score: 0.9 }] } });
+  });
+  await background.clock.install();
+  await background.goto(base + '/shop/');
+  await background.locator('.sidebar-list button[data-group]').first().waitFor({ state: 'attached' });
+  await background.clock.pauseAt(new Date((await background.evaluate(() => Date.now())) + 1000));
+  const visibility = (hidden) =>
+    background.evaluate((hidden) => {
+      Object.defineProperty(document, 'hidden', { configurable: true, value: hidden });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, hidden);
+  const started = background.waitForRequest('**/api/design-search');
+  await background.locator('.shop-grid input[type=search]').fill('warm minimalist walnut wall panels');
+  await visibility(true);
+  await started;
+  const aborted = background.waitForEvent('requestfailed', (request) => request.url().endsWith('/api/design-search'));
+  await background.clock.fastForward(10001);
+  await aborted;
+  await visibility(false);
+  await background.locator('.top-grid-content [role=status]').filter({ hasText: 'Best matches' }).waitFor();
+  await background.clock.fastForward(1000);
+  assert.equal(requests, 2);
+  await background.close();
   await visitor.locator('#min-aed').fill('100');
   await visitor.locator('#max-aed').fill('10');
   assert.match(await visitor.locator('#price-warning').innerText(), /valid range/);
