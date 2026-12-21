@@ -71,6 +71,7 @@ The December modernization and breadcrumb releases passed public checks. See [lo
 
 ## Customer CRM, 20 December 2026
 
+- SHOP-030 · in review · Natural-language shop search via Cloudflare AI Search (`POST /api/design-search`, `DESIGN_SEARCH` binding to instance `tia-designs-prototype` with all 1,404 published designs indexed 21 Dec 2026). Sentence-like queries merge AI-ranked designs ahead of tokenised matches; edge cache plus a monthly KV cap (900) keep usage inside the 1,000 included semantic queries, with silent fallback. Index is a point-in-time export; catalogue edits need re-export until a D1 data-source instance replaces it. WAF POST allowlist must include `/api/design-search` before deployment.
 - SHOP-029 · done · [Private enquiry board](shop-admin.md#customer-crm) with customer details, design references, photos and shared statuses. Verified local creation, editing, drag and menu changes, mobile layout, photo access, stale writes and erasure. Migration 0011 and the CRM Worker are live in production. Staging remains on 0010.
 
 ## Shop discovery and sales follow-up, 20 December 2026

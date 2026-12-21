@@ -69,7 +69,9 @@ async function checkHeroFontSwap(context, width) {
         [...el.querySelectorAll('h1, .antra-desc p, .tl-primary-btn')].map((node) => {
           const range = document.createRange();
           range.selectNodeContents(node);
-          return [...range.getClientRects()].filter((rect) => rect.width).map((rect) => rect.top);
+          // Text nodes separated by a hidden mobile <br> can share a line.
+          const tops = [...range.getClientRects()].filter((rect) => rect.width).map((rect) => rect.top);
+          return [...new Set(tops)];
         }),
       );
     const before = await measure();

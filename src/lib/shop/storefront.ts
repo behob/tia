@@ -4,6 +4,7 @@ import { loadCards } from './cards';
 import { matchesSearch, type Product, type ShopCard } from './catalogue';
 import { categoryUrl } from './taxonomy';
 import { details, updateCard } from './product-display';
+import { isNaturalLanguageQuery, normaliseQuery } from './design-search';
 
 // Category attribution for the first-party counter: filtering /shop/ by a
 // category or group counts as a category view of that landing-page path,
@@ -36,6 +37,45 @@ function browse(grid: HTMLElement) {
   const size = 12;
   let page = Number.parseInt(params.get('page') || '1', 10) || 1;
   let products: ShopCard[] = [];
+  // AI Search ranking for sentence-like queries. Tokenised results render
+  // immediately; when the ranked IDs arrive they are merged ahead of them.
+  // Any failure (cap, offline, old deployment) leaves tokenised search.
+  let aiIds: string[] | null = null;
+  let aiKey = '';
+  let aiTimer: ReturnType<typeof setTimeout> | undefined;
+  let aiSeq = 0;
+  function scheduleAiSearch() {
+    const query = field.value.trim();
+    const cats = checked();
+    const key = [normaliseQuery(query), cats.join(','), search.low.value, search.high.value, sort.value].join('|');
+    if (key === aiKey) return;
+    aiKey = key;
+    aiIds = null;
+    clearTimeout(aiTimer);
+    const seq = ++aiSeq;
+    if (!products.length || sort.value || !isNaturalLanguageQuery(query)) return;
+    aiTimer = setTimeout(async () => {
+      try {
+        const response = await fetch('/api/design-search', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            q: query,
+            ...(cats.length === 1 ? { category: cats[0] } : {}),
+            ...(search.low.value ? { min: Number(search.low.value) } : {}),
+            ...(search.high.value ? { max: Number(search.high.value) } : {}),
+          }),
+        });
+        if (!response.ok || seq !== aiSeq) return;
+        const { hits } = (await response.json()) as { hits: { id: string }[] };
+        if (seq !== aiSeq || !Array.isArray(hits) || !hits.length) return;
+        aiIds = hits.map((hit) => hit.id);
+        render();
+      } catch {
+        /* tokenised results already shown */
+      }
+    }, 700);
+  }
   field.value = params.get('q') || '';
   sort.value = params.get('sort') || '';
   const search = discovery(grid, field, params, filter);
@@ -145,12 +185,25 @@ function browse(grid: HTMLElement) {
       status.textContent = total + ' items';
       return;
     }
+    scheduleAiSearch();
     const candidates = range.active ? products.filter(range.accept) : products;
-    const filtered = candidates.filter(
+    const tokenMatches = candidates.filter(
       (p) =>
         (!type.value || p.group === type.value) &&
         match([p.name, p.category, p.group, 'TIA-' + p.id, p.alt].join(' '), p.category),
     );
+    let filtered = tokenMatches;
+    if (aiIds && !sort.value) {
+      const byId = new Map(candidates.map((p) => [p.id, p]));
+      const ranked = aiIds
+        .map((id) => byId.get(id))
+        .filter(
+          (p): p is ShopCard =>
+            !!p && (!type.value || p.group === type.value) && (!cats.length || cats.includes(p.category)),
+        );
+      const rankedIds = new Set(ranked.map((p) => p.id));
+      filtered = [...ranked, ...tokenMatches.filter((p) => !rankedIds.has(p.id))];
+    }
     if (sort.value === 'name') filtered.sort((a, b) => a.name.localeCompare(b.name));
     else if (sort.value)
       filtered.sort((a, b) =>
@@ -182,7 +235,13 @@ function browse(grid: HTMLElement) {
         }),
       );
     status.textContent = count
-      ? offset + 1 + '–' + Math.min(offset + size, count) + ' of ' + count + ' items'
+      ? (aiIds && !sort.value ? 'Best matches · ' : '') +
+        (offset + 1) +
+        '–' +
+        Math.min(offset + size, count) +
+        ' of ' +
+        count +
+        ' items'
       : 'No matches. Try clearing filters.';
     pager.hidden = pages < 2;
     pager.querySelector('span')!.textContent = page + ' / ' + pages;

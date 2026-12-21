@@ -22,6 +22,14 @@
 @include fallback('Cal Compact Fallback', 0.86);
 @include fallback('Golos Fallback', 1.086, 98%, 22%);
 
+// Keep the intro on three lines while Golos replaces the narrower Linux fallback.
+@media (max-width: 480px) {
+  .antra-slider .antra-desc p {
+    max-width: 388px;
+    margin-inline: auto;
+  }
+}
+
 .header,
 .antra-slider,
 .service-section .section-heading-wrap {

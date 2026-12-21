@@ -6,7 +6,7 @@ import { handleForm } from '../src/lib/formHandlers.ts';
 import { markUncertain, reserveForm } from '../src/lib/formReservations.ts';
 
 test('overlapping submissions with one reference send and record only one enquiry', async (t) => {
-  const proxy = await getPlatformProxy({ persist: false });
+  const proxy = await getPlatformProxy({ persist: false, remoteBindings: false });
   t.after(() => proxy.dispose());
   const db = proxy.env.SHOP_DB;
   for (const file of readdirSync('migrations')

@@ -504,7 +504,7 @@ try {
   await visitor.locator('#empty-products button').click();
   assert.equal(await query.inputValue(), '');
   assert.equal(await visitor.locator('[data-category]').count(), 12);
-  assert.match(await visitor.locator('.top-grid-content [role=status]').innerText(), /1–12/);
+  assert.match(await visitor.locator('.top-grid-content [role=status]').innerText(), /^1–12/);
   assert.equal(await visitor.locator('#board-status').innerText(), '');
   await visitor.getByRole('button', { name: 'Next', exact: true }).click();
   await visitor.waitForURL(/[?&]page=2/);

@@ -50,6 +50,12 @@ export default defineConfig({
   ],
   adapter: cloudflare({
     imageService: 'compile',
+    // AI Search has no local simulation; its binding is remote-only.
+    // Keep builds/dev from opening a remote proxy session (which fails
+    // unauthenticated CI/offline builds): locally /api/design-search
+    // answers 503 and shop search stays tokenised. Production deploys
+    // use wrangler.json and get the real binding.
+    remoteBindings: false,
   }),
   output: 'static',
   // The forms and Access-protected shop do not require Astro sessions.
