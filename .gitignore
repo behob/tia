@@ -198,6 +198,20 @@ dist
 .dev.vars*
 !.dev.vars.example
 
+# Local database snapshots and private key material
+*.sql
+!/migrations/*.sql
+*.sqlite
+*.sqlite3
+*.db
+*.sqlite-*
+*.sqlite3-*
+*.db-*
+*.pem
+*.key
+*.p12
+*.pfx
+
 ### Astro ###
 .astro/
 
