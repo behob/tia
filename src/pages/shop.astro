@@ -8,7 +8,7 @@ import Layout from '../layouts/Layout.astro';
 import PageHeader from '../components/ui/PageHeader.astro';
 import { thumbnail } from '../lib/shop/catalogue';
 import { categoryUrl } from '../lib/shop/taxonomy';
-import { publishedShopRevision, catalogueFirstPage, shopTaxonomy } from '../lib/shop/public-rows';
+import { publishedShopRevision, catalogueFirstPage } from '../lib/shop/public-rows';
 import { ensureReady } from '../lib/shop/store';
 import { PUBLIC_CACHE, shopEtag, notModified } from '../lib/shop/http-cache';
 export const prerender = false;
@@ -43,10 +43,7 @@ try {
   const first = await catalogueFirstPage(env.SHOP_DB, PAGE_SIZE);
   if (first.total > 0) {
     shop = first;
-    const taxonomy = await shopTaxonomy(env.SHOP_DB);
-    const counts = new Map<string, number>();
-    for (const row of taxonomy.rows) counts.set(row.category, (counts.get(row.category) ?? 0) + row.total);
-    categories = [...counts].sort(([a], [b]) => a.localeCompare(b)).map(([name, count]) => ({ name, count }));
+    categories = first.categories.sort((a, b) => a.name.localeCompare(b.name));
   }
 } catch {
   shop = null;
@@ -69,6 +66,7 @@ const pages = shop ? Math.ceil(shop.total / PAGE_SIZE) : 0;
     media="(max-width: 767px)"
     fetchpriority="high"
   />
+  <link slot="hero-preload" rel="preload" as="fetch" href="/api/shop/catalogue?cards=1" crossorigin="anonymous" />
   <div class="library-heading"><PageHeader title="Shop" currentPage="Shop" /></div>
   <section class="shop-grid">
     <div class="container container-2">

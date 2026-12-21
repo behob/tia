@@ -127,6 +127,8 @@ for (const file of htmlFiles) {
       continue;
     }
 
+    if (route === '/shop' && rawValue === '/api/shop/catalogue?cards=1' && existsSync('src/pages/api/shop/[file].ts'))
+      continue;
     if (rawValue === '/api/mail' || rawValue === '/manifest.webmanifest') {
       continue;
     }

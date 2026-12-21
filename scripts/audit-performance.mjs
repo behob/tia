@@ -10,7 +10,14 @@ const getArgument = (name, fallback) => {
 const baseUrl = new URL(getArgument('base-url', 'https://tiadecors.com'));
 const runs = Number.parseInt(getArgument('runs', '3'), 10);
 const outputPath = getArgument('output', '.astro/performance-baseline.json');
-const routes = ['/', '/blog/transforming-spaces-into-dream-dwellings/', '/contact'];
+const routes = [
+  '/',
+  '/blog/transforming-spaces-into-dream-dwellings/',
+  '/contact',
+  '/shop/?category=Bathroom',
+  '/shop/p/design-pebble-bathroom-vanity-01001/',
+  '/portfolio/luxury-skyline-residential/',
+];
 
 if (!Number.isInteger(runs) || runs < 1 || runs > 10) {
   throw new Error('--runs must be an integer from 1 to 10.');
@@ -56,7 +63,10 @@ try {
         window.__performanceAudit = { cls: 0, lcp: 0, longTasks: [] };
 
         new PerformanceObserver((list) => {
-          for (const entry of list.getEntries()) window.__performanceAudit.lcp = entry.startTime;
+          for (const entry of list.getEntries()) {
+            window.__performanceAudit.lcp = entry.startTime;
+            window.__performanceAudit.target = entry.url ? new URL(entry.url).pathname : entry.element?.tagName;
+          }
         }).observe({ type: 'largest-contentful-paint', buffered: true });
 
         new PerformanceObserver((list) => {
@@ -74,6 +84,7 @@ try {
 
       const url = new URL(route, baseUrl).href;
       const response = await page.goto(url, { waitUntil: 'load' });
+      if (!response?.ok()) throw new Error(`${route} returned ${response?.status()}`);
       await page.waitForTimeout(2500);
 
       const sample = await page.evaluate(() => {
@@ -94,6 +105,9 @@ try {
           domContentLoadedMs: navigation.domContentLoadedEventEnd,
           fcpMs: fcp,
           lcpMs: audit.lcp,
+          target: audit.target,
+          filtersReadyMs: performance.getEntriesByName('shop-filters-ready')[0]?.startTime,
+          slowest: resources.reduce((a, b) => (a.duration > b.duration ? a : b), { duration: 0, url: location.href }),
           loadMs: navigation.loadEventEnd,
           longTaskBlockingTimeMs: audit.longTasks.reduce((total, entry) => total + Math.max(0, entry.duration - 50), 0),
           resourceBytes: resources.reduce((total, entry) => total + entry.bytes, 0),
@@ -108,6 +122,7 @@ try {
     }
 
     const metricNames = [
+      ...(samples.every((sample) => Number.isFinite(sample.filtersReadyMs)) ? ['filtersReadyMs'] : []),
       'ttfbMs',
       'fcpMs',
       'lcpMs',
@@ -129,6 +144,11 @@ try {
       route,
       url: new URL(route, baseUrl).href,
       medians,
+      lcpTarget: representative.target,
+      slowestResource: {
+        path: new URL(representative.slowest.url).pathname,
+        ms: round(representative.slowest.duration),
+      },
       representativeTopResources: representative.topResources.map((resource) => ({
         ...resource,
         bytes: round(resource.bytes),

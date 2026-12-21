@@ -144,6 +144,11 @@ try {
   const imported = initial.products.filter((p) => p.id.startsWith('design-'));
   assert.equal(imported.length, 1395);
   const cards = await (await fetch(base + '/api/shop/catalogue?cards=1')).json();
+  const shopHtml = await (await fetch(base + '/shop/')).text();
+  assert(shopHtml.includes('1–12 of ' + cards.products.length + ' items'));
+  const counts = [...shopHtml.matchAll(/class="category-row"[^>]*>.*?<small[^>]*>(\d+)<\/small>/gs)];
+  assert.equal(counts.length, new Set(cards.products.map((p) => p.category)).size);
+  assert.equal(counts.reduce((sum, match) => sum + Number(match[1]), 0), cards.products.length);
   assert.deepEqual(
     cards.products.map((p) => p.id),
     initial.products.map((p) => p.id),
@@ -643,6 +648,12 @@ try {
   assert((await visitor.locator('h1').innerText()).toLowerCase().includes('vanity'));
   await visitor.waitForLoadState('load');
   await visitor.locator('#item-enquiry input[name=quantity]').fill('3');
+  const expectedRef = 'TIA-' + (await visitor.locator('[data-product]').getAttribute('data-product'));
+  for (const selector of ['.product-meta a', '#enquiries a', '.quick-link', '.sticky-enquire']) {
+    const url = new URL(await visitor.locator(selector).first().evaluate((link) => link.href));
+    assert.equal(url.searchParams.get('quantity'), '3', selector);
+    assert.equal(url.searchParams.get('ref'), expectedRef);
+  }
   assert(
     new URL(await visitor.locator('.sticky-enquire-bar .whatsapp-cta').getAttribute('href')).searchParams
       .get('text')
@@ -1034,6 +1045,8 @@ try {
   await visitor.locator('#board-items input').first().waitFor();
   assert.equal(await visitor.locator('#board-items input:checked').count(), 2);
   assert.equal(catalogueRequests, 1);
+  assert.equal(await visitor.locator('link[as=fetch][href="/api/shop/catalogue?cards=1"]').count(), 1);
+  assert(await visitor.evaluate(() => performance.getEntriesByName('shop-filters-ready').length > 0));
   const subtotal = await visitor.locator('#board-budget').innerText();
   await visitor.locator('#board-items select').first().selectOption('3');
   assert.notEqual(await visitor.locator('#board-budget').innerText(), subtotal);

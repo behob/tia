@@ -82,6 +82,7 @@ export function details(products: Product[]) {
   const contact = document.querySelector<HTMLAnchorElement>('#enquiries a')!;
   contact.href = enquiry;
   contact.textContent = 'Enquire about ' + p.name;
+  updateEnquiryLinks();
   replaceImage(section.querySelector('.product-details-img img')!, p);
   document.querySelector('#shop-gallery')!.replaceChildren(
     ...p.images.slice(1).map((src, i) => {
@@ -107,8 +108,21 @@ export function details(products: Product[]) {
 }
 
 const quantity = document.querySelector<HTMLInputElement>('#item-enquiry [name=quantity]');
+const enquiryLinks = document.querySelectorAll<HTMLAnchorElement>(
+  '.product-meta a[href^="/contact/"], #enquiries a, .quick-link, .sticky-enquire',
+);
+function updateEnquiryLinks() {
+  if (!quantity) return;
+  for (const link of enquiryLinks) {
+    const url = new URL(link.href);
+    if (quantity.validity.valid) url.searchParams.set('quantity', quantity.value);
+    else url.searchParams.delete('quantity');
+    link.href = url.href;
+  }
+}
 if (quantity) {
   const updateQuantity = () => {
+    updateEnquiryLinks();
     document.querySelectorAll<HTMLAnchorElement>('.whatsapp-cta').forEach((link) => {
       const url = new URL(link.href);
       const text = url.searchParams.get('text');
@@ -125,8 +139,7 @@ if (quantity) {
   };
   if (quantity.value !== '1') updateQuantity();
   quantity.addEventListener('input', updateQuantity);
-
-  document.querySelectorAll('.whatsapp-cta').forEach((link) =>
+  [...enquiryLinks, ...document.querySelectorAll('.whatsapp-cta')].forEach((link) =>
     link.addEventListener('click', (e) => {
       if (!quantity.reportValidity()) e.preventDefault();
       else updateQuantity();

@@ -126,7 +126,9 @@ Forms share component-scoped enhancement: lazy Turnstile loading, pending/disabl
 
 ## Configuration, deployment and verification
 
-`audit:performance` records three cold mobile lab runs against the configured URL and writes ignored evidence under `.astro/`. The dated production result is documented in [performance baseline](performance-baseline.md); it is separate from field Core Web Vitals.
+`audit:performance` records three cold mobile lab runs against the configured URL and writes ignored evidence under `.astro/`. See the [original baseline](performance-baseline.md) and [Phase 8 measurements](phase-8.md). These are lab results.
+
+The shop HTML preloads the compact index using the same URL and credentials mode as the grid and design board. The first D1 batch returns category counts alongside the revision, cards and featured images. Summing those counts avoids a second taxonomy request. The storefront marks `shop-filters-ready` after applying the compact index.
 
 Source configuration: [Astro](../astro.config.mjs), [Wrangler](../wrangler.json), [environment example](../.env.example). The configured Worker is `tia`, with `ASSETS` and the existing `SESSION` KV namespace, `nodejs_compat`, compatibility date `2026-07-28`, observability and source-map upload enabled. Public base URL is `https://tiadecors.com`. No named staging environment is configured.
 

@@ -426,6 +426,7 @@ async function refresh() {
     }, 400);
     try {
       apply(await loadCards());
+      performance.mark('shop-filters-ready');
     } catch {
       loading.textContent = 'Live filters unavailable. Browse the designs below or reload to retry.';
       loading.hidden = false;

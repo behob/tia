@@ -87,7 +87,7 @@ export async function catalogueFirstPage(db: D1Database, limit: number) {
          FROM shop_products WHERE status='published' ORDER BY position LIMIT ?1`,
       )
       .bind(limit),
-    db.prepare("SELECT count(*) AS total FROM shop_products WHERE status='published'"),
+    db.prepare("SELECT category, count(*) AS total FROM shop_products WHERE status='published' GROUP BY category"),
     db.prepare(`SELECT category, json_extract(details,'$.images[0]') AS cover FROM (
     SELECT category,details,row_number() OVER (PARTITION BY category ORDER BY position,id) AS rank
     FROM shop_products WHERE status='published' AND category IN ('Kitchen','Bathroom','Bedroom')
@@ -96,7 +96,8 @@ export async function catalogueFirstPage(db: D1Database, limit: number) {
   if (!state.results.length) throw new Error('Shop catalogue is not initialised.');
   return {
     revision: Number(state.results[0].revision),
-    total: Number(totals.results[0].total),
+    categories: totals.results.map((row) => ({ name: String(row.category), count: Number(row.total) })),
+    total: totals.results.reduce((sum, row) => sum + Number(row.total), 0),
     features: features.results as { category: string; cover: string }[],
     products: (
       items.results as {
