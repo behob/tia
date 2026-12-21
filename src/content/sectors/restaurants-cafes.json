@@ -1,6 +1,20 @@
 {
   "title": "Restaurants & Cafes",
-  "description": "TIA Interior - Restaurant and cafe interior design in Dubai. Creating memorable dining experiences.",
+  "planning": {
+    "seoTitle": "Restaurant and café interior design in Dubai",
+    "service": "commercial-interior-design",
+    "faqs": [
+      {
+        "question": "How do I brief a restaurant seating plan?",
+        "answer": "Share the mix of table sizes, booking patterns and service model. Trace guest arrivals, food service and cleared dishes on the same plan before settling on a seat count."
+      },
+      {
+        "question": "Where should takeaway orders be collected?",
+        "answer": "Compare the pickup queue with the paths to tables and the till. Show the intended waiting area and counter on a photograph of the entrance."
+      }
+    ]
+  },
+  "description": "Restaurant and café interior design in Dubai. Share the mix of table sizes, booking patterns and service model. Explore designs and request a quote.",
   "legacyPath": "/index-6",
   "sections": [
     "restaurants-cafes-hero-section-6-1",

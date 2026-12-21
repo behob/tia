@@ -1,0 +1,85 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { serviceDetails, serviceHref } from '../../data/services';
+interface Props {
+  planning: CollectionEntry<'sectors'>['data']['planning'];
+  enquiryHref: string;
+}
+const { planning, enquiryHref } = Astro.props;
+const service = serviceDetails.find((s) => s.detailSlug === planning.service);
+if (!service) throw new Error('Missing sector service ' + planning.service);
+---
+
+<section class="planning" aria-labelledby="planning-heading">
+  <div class="container container-2">
+    <div>
+      <p class="eyebrow">Planning your project</p>
+      <h2 id="planning-heading">{planning.seoTitle}</h2>
+      <a href={serviceHref(service.detailSlug)}>{service.title} ↗</a>
+    </div>
+    <div>
+      {
+        planning.faqs.map(({ question, answer }) => (
+          <details>
+            <>
+              <summary>{question}</summary>
+              <p>{answer}</p>
+            </>
+          </details>
+        ))
+      }
+      <a href={enquiryHref}>Discuss your brief ↗</a>
+    </div>
+  </div>
+</section>
+<style>
+  .planning {
+    background: #f7f4ee;
+    padding: clamp(44px, 7vw, 100px) 0;
+    color: #29251e;
+  }
+  .container {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
+    gap: 8%;
+  }
+  .eyebrow {
+    font-size: 0.8rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #76522d;
+  }
+  h2 {
+    font-size: clamp(2rem, 3.5vw, 3.25rem);
+    line-height: 1.1;
+    max-width: 20ch;
+    color: inherit;
+  }
+  details {
+    border-bottom: 1px solid #cfc4b4;
+  }
+  summary {
+    font-size: 1.12rem;
+    line-height: 1.45;
+    padding: 18px 0;
+    cursor: pointer;
+    font-weight: 500;
+  }
+  p {
+    max-width: 64ch;
+    color: #544a40;
+  }
+  a {
+    display: inline-block;
+    padding: 14px 0;
+    color: #70481e;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  @media (max-width: 767px) {
+    .container {
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+  }
+</style>

@@ -1,6 +1,20 @@
 {
   "title": "Retail Spaces",
-  "description": "TIA Interior - Innovative retail space design in Dubai. Elevating customer experiences through design.",
+  "planning": {
+    "seoTitle": "Retail interior design and shop fit-out in Dubai",
+    "service": "commercial-interior-design",
+    "faqs": [
+      {
+        "question": "What belongs in a retail fit-out brief?",
+        "answer": "Include the storefront dimensions, landlord guidelines, stock sizes and the number of displays you expect to change each season. Mark the checkout, stockroom and delivery entrance."
+      },
+      {
+        "question": "How can I test the shop layout before ordering fixtures?",
+        "answer": "Trace a route from the window display to a product, the checkout and the exit. Repeat it with a staff member carrying a replenishment box to spot conflicts."
+      }
+    ]
+  },
+  "description": "Retail interior design and shop fit-out in Dubai. Include the storefront dimensions, landlord guidelines, stock sizes and the number of displays you expect to change each season. Explore designs and request a quote.",
   "legacyPath": "/index-4",
   "sections": [
     "retail-spaces-hero-section-1",

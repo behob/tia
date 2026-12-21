@@ -1,6 +1,20 @@
 {
   "title": "Villas",
-  "description": "TIA Interior - Premium villa interior design in Dubai. Crafting timeless and inspiring residential spaces.",
+  "planning": {
+    "seoTitle": "Villa interior design in Dubai",
+    "service": "residential-interior-design",
+    "faqs": [
+      {
+        "question": "Which rooms should I plan together in a villa?",
+        "answer": "Start with the route from the entrance to the majlis, dining room and family rooms. A plan showing guest and family routes helps decide where screens, doors and open sightlines belong."
+      },
+      {
+        "question": "How can I compare finishes across two floors?",
+        "answer": "View samples beside the stair finish in daylight and evening light. Photograph the junction with each floor and note where a change in material needs a trim."
+      }
+    ]
+  },
+  "description": "Villa interior design in Dubai. Start with the route from the entrance to the majlis, dining room and family rooms. Explore designs and request a quote.",
   "legacyPath": "/index-3",
   "sections": [
     "villas-slider-section-1",

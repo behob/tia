@@ -2,6 +2,7 @@
 import StudioDetails from '../components/sections/StudioDetails.astro';
 import StudioEnquiry from '../components/sections/StudioEnquiry.astro';
 import OptimizedImage from '../components/ui/StudioImage.astro';
+import { getCollection } from 'astro:content';
 import Layout from '../layouts/Layout.astro';
 import PageHeader from '../components/ui/PageHeader.astro';
 import ServiceFaqAccordion from '../components/sections/ServiceFaqAccordion.astro';
@@ -22,6 +23,9 @@ interface Props {
 }
 const { service } = Astro.props;
 const path = service ? serviceHref(service.detailSlug) : '/service-details/';
+const spaces = service
+  ? (await getCollection('sectors')).filter(({ data }) => data.planning.service === service.detailSlug)
+  : [];
 const portfolios: Record<string, string> = {
   'commercial-interior-design': '/portfolio-2/',
   'residential-interior-design': '/portfolio/',
@@ -120,6 +124,20 @@ const otherServices = serviceDetails.map(({ detailSlug }) => ({
                     {categoriesForService(service.detailSlug).map((category) => (
                       <li>
                         <a href={categoryUrl(category)}>{category} designs ↗</a>
+                      </li>
+                    ))}
+                  </ul>
+                </nav>
+              )
+            }
+            {
+              spaces.length > 0 && (
+                <nav aria-label="Space planning guides">
+                  <h2 class="details-title">Planning by space</h2>
+                  <ul>
+                    {spaces.map(({ id, data }) => (
+                      <li>
+                        <a href={'/spaces/' + id + '/'}>{data.planning.seoTitle}</a>
                       </li>
                     ))}
                   </ul>

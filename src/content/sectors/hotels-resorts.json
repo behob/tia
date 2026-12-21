@@ -1,6 +1,20 @@
 {
   "title": "Hotels & Resorts",
-  "description": "TIA Interior - Luxury hotel and resort interior design in Dubai. Unforgettable hospitality spaces.",
+  "planning": {
+    "seoTitle": "Hotel and resort interior design in Dubai",
+    "service": "interior-design-and-planning",
+    "faqs": [
+      {
+        "question": "What should a hotel sample room demonstrate?",
+        "answer": "Choose a typical room and test luggage storage, bedside controls, desk lighting and housekeeping access. Record the changes before repeating the scheme across room types."
+      },
+      {
+        "question": "How can a refurbishment be divided into phases?",
+        "answer": "Group rooms by floor and shared access. Map guest arrivals and housekeeping routes, then flag the areas that need to remain available throughout the work."
+      }
+    ]
+  },
+  "description": "Hotel and resort interior design in Dubai. Choose a typical room and test luggage storage, bedside controls, desk lighting and housekeeping access. Explore designs and request a quote.",
   "legacyPath": "/index-7",
   "sections": [
     "hotels-resorts-hero-section-7-1",

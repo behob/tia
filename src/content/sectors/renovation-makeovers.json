@@ -1,6 +1,20 @@
 {
   "title": "Renovation & Makeovers",
-  "description": "TIA Interior - Renovation and makeover services in Dubai. Transform your existing space into something extraordinary.",
+  "planning": {
+    "seoTitle": "Home renovation and bathroom design in Dubai",
+    "service": "renovation-and-remodeling",
+    "faqs": [
+      {
+        "question": "What information helps compare bathroom renovation estimates?",
+        "answer": "Include the current fixture layout, photographs of the floor and walls, and a list of fittings to keep. Separate the vanity and mirror from plumbing changes, tiling and demolition when comparing prices."
+      },
+      {
+        "question": "How do I describe the scope of a home makeover?",
+        "answer": "On a room plan, mark each element to keep, repair or replace. Identify any items you will supply and the date each room needs to be available."
+      }
+    ]
+  },
+  "description": "Home renovation and bathroom design in Dubai. Include the current fixture layout, photographs of the floor and walls, and a list of fittings to keep. Explore designs and request a quote.",
   "legacyPath": "/index-8",
   "sections": [
     "renovation-makeovers-hero-section-8-1",

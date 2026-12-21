@@ -1,6 +1,20 @@
 {
   "title": "Apartments",
-  "description": "TIA Interior - Luxury apartment interior design in Dubai. Creating elegant, functional living spaces.",
+  "planning": {
+    "seoTitle": "Apartment interior design and renovation in Dubai",
+    "service": "residential-interior-design",
+    "faqs": [
+      {
+        "question": "How do I plan a Dubai apartment renovation around building access?",
+        "answer": "Ask the building manager about delivery times, lift dimensions and fit-out rules. Share those details with the floor plan before choosing full-height panels or large furniture."
+      },
+      {
+        "question": "What should I measure before choosing built-in storage?",
+        "answer": "Mark door swings, sockets and air-conditioning grilles on the plan. Measure the clear walkway with drawers open and include a photo of the skirting."
+      }
+    ]
+  },
+  "description": "Apartment interior design and renovation in Dubai. Ask the building manager about delivery times, lift dimensions and fit-out rules. Explore designs and request a quote.",
   "legacyPath": "/index-2",
   "sections": [
     "apartments-slider-section-1",

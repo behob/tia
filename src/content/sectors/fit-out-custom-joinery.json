@@ -1,6 +1,20 @@
 {
   "title": "Fit-Out & Custom Joinery",
-  "description": "TIA Interior - Custom fit-out and joinery solutions in Dubai. Precision craftsmanship for luxury interiors.",
+  "planning": {
+    "seoTitle": "Bespoke furniture and custom joinery in Dubai",
+    "service": "interior-design-and-planning",
+    "faqs": [
+      {
+        "question": "What measurements help with a bespoke wardrobe?",
+        "answer": "Record wall widths at the top and bottom, the ceiling height and any nearby switches. List the longest garments and largest items that need space inside."
+      },
+      {
+        "question": "How should I compare joinery finishes?",
+        "answer": "Ask for an edge sample as well as the front face. View both beside the floor and wall colour, then compare the hardware, internal finish and installation scope in each estimate."
+      }
+    ]
+  },
+  "description": "Bespoke furniture and custom joinery in Dubai. Record wall widths at the top and bottom, the ceiling height and any nearby switches. Explore designs and request a quote.",
   "legacyPath": "/index-9",
   "sections": [
     "fit-out-custom-joinery-slider-section-1",

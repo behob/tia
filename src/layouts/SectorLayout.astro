@@ -2,12 +2,35 @@
 import { sectorPhone, phoneMedia } from '../lib/sectorHero';
 import Layout from './Layout.astro';
 import EnquirySection from '../components/sections/EnquirySection.astro';
+import SectorPlanning from '../components/sections/SectorPlanning.astro';
 import SectorDesigns from '../components/sections/SectorDesigns.astro';
 import type { CollectionEntry } from 'astro:content';
 interface Props {
   sector: CollectionEntry<'sectors'>['data'];
 }
 const { sector } = Astro.props;
+const { planning } = sector;
+const url = new URL(Astro.url.pathname, Astro.site).href;
+const schema = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Service',
+    name: planning.seoTitle,
+    description: sector.description,
+    url,
+    provider: { '@id': new URL('/#local-business', Astro.site).href },
+    areaServed: { '@type': 'City', name: 'Dubai' },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: planning.faqs.map(({ question, answer }) => ({
+      '@type': 'Question',
+      name: question,
+      acceptedAnswer: { '@type': 'Answer', text: answer },
+    })),
+  },
+];
 const enquiryHref = `/contact/?topic=${encodeURIComponent(sector.title)}#enquiry`;
 const first = sector.sections[0];
 const phone =
@@ -38,7 +61,7 @@ const sections = sector.sections.map((name) => {
 });
 ---
 
-<Layout title={`${sector.title} Interior Design in Dubai - TIA Interior`} description={sector.description}>
+<Layout title={planning.seoTitle + ' - TIA Interior'} description={sector.description} jsonLd={schema}>
   <Fragment slot="hero-preload">
     {
       phone && (
@@ -47,6 +70,7 @@ const sections = sector.sections.map((name) => {
     }
   </Fragment>
   {sections.map((Section) => <Section enquiryHref={enquiryHref} />)}
+  <SectorPlanning planning={planning} enquiryHref={enquiryHref} />
   {categories.length > 0 && <SectorDesigns sectorTitle={sector.title} categories={categories} />}
   {!hasRequestForm && <EnquirySection extraClass="pt-130" />}
 </Layout>

@@ -1,6 +1,20 @@
 {
   "title": "Offices & Workspaces",
-  "description": "TIA Interior - Modern office and workspace design in Dubai. Productive, inspiring work environments.",
+  "planning": {
+    "seoTitle": "Office interior design and fit-out in Dubai",
+    "service": "commercial-interior-design",
+    "faqs": [
+      {
+        "question": "How many desks should the layout allow for?",
+        "answer": "Record peak attendance by team and the busiest meeting times. List fixed workstations separately from shared desks, private calls and visitor seats."
+      },
+      {
+        "question": "What should I share for a phased office fit-out?",
+        "answer": "Mark teams that need uninterrupted access, equipment that cannot move and acceptable work windows. Include the current furniture inventory and a plan of power and data points."
+      }
+    ]
+  },
+  "description": "Office interior design and fit-out in Dubai. Record peak attendance by team and the busiest meeting times. Explore designs and request a quote.",
   "legacyPath": "/index-5",
   "sections": [
     "offices-workspaces-hero-section-2-1",

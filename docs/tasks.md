@@ -1,5 +1,9 @@
 # Tasks and progress
 
+## Phase 18 - Dubai search coverage
+
+[Intent map and reporting](local-search.md). Eight planning guides, 16 questions, two-way service links and structured data on existing routes. Search Console data and owner-approved project evidence remain outstanding.
+
 ## Phase 17 - Conversion reporting
 
 The protected Sales activity view shows anonymous landing events separately from 30-day receipt outcomes by source, studio page and design. Staff record acceptance explicitly. See [metric definitions](shop-admin.md#conversion-and-lead-outcomes). Business targets and historical acceptance remain unknown.
