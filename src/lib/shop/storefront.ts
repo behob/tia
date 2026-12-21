@@ -52,8 +52,8 @@ function browse(grid: HTMLElement) {
     aiKey = key;
     aiIds = null;
     clearTimeout(aiTimer);
-    if (!products.length || sort.value || !isNaturalLanguageQuery(query)) return;
     const seq = ++aiSeq;
+    if (!products.length || sort.value || !isNaturalLanguageQuery(query)) return;
     aiTimer = setTimeout(async () => {
       try {
         const response = await fetch('/api/design-search', {
@@ -236,8 +236,7 @@ function browse(grid: HTMLElement) {
       );
     status.textContent = count
       ? (aiIds && !sort.value ? 'Best matches · ' : '') +
-        offset +
-        1 +
+        (offset + 1) +
         '–' +
         Math.min(offset + size, count) +
         ' of ' +
