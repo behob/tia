@@ -1,0 +1,43 @@
+# Editorial review
+
+[Source register](content-review.md) · [Portfolio exceptions and photo matches](portfolio-review.md)
+
+## Findings and decisions
+
+Keep all pending material visible under the existing product decision. No owner evidence was supplied for this release. The source register covers the 17 projects, 24 service entries, seven profiles, and supporting proof claims. A source check cannot establish the truth of a claim.
+
+- Portfolio. Resolve the ten Coastal Harmony titles, the Titan Office classification and repeated photos before selecting commercial or hospitality examples. Confirm whether each is a built project or a concept. Do not infer measurements from photographs.
+- Services. Check the ten canonical destinations against signed scope templates. Confirm what is included, who handles permits and what is charged separately. Review repeated cards independently across collections, including the feature copy without detail links.
+- Team. Six profiles are listed. Check the separate unlisted Ricardo Marlin profile and CEO title as well as each listed role, portrait consent and biography against the current roster.
+- Proof. Reconcile the About figure of 26 years with sector counters such as the apartments figure of 22+. Establish whether they describe different practices. Obtain the issuer, year and certificate for each award. Verify the 4.80 rating, 2,688 reviews, review platform and snapshot date. Obtain permission for the Morgan Dufresne quote, attribution and image.
+
+## Approval procedure
+
+1. Compare the linked file with the actual public page and the latest Studio editor override. Keep contracts, releases and personal details outside Git. Record only an internal ticket identifier, reviewer role, decision date and media clearance reference.
+2. For an approved file, key an entry in `docs/content-approvals.json` by its repository path. Set `digest` to the register hash and fill `reviewer`, `date` (YYYY-MM-DD), `evidence` and `rights`. Set the corresponding collection record's `reviewStatus` to `approved` in the same change. Use a reason in rights when there is no media.
+3. Run `npm run review:content`, inspect the register diff and run `npm run audit:review`. Changed approved copy or primary collection assets require renewed sign-off or removal of the entry and a return to pending. CI checks the record and fingerprint. It cannot verify external evidence, editor overrides or nested media.
+4. Publish approved edits through Studio preview and confirmation. Verify the detail page, cards, search, metadata and image captions. Never attach proof files to public media.
+
+## Five case-study drafts for owner review
+
+These working angles use existing strategy labels. They are unpublished. For each, confirm the location, delivery scope, completion status, material schedule and rights to a matching before and after view. Keep client names private. Replace open questions with sourced outcomes in the Studio case study fields.
+
+### Luxury Skyline · circulation
+
+The design brief pairs contemporary luxury with an everyday question. How can someone cross the living room without interrupting a seating group? Trace the route on the approved floor plan. Pair an entrance view with a photograph from the same point after furnishing. Confirm which layout change the client kept.
+
+### Bohemian Rhapsody · detail and storage
+
+The recorded theme is functional elegance. Follow one piece of joinery from the storage brief to the elevation and the finished detail. Show what has to fit inside and how the door opens around nearby furniture. Resolve the shared Titan Office photograph before choosing a lead image.
+
+### Vintage Glamour · lighting
+
+The project title suggests ornament while the strategy calls for warm minimalism. Use a single room to explain that tension. Compare the lighting plan with a dusk view and identify the fixture or finish that made the difference. Verify the image shared with Living Innovation.
+
+### Coastal Retreat · materials
+
+Start with the warm minimalism brief and a material sample under natural light. Show how the selected surface meets the next finish at a threshold. Confirm the actual specification and maintenance requirements with the supplier before describing durability.
+
+### Stylish Family Apartment · open living
+
+The source brief connects indoor and outdoor living. Follow the family's route from a shared room to the outside space and show how privacy was handled along it. Confirm the client attribution, actual site arrangement and whether the proposal was built before writing the outcome.
