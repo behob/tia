@@ -94,3 +94,71 @@ test('Dubai receipt months, recovery, distinct channels and rolling periods', as
   const starts = (await salesReport(db)).reconciliation.find((r) => r.label === 'Form starts');
   assert.deepEqual([starts.current, starts.previous], [2, 2]);
 });
+
+test('entry totals are separate from lead outcomes and reject private paths', async (t) => {
+  const db = await localD1(t);
+  const { recordEntry, entryReport, outcomeReport, rate } = await import('../src/lib/shop/outcomes.ts');
+  const { entryPage } = await import('../src/lib/entryPages.ts');
+  const today = dubaiDay();
+  assert.equal(entryPage('/shop/p/private-id/'), '/shop/p/*');
+  assert.equal(entryPage('/services/architectural-design/'), '/services/architectural-design');
+  assert.equal(entryPage('/unknown/secret'), 'Other');
+  for (const path of ['/contact?email=test', '/admin', '/shop/p/123', '/services/unknown', '/contact#test'])
+    assert.equal(await recordEntry(db, path, 'visit'), false);
+  assert.equal(await recordEntry(db, '/', 'purchase'), false);
+  for (const signal of ['visit', 'enquiry_start', 'enquiry_exit', 'enquiry', 'whatsapp'])
+    assert(await recordEntry(db, '/', signal));
+  const entries = await entryReport(db, today);
+  assert.deepEqual(entries, [{ page: '/', visits: 1, starts: 1, exits: 1, sent: 1, chats: 1 }]);
+  await db
+    .prepare(
+      `INSERT INTO enquiries(reference,received,designs,status,quotation,value_fils,studio_path) VALUES
+ ('one',?1,'["wall","wall","desk"]','won','sent',12345,'/services/architectural-design/'),
+ ('two',date(?1,'-29 days'),'["wall"]','confirmed','negotiating',null,null),
+ ('three',date(?1,'-30 days'),'[]','won','sent',999,null),
+ ('four',?1,'[]','won','',null,null),('five',?1,'[]','closed','',null,null)`,
+    )
+    .bind(today)
+    .run();
+  const rows = await outcomeReport(db, today);
+  assert.deepEqual(
+    rows.find((r) => r.kind === 'channel'),
+    {
+      kind: 'channel',
+      label: 'form',
+      leads: 4,
+      qualified: 3,
+      won: 2,
+      quoted: 2,
+      accepted: 0,
+      quoteWins: 1,
+      value: 12345,
+      valued: 1,
+    },
+  );
+  assert.equal(rows.find((r) => r.kind === 'studio').leads, 1);
+  assert.equal(rows.find((r) => r.label === 'wall').leads, 2);
+  assert.equal(rows.find((r) => r.label === 'desk').won, 1);
+  assert.equal(rate(1, 2), '50.0%');
+  assert.equal(rate(0, 0), '\u2014');
+});
+
+test('accepted quotations are explicit and protected by the lead revision', async (t) => {
+  const db = await localD1(t);
+  const { outcomeReport } = await import('../src/lib/shop/outcomes.ts');
+  const reference = crypto.randomUUID();
+  await db
+    .prepare("INSERT INTO enquiries(reference,received,designs) VALUES(?,?,'[]')")
+    .bind(reference, dubaiDay())
+    .run();
+  const lead = { reference, revision: 0, status: 'confirmed', quotation: 'accepted', date: '' };
+  assert.equal(await writeLead(db, lead), 200);
+  assert.equal(await writeLead(db, { ...lead, quotation: 'sent' }), 409);
+  const [row] = await outcomeReport(db, dubaiDay());
+  assert.equal(row.accepted, 1);
+  assert.equal(row.won, 0);
+  assert.equal((await monthlyReport(db))[0].outstanding, 0);
+  assert.equal(await writeLead(db, { ...lead, revision: 1, quotation: 'negotiating' }), 200);
+  assert.equal((await outcomeReport(db, dubaiDay()))[0].accepted, 0);
+  assert.equal((await monthlyReport(db))[0].outstanding, 1);
+});

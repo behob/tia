@@ -119,3 +119,9 @@ Staff can compare the latest 30 Dubai days with the preceding 30 independently o
 ### Responsive headers and filtered designs
 
 Long page titles must fit the viewport. Unknown URLs retain a noindex 404 with usable navigation. For the Bathroom query at 390 × 844 and 1440 × 900, the first matching image must decode and show at least 120 vertical pixels without scrolling. Keep ordinary category navigation when scripts are unavailable.
+
+## Editorial review and conversion measurement
+
+Keep pending content visible. Require a record of owner evidence and media clearance for source approval. Provide five unpublished case-study drafts until project-specific facts and rights are confirmed.
+
+Measure landing-page entries, form starts, exits, confirmations and WhatsApp clicks in aggregate. Keep page activity independent of staff records. Show current lead outcomes by source, originating service or project and requested design for the last 30 Dubai dates. Distinguish customer quote acceptance from winning a project. Use confirmed or won as the working qualification measure. Targets remain TBD.

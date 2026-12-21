@@ -1,0 +1,143 @@
+---
+import { env } from 'cloudflare:workers';
+import { entryReport, outcomeReport, rate } from '../../lib/shop/outcomes';
+import { shiftDay } from '../../lib/conversions';
+interface Props {
+  today: string;
+}
+const { today } = Astro.props;
+const [entries, results] = await Promise.all([
+  entryReport(env.SHOP_DB, today).catch(() => null),
+  outcomeReport(env.SHOP_DB, today).catch(() => null),
+]);
+const labels = { channel: 'Lead sources', studio: 'Services and projects', design: 'Designs requested' };
+const sourceNames: Record<string, string> = { form: 'Website form', whatsapp: 'WhatsApp', crm: 'CRM' };
+const money = new Intl.NumberFormat('en-AE', { style: 'currency', currency: 'AED' });
+---
+
+<details id="conversion-report">
+  <summary>Conversion and lead outcomes</summary>
+  <p>{shiftDay(today, -29)} to {today} · Dubai · Today is in progress.</p>
+  <h4>Landing pages</h4>
+  <p>
+    First page recorded in a tab. External referrals start a new entry. Counts are anonymous events. A tab can submit
+    more than once. Exits count forms left before confirmation. Missing events and different date windows can push
+    ratios above 100%.
+  </p>
+  {
+    !entries ? (
+      <p>Landing activity unavailable.</p>
+    ) : !entries.length ? (
+      <p>No landing activity recorded yet.</p>
+    ) : (
+      <ul>
+        {entries.map((row) => (
+          <li>
+            <strong>{row.page}</strong>
+            <span>
+              {row.visits} entries · {row.starts} starts · {row.exits} exits ({rate(row.exits, row.starts)} of starts)
+            </span>
+            <span>
+              {row.sent} form confirmations ({rate(row.sent, row.visits)} per entry) · {row.chats} WhatsApp clicks
+            </span>
+          </li>
+        ))}
+      </ul>
+    )
+  }
+  <h4>Enquiries received in this period</h4>
+  <p>
+    Use Confirmed after staff verify a real project, relevant scope and a way to follow up. Qualified includes confirmed
+    and won leads. Quoted includes sent, negotiating and accepted. Mark Accepted only after the customer agrees to a
+    quote. A won project does not automatically count as acceptance.
+  </p>
+  <p>
+    Won values are estimates. Missing amounts are excluded. Each lead counts once per selected design. Do not add design
+    values together. Service and project results use the recorded enquiry context, independently of anonymous page
+    activity.
+  </p>
+  {
+    !results ? (
+      <p>Lead outcomes unavailable.</p>
+    ) : (
+      (['channel', 'studio', 'design'] as const).map((kind) => {
+        const rows = results.filter((row) => row.kind === kind);
+        return (
+          <details>
+            <summary>
+              {labels[kind]} ({rows.length})
+            </summary>
+            {!rows.length ? (
+              <p>No attributed leads.</p>
+            ) : (
+              <ul>
+                {rows.map((row) => (
+                  <li>
+                    <strong>{kind === 'channel' ? sourceNames[row.label] : row.label}</strong>
+                    <span>
+                      {row.leads} received · {row.qualified} qualified ({rate(row.qualified, row.leads)}) · {row.won}{' '}
+                      won ({rate(row.won, row.leads)})
+                    </span>
+                    <span>
+                      Accepted {row.accepted} of {row.quoted} ({rate(row.accepted, row.quoted)}) · Quoted wins{' '}
+                      {row.quoteWins} of {row.quoted} ({rate(row.quoteWins, row.quoted)})
+                    </span>
+                    {row.won > 0 && (
+                      <span>
+                        Estimated won value {row.value === null ? '—' : money.format(row.value / 100)} · {row.valued} of{' '}
+                        {row.won} valued
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </details>
+        );
+      })
+    )
+  }
+</details>
+<style>
+  summary {
+    padding: 12px 0;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  summary:focus-visible {
+    outline: 2px solid #905b1a;
+    outline-offset: 3px;
+  }
+  h4 {
+    font-size: 17px;
+    margin: 18px 0 6px;
+  }
+  p,
+  li {
+    font-size: 14px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+  }
+  p {
+    max-width: 80ch;
+    color: #60594e;
+    margin: 6px 0;
+  }
+  ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+    gap: 10px;
+    list-style: none;
+    padding: 0;
+    margin: 12px 0;
+  }
+  li {
+    padding: 14px;
+    background: #f6f3ed;
+    border-left: 3px solid #936422;
+  }
+  span,
+  strong {
+    display: block;
+  }
+</style>

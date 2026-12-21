@@ -1,3 +1,4 @@
+import { recordEntry } from '../../lib/shop/outcomes';
 import { recordDemand } from '../../lib/shop/demand';
 import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
@@ -41,6 +42,20 @@ export const ALL: APIRoute = async ({ request }) => {
     return reply(400);
   }
   if (!body || typeof body !== 'object' || Array.isArray(body)) return reply(400);
+  if ('entry' in body) {
+    if (
+      Object.keys(body).length !== 2 ||
+      typeof body.entry !== 'string' ||
+      !('signal' in body) ||
+      typeof body.signal !== 'string'
+    )
+      return reply(400);
+    try {
+      return reply((await recordEntry(env.SHOP_DB, body.entry, body.signal)) ? 204 : 400);
+    } catch {
+      return reply(503);
+    }
+  }
   if ('signal' in body && 'value' in body) {
     if (
       Object.keys(body).length !== 2 ||

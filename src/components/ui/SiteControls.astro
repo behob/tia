@@ -6,6 +6,39 @@ interface Props {}
   ><span id="scroll-percentage-value" aria-hidden="true"></span></button
 >
 <script>
+  import { entryPage, validEntry } from '../../lib/entryPages';
+
+  function track(body: string) {
+    try {
+      if (!navigator.sendBeacon?.('/api/conversion', new Blob([body], { type: 'text/plain' }))) {
+        void fetch('/api/conversion', {
+          method: 'POST',
+          body,
+          headers: { 'content-type': 'text/plain' },
+          keepalive: true,
+        }).catch(() => {});
+      }
+    } catch {
+      /* Optional aggregate */
+    }
+  }
+
+  const key = 'tia-entry-page';
+  let entry: string | null = null;
+  try {
+    const previous = sessionStorage.getItem(key);
+    const external = document.referrer && new URL(document.referrer).origin !== location.origin;
+    if (!external && previous && validEntry(previous, 'visit')) entry = previous;
+    else {
+      const page = entryPage(location.pathname);
+      sessionStorage.setItem(key, page);
+      entry = page;
+      track(JSON.stringify({ entry, signal: 'visit' }));
+    }
+  } catch {
+    /* Storage unavailable. Existing counters still work. */
+  }
+
   // First-party conversion counter: beacon the event name and pathname only
   // (no cookies or personal data). Counting must never block navigation or
   // form UX, so every failure is swallowed. Pageviews are measured separately
@@ -55,16 +88,8 @@ interface Props {}
       )
         return;
       const body = JSON.stringify({ event: parsed.event, path: parsed.path });
-      const beaconed =
-        typeof navigator.sendBeacon === 'function' &&
-        navigator.sendBeacon('/api/conversion', new Blob([body], { type: 'text/plain' }));
-      if (!beaconed)
-        void fetch('/api/conversion', {
-          method: 'POST',
-          body,
-          headers: { 'content-type': 'text/plain' },
-          keepalive: true,
-        }).catch(() => {});
+      track(body);
+      if (entry && validEntry(entry, parsed.event)) track(JSON.stringify({ entry, signal: parsed.event }));
     } catch {
       // Counting is best-effort only.
     }

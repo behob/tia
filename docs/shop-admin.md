@@ -152,3 +152,12 @@ For a review, record the Dubai date range, totals by source, unmatched counts an
 Studio enquiries flags any uncertain send immediately and any pending send after 60 seconds if neither a receipt nor a form lead exists. Three or more unresolved deliveries trigger urgent review. Expand the references and match them against the studio inbox. Do not resend or clear reservations automatically. These are dashboard alerts on page load, with no outbound notifications. A confirmed receipt removes a reservation. If the inbox confirms delivery without a stored receipt, follow the [retry reconciliation procedure](runbook.md#retry-reconciliation).
 
 Unmatched accepted receipts have separate Previous receipts and Next receipts links, with 25 per page ordered by newest Dubai date and descending reference. These controls retain enquiry filters. Recovery still requires matching the original reference in the inbox.
+
+## Conversion and lead outcomes
+
+Open Sales activity, then Conversion and lead outcomes. Today and the preceding 29 Dubai dates are included.
+
+- Landing pages group activity by the first recognised page in a tab. External referrals can begin a new entry. Product, category, portfolio detail, space and article paths are grouped. Direct returns in an existing tab can retain the earlier page. Tabs without usable storage are excluded. Exits divided by starts and browser confirmations divided by entries are event ratios, not unique visitor rates. A dash means no denominator. A click does not establish a conversation.
+- Working qualification rule. Mark Confirmed after checking that a genuine project fits the studio's scope and the customer can be reached. Qualified means currently confirmed or won. Closed leads leave that count. The denominator is all enquiries received in the period for that group.
+- Set Quotation to accepted only after the customer agrees. It is separate from won and records the current lead decision, not a signature or acceptance of a specific revision. Sent, negotiating and accepted comprise quoted leads. Accepted divided by quoted gives acceptance rate. Quoted wins count won leads among those same quoted leads. Older decisions were not backfilled. Update the stage if a quote is reopened.
+- Source counts each lead once. Studio results use saved enquiry context and exclude missing paths. Each selected design receives credit once per lead. A joint enquiry can appear under several designs. Use source totals for overall value. Won values exclude missing estimates and do not represent payments.

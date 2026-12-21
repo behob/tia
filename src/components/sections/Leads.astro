@@ -2,7 +2,15 @@
 import { env } from 'cloudflare:workers';
 import { receiptLimit, unmatchedReceipts, unresolvedSends } from '../../lib/shop/recovery';
 import { reportingPeriods } from '../../lib/shop/sales';
-import { statuses, channels, lostReasons, quotations } from '../../lib/shop/pipeline';
+import {
+  ensureDecisions,
+  quoteState,
+  outstanding,
+  statuses,
+  channels,
+  lostReasons,
+  quotations,
+} from '../../lib/shop/pipeline';
 import { productUrl } from '../../lib/shop/catalogue';
 interface Props {
   page: number;
@@ -20,7 +28,7 @@ interface Lead {
   status: string;
   revision: number;
   source: string;
-  quotation: string;
+  quote_state: string;
   lost_reason: string;
   value_fils: number | null;
 }
@@ -47,9 +55,9 @@ if (source) {
   where.push('source=?');
   values.push(source);
 }
-if (quote === 'outstanding') where.push("quotation!='' AND status NOT IN ('won','closed')");
+if (quote === 'outstanding') where.push(outstanding);
 else if (quote) {
-  where.push('quotation=?');
+  where.push(quoteState + '=?');
   values.push(quote);
 }
 if (reference) {
@@ -77,16 +85,17 @@ interface Total {
 }
 async function load() {
   const db = env.SHOP_DB;
+  await ensureDecisions(db);
   const [rows, totals] = await db.batch<Lead | Total>([
     db
       .prepare(
-        `SELECT *, (SELECT expires FROM studio_quotes q WHERE q.reference=enquiries.reference ORDER BY version DESC LIMIT 1) expires FROM enquiries ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
+        `SELECT *, ${quoteState} AS quote_state, (SELECT expires FROM studio_quotes q WHERE q.reference=enquiries.reference ORDER BY version DESC LIMIT 1) expires FROM enquiries ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
       ORDER BY CASE WHEN follow_up<=? AND status NOT IN ('won','closed') THEN follow_up ELSE '9999-12-31' END,received DESC,rowid DESC LIMIT 26 OFFSET ?`,
       )
       .bind(...values, today, 25 * (page - 1)),
     db
       .prepare(
-        `SELECT status,sum(value_fils) pipeline,count(*) AS total,sum(quotation!='' AND status NOT IN ('won','closed')) AS outstanding,
+        `SELECT status,sum(value_fils) pipeline,count(*) AS total,sum(${outstanding}) AS outstanding,
       sum(CASE WHEN follow_up<?1 AND status NOT IN ('won','closed') THEN 1 ELSE 0 END) AS overdue,
       sum(CASE WHEN follow_up<=?1 AND status NOT IN ('won','closed') THEN 1 ELSE 0 END) AS due,
       sum(received BETWEEN date(?1,'-29 days') AND ?1) AS current,
@@ -342,7 +351,7 @@ const periods = reportingPeriods(today).map(({ key, start, end }) => {
                 {row.expires < today ? 'Expired' : 'Valid through'} {row.expires}
               </span>
             )}
-            {row.quotation && <span>Quote {row.quotation}</span>}
+            {row.quote_state && <span>Quote {row.quote_state}</span>}
             {row.value_fils !== null && <span>Est. AED {(row.value_fils / 100).toLocaleString('en-AE')}</span>}
             {row.lost_reason && <span>Lost · {row.lost_reason}</span>}
             {row.appointment && <span>Requested {row.appointment.replace('T', ' ')}</span>}
@@ -381,7 +390,7 @@ const periods = reportingPeriods(today).map(({ key, start, end }) => {
               <select name="quotation">
                 <option value="">Not sent</option>
                 {quotations.map((q) => (
-                  <option selected={q === row.quotation}>{q}</option>
+                  <option selected={q === row.quote_state}>{q}</option>
                 ))}
               </select>
             </label>

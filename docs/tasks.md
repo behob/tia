@@ -1,5 +1,13 @@
 # Tasks and progress
 
+## Phase 17 - Conversion reporting
+
+The protected Sales activity view shows anonymous landing events separately from 30-day receipt outcomes by source, studio page and design. Staff record acceptance explicitly. See [metric definitions](shop-admin.md#conversion-and-lead-outcomes). Business targets and historical acceptance remain unknown.
+
+## Phase 16 - Editorial review
+
+[Register](content-review.md) and [five draft case studies](editorial-review.md) prepared. The review audit runs in verification. The 48 collection records and 23 supporting sources remain pending. No owner sign-off or photo releases were available. Approved publication is still open.
+
 ## Phase 15 - Reliability and recovery
 
 Released to staging and production on 21 December 2026 with migration 0019. See the [release checks and remaining operator steps](runbook.md#phase-15-release). The dashboard now flags unconfirmed sends and pages unmatched receipts independently. D1 reserves AI search attempts before dispatch. Restore checks validate migration filenames through 0019.

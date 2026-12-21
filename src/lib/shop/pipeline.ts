@@ -2,7 +2,28 @@ import { dubaiDay } from '../conversions.ts';
 
 export const statuses = ['new', 'contacted', 'confirmed', 'won', 'closed'];
 export const lostReasons = ['budget', 'timing', 'scope', 'unresponsive', 'other'];
-export const quotations = ['sent', 'negotiating'];
+export const quotations = ['sent', 'negotiating', 'accepted'];
+// Keep the historical quotation CHECK constraint intact. An accepted quote
+// remains sent for older readers, with the decision recorded separately.
+const ready = new WeakMap<D1Database, Promise<void>>();
+export function ensureDecisions(db: D1Database) {
+  let pending = ready.get(db);
+  if (!pending) {
+    pending = db
+      .prepare(
+        'CREATE TABLE IF NOT EXISTS accepted_quotes(reference TEXT PRIMARY KEY REFERENCES enquiries(reference) ON DELETE CASCADE)',
+      )
+      .run()
+      .then(() => undefined);
+    ready.set(db, pending);
+    pending.catch(() => ready.delete(db));
+  }
+  return pending;
+}
+export const quoteState =
+  "CASE WHEN quotation='sent' AND EXISTS (SELECT 1 FROM accepted_quotes a WHERE a.reference=enquiries.reference) THEN 'accepted' ELSE quotation END";
+export const outstanding = '(' + quoteState + ") IN ('sent','negotiating') AND status NOT IN ('won','closed')";
+
 export const channels = ['form', 'whatsapp', 'crm'];
 
 function validDate(date: unknown) {
@@ -69,12 +90,32 @@ export async function writeLead(db: D1Database, input: Record<string, unknown>) 
     (reason && !lostReasons.includes(reason))
   )
     return 400;
-  const result = await db
-    .prepare(
-      `UPDATE enquiries SET status=?,follow_up=?,quotation=?,value_fils=?,lost_reason=?,revision=revision+1 WHERE reference=? AND revision=?`,
-    )
-    .bind(status, date || null, quotation, fils, status === 'closed' ? reason : '', reference, revision)
-    .run();
+  await ensureDecisions(db);
+  // Both statements see the same expected revision inside the D1 transaction.
+  const decision =
+    quotation === 'accepted'
+      ? db.prepare(
+          'INSERT OR IGNORE INTO accepted_quotes SELECT reference FROM enquiries WHERE reference=? AND revision=?',
+        )
+      : db.prepare(
+          'DELETE FROM accepted_quotes WHERE reference IN (SELECT reference FROM enquiries WHERE reference=? AND revision=?)',
+        );
+  const [, result] = await db.batch([
+    decision.bind(reference, revision),
+    db
+      .prepare(
+        'UPDATE enquiries SET status=?,follow_up=?,quotation=?,value_fils=?,lost_reason=?,revision=revision+1 WHERE reference=? AND revision=?',
+      )
+      .bind(
+        status,
+        date || null,
+        quotation === 'accepted' ? 'sent' : quotation,
+        fils,
+        status === 'closed' ? reason : '',
+        reference,
+        revision,
+      ),
+  ]);
   return result.meta.changes ? 200 : 409;
 }
 
@@ -90,12 +131,13 @@ export interface Month {
   won_value: number | null;
 }
 export async function monthlyReport(db: D1Database) {
+  await ensureDecisions(db);
   const report = await db
     .prepare(
       `SELECT substr(received,1,7) AS month,source,count(*) AS received,
  sum(status='confirmed') AS confirmed,sum(status='won') AS won,sum(status='closed') AS lost,
- sum(quotation!='' AND status NOT IN ('won','closed')) AS outstanding,
- sum(CASE WHEN quotation!='' AND status NOT IN ('won','closed') THEN value_fils END) AS open_value,
+ sum(${outstanding}) AS outstanding,
+ sum(CASE WHEN ${outstanding} THEN value_fils END) AS open_value,
  sum(CASE WHEN status='won' THEN value_fils END) AS won_value
  FROM enquiries WHERE received BETWEEN date(?1,'start of month','-5 months') AND ?1
  GROUP BY substr(received,1,7),source ORDER BY month DESC,source`,

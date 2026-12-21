@@ -203,3 +203,11 @@ Migration 0017 adds immutable quotation snapshots. The same-origin, Access-prote
 ### Enquiry reconciliation
 
 Sales activity combines daily conversion counts, design demand, shop actions, accepted form references and enquiry sources in a D1 batch. Two sets of rows keep each compound query within D1 limits. Missing receipts and leads are matched by reference across all dates before grouping each side by its own Dubai day. The admin view receives counts only. Existing tables and the recovery flow remain unchanged.
+
+## Editorial checks and conversion data
+
+The editorial register is generated offline and checked by npm run verify. Source approvals and evidence references stay outside public assets. Studio D1 overrides require separate review.
+
+SiteControls stores only a predefined entry label in sessionStorage and sends independent entry events to the existing same-origin conversion endpoint. The endpoint rejects extra fields and unrecognised labels. The entry_counts key is Dubai day, page label and signal. No lead reference joins the anonymous events. Outcomes group existing enquiry metadata by receipt date.
+
+Two additive D1 tables initialise on first use through idempotent CREATE TABLE IF NOT EXISTS, following conversion_counts. The numbered ledger remains at 0019. accepted_quotes stores one reference per accepted enquiry with cascading deletion. The underlying quotation remains sent for compatibility. A D1 batch changes the acceptance marker and enquiry under the same revision check. Older Workers do not understand acceptance. Avoid lead edits during a rollback. Include both tables in future private exports.

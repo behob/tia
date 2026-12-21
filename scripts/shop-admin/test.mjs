@@ -490,6 +490,30 @@ try {
     await blocked.screenshot({ path: '.astro/filtered-' + width + '.jpg' });
   }
   await blocked.close();
+  const attribution = await browser.newPage();
+  const signals = [];
+  await attribution.route('**/api/conversion', async (route) => {
+    const body = route.request().postDataJSON();
+    if (body.entry) signals.push(body);
+    await route.fulfill({ status: 204 });
+  });
+  await attribution.goto(base + '/services/architectural-design/?ref=private#ignored');
+  await attribution.waitForFunction(
+    () => sessionStorage.getItem('tia-entry-page') === '/services/architectural-design',
+  );
+  await attribution.goto(base + '/contact/');
+  const entryStarted = attribution.waitForResponse(
+    (r) => r.url().endsWith('/api/conversion') && r.request().postDataJSON().signal === 'enquiry_start',
+  );
+  await attribution.evaluate(() =>
+    window.dispatchEvent(new CustomEvent('tia:conversion', { detail: 'enquiry_start' })),
+  );
+  await entryStarted;
+  await attribution.close();
+  assert.deepEqual(signals, [
+    { entry: '/services/architectural-design', signal: 'visit' },
+    { entry: '/services/architectural-design', signal: 'enquiry_start' },
+  ]);
   const visitor = await browser.newPage();
   visitor.setDefaultTimeout(9000);
   await visitor.addInitScript(() => {
@@ -1020,6 +1044,9 @@ try {
       body: typeof body === 'string' ? body : JSON.stringify(body),
     });
   assert.equal((await fetch(conversion)).status, 405);
+  assert.equal((await beacon({ entry: '/services/architectural-design', signal: 'visit' })).status, 204);
+  assert.equal((await beacon({ entry: '/contact?private=1', signal: 'visit' })).status, 400);
+  assert.equal((await beacon({ entry: '/', signal: 'visit', email: 'no' })).status, 400);
   assert.equal((await beacon({ event: 'phone', path: '/contact/' }, 'https://example.test')).status, 403);
   assert.equal((await beacon({ event: 'phone', path: '/contact/' }, null)).status, 403);
   assert.equal((await beacon({ event: 'purchase', path: '/contact/' })).status, 400);
@@ -1034,17 +1061,19 @@ try {
   assert.equal((await beacon({ event: 'category', path: '/shop/category/walls/' })).status, 204);
   await visitor.context().route('https://wa.me/**', (route) => route.abort());
   await visitor.goto(base + '/shop/1/');
-  const whatsappBeacon = visitor.waitForRequest((req) => req.url() === conversion && req.method() === 'POST');
+  const nextPageEvent = () =>
+    visitor.waitForRequest((req) => req.url() === conversion && req.method() === 'POST' && 'event' in req.postDataJSON());
+  const whatsappBeacon = nextPageEvent();
   await visitor.locator('.whatsapp-cta').first().click();
   await visitor.locator('#chat-guide a').click();
   assert.deepEqual(JSON.parse((await whatsappBeacon).postData()), { event: 'whatsapp', path: '/shop/1/' });
-  const enquiryBeacon = visitor.waitForRequest((req) => req.url() === conversion && req.method() === 'POST');
+  const enquiryBeacon = nextPageEvent();
   await visitor.evaluate(() => window.dispatchEvent(new CustomEvent('tia:conversion', { detail: 'enquiry' })));
   assert.deepEqual(JSON.parse((await enquiryBeacon).postData()), { event: 'enquiry', path: '/shop/1/' });
-  const categoryBeacon = visitor.waitForRequest((req) => req.url() === conversion && req.method() === 'POST');
+  const categoryBeacon = nextPageEvent();
   await visitor.goto(base + '/shop/category/walls/');
   assert.deepEqual(JSON.parse((await categoryBeacon).postData()), { event: 'category', path: '/shop/category/walls/' });
-  const filterBeacon = visitor.waitForRequest((req) => req.url() === conversion && req.method() === 'POST');
+  const filterBeacon = nextPageEvent();
   await visitor.goto(base + '/shop/');
   await visitor.locator('.sidebar-list input[value="Bathroom"]').check();
   assert.deepEqual(JSON.parse((await filterBeacon).postData()), {
@@ -1143,6 +1172,19 @@ try {
   assert.match(await page.locator('#sales').innerText(), /Sales activity/);
   await page.locator('#sales details').filter({ hasText: 'Most saved' }).locator('summary').click();
   assert((await page.locator('#sales').innerText()).includes(imported[0].name));
+  await page.locator('#conversion-report > summary').click();
+  await page
+    .locator('#conversion-report')
+    .getByText('/services/architectural-design', { exact: true })
+    .first()
+    .waitFor();
+  await page
+    .locator('#conversion-report')
+    .getByText(/Lead sources/)
+    .click();
+  await page.locator('#conversion-report').getByText('Website form', { exact: true }).waitFor();
+  assert(await page.locator('#conversion-report').evaluate((el) => el.scrollWidth <= el.clientWidth));
+  await page.locator('#conversion-report > summary').click();
   assert(await page.locator('#sales').evaluate((el) => el.scrollWidth <= el.clientWidth));
   const leads = page.locator('#leads');
   assert.match(await page.locator('.demand .leaders').innerText(), /Walls · 1 sent/);
@@ -1226,8 +1268,10 @@ try {
   await page.locator('#leads summary').first().click();
   assert.equal(await leads.locator('a[href="/services/residential-interior-design/"]').count(), 1);
   await page.locator('#leads details select').first().selectOption('confirmed');
+  await page.locator('#leads details select[name="quotation"]').first().selectOption('accepted');
   await page.getByRole('button', { name: 'Update enquiry' }).first().click();
   await page.locator('#leads summary').filter({ hasText: 'confirmed' }).first().waitFor();
+  assert.match(await leads.locator('summary').first().innerText(), /accepted/);
   const manualId = crypto.randomUUID();
   const leadChange = (body, auth = headers) =>
     fetch(api + '?lead', {
