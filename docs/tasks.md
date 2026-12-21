@@ -4,7 +4,7 @@ See the [audit and proposed Phases 5–9](next-five-phases.md) for the next impl
 
 ## Phase 6 enquiry reservations
 
-Implemented locally. [Migration 0018 and the rollout procedure](runbook.md#retry-reconciliation) protect same-reference retries while D1 is available. The regression moved from two mocked sends to one, with a single receipt, lead and demand increment in ephemeral D1. CI runs it through `npm run verify` → `npm run test:forms`. Local verification, restore and shop integration passed on Node 24. The focused form suite also passed lost acknowledgement and failed status read cases. Staging migration and deployment passed at `c0b4b51`. Production migration and rollout remain pending.
+Implemented locally. [Migration 0018 and the rollout procedure](runbook.md#retry-reconciliation) protect same-reference retries while D1 is available. The regression moved from two mocked sends to one, with a single receipt, lead and demand increment in ephemeral D1. CI runs it through `npm run verify` → `npm run test:forms`. Local verification, restore and shop integration passed on Node 24. The focused form suite also passed lost acknowledgement and failed status read cases. Staging migration and deployment passed at `c0b4b51`. Production backup, restore verification and migration 0018 passed. Check the Cloudflare build for the main branch rollout.
 
 ## Conversion and content review
 
