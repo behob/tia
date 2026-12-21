@@ -16,7 +16,7 @@ Use the existing canonical routes. The eight sector briefs contain visible plann
 
 ## Catalogue audit
 
-On 21 December 2026 the production catalogue contained 1,404 published designs. Four categories were below six designs. None of the 43 design groups fell below six, but four covered their entire parent category. Preserve noindex and sitemap exclusions for thin or duplicate landing pages. Nine product descriptions were under 100 characters. Check them against the original specifications before expanding them. Length alone does not justify removing a product from the index. This audit measures published records, not Google's index.
+On 21 December 2026 the production catalogue contained 1,404 published designs. Four categories were below six designs. None of the 43 design groups fell below six, but four covered their entire parent category. Preserve noindex and sitemap exclusions for thin or duplicate landing pages. Nine product descriptions were under 100 characters, covering Chairs (3), Sofas (3), Storage (1) and Tables (2). Check them against the original specifications before expanding them. Length alone does not justify removing a product from the index. This audit measures published records, not Google's index.
 
 ## Monthly report
 

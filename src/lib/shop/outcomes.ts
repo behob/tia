@@ -51,7 +51,7 @@ export async function entryReport(db: D1Database, today: string) {
     sum(iif(signal='visit',count,0)) visits,sum(iif(signal='enquiry_start',count,0)) starts,
     sum(iif(signal='enquiry_exit',count,0)) exits,sum(iif(signal='enquiry',count,0)) sent,
     sum(iif(signal='whatsapp',count,0)) chats FROM entry_counts
-    WHERE day BETWEEN ? AND ? GROUP BY page ORDER BY sent DESC,starts DESC,visits DESC,page`,
+    WHERE day BETWEEN ? AND ? AND signal NOT LIKE 'search_%' GROUP BY page ORDER BY sent DESC,starts DESC,visits DESC,page`,
       )
       .bind(shiftDay(today, -29), today)
       .all<Entry>()
@@ -98,4 +98,17 @@ export async function outcomeReport(db: D1Database, today: string) {
       .bind(shiftDay(today, -29), today)
       .all<Outcome>()
   ).results;
+}
+
+export async function searchQuality(db: D1Database, today: string) {
+  await ensureEntries(db);
+  return db
+    .prepare(
+      `SELECT coalesce(sum(iif(signal IN ('search_hit','search_empty'),count,0)),0) searches,
+    coalesce(sum(iif(signal='search_empty',count,0)),0) empty,
+    coalesce(sum(iif(signal='search_enquiry',count,0)),0) enquiries
+    FROM entry_counts WHERE day BETWEEN ? AND ? AND page='/shop'`,
+    )
+    .bind(shiftDay(today, -29), today)
+    .first<{ searches: number; empty: number; enquiries: number }>();
 }

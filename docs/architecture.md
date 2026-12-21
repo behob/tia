@@ -211,3 +211,11 @@ The editorial register is generated offline and checked by npm run verify. Sourc
 SiteControls stores only a predefined entry label in sessionStorage and sends independent entry events to the existing same-origin conversion endpoint. The endpoint rejects extra fields and unrecognised labels. The entry_counts key is Dubai day, page label and signal. No lead reference joins the anonymous events. Outcomes group existing enquiry metadata by receipt date.
 
 Two additive D1 tables initialise on first use through idempotent CREATE TABLE IF NOT EXISTS, following conversion_counts. The numbered ledger remains at 0019. accepted_quotes stores one reference per accepted enquiry with cascading deletion. The underlying quotation remains sent for compatibility. A D1 batch changes the acceptance marker and enquiry under the same revision check. Older Workers do not understand acceptance. Avoid lead edits during a rollback. Include both tables in future private exports.
+
+## Planning and catalogue discovery
+
+The sectors collection validates the title, service slug and questions. SectorPlanning checks service resolution at build time. SectorLayout supplies the matching Dubai Service and FAQPage entities. Existing service pages derive links from the same collection. Search Console reporting uses local English CSV exports. See [search coverage](local-search.md).
+
+The catalogue card response includes nonempty material and finish fields. Version 13 invalidates previous shop ETags. Appearance filters run against design names and recorded fields before lexical and semantic ranking. Related product selection stays in the published category and prefers the same group, then the smallest AED difference, then catalogue order. Missing prices rank last when a comparison is possible.
+
+Search reporting uses the existing entry_counts table. Three allowed search signals use the fixed /shop label and are excluded from landing results. A tab flag expires on the first form confirmation, external entry or tab closure. The analytics endpoint receives no query or result IDs. No numbered database migration.

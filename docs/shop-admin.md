@@ -161,3 +161,11 @@ Open Sales activity, then Conversion and lead outcomes. Today and the preceding 
 - Working qualification rule. Mark Confirmed after checking that a genuine project fits the studio's scope and the customer can be reached. Qualified means currently confirmed or won. Closed leads leave that count. The denominator is all enquiries received in the period for that group.
 - Set Quotation to accepted only after the customer agrees. It is separate from won and records the current lead decision, not a signature or acceptance of a specific revision. Sent, negotiating and accepted comprise quoted leads. Accepted divided by quoted gives acceptance rate. Quoted wins count won leads among those same quoted leads. Older decisions were not backfilled. Update the stage if a quote is reopened.
 - Source counts each lead once. Studio results use saved enquiry context and exclude missing paths. Each selected design receives credit once per lead. A joint enquiry can appear under several designs. Use source totals for overall value. Won values exclude missing estimates and do not represent payments.
+
+## Shop search quality
+
+Open Sales activity → Conversion and lead outcomes. The search block covers today and the previous 29 Dubai dates. Submitting a term or following a result with a term records the current match state once for that search. An edit allows a new count. Typing alone does not count. A semantic result arriving later does not revise the original observation.
+
+The first subsequent form confirmation in the same tab counts once. General enquiries are included. Several searches can precede one confirmation, and the search can fall outside the reporting window. Use this as a directional ratio. Storage restrictions can reduce coverage. Reports do not contain the terms.
+
+The December catalogue audit found zero published products with explicit material or finish fields. Appearance filters use design names where those specifications are absent. Confirm the actual sample, fitting requirements and exclusions before quoting.

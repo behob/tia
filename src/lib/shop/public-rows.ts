@@ -34,7 +34,9 @@ export async function productSelection(db: D1Database, id: string) {
         `SELECT p.category,p.details FROM shop_products current
            JOIN shop_products p ON p.category=current.category
            WHERE current.id=?1 AND current.status='published' AND p.status='published'
-           ORDER BY p.id=current.id DESC, p.design_group IS current.design_group DESC, p.position < current.position, p.position LIMIT 5`,
+           ORDER BY p.id=current.id DESC, p.design_group IS current.design_group DESC,
+       (p.price IS NOT NULL AND current.price IS NOT NULL) DESC, abs(p.price-current.price),
+       p.position < current.position, p.position LIMIT 5`,
       )
       .bind(id),
   ]);
@@ -50,7 +52,7 @@ export async function publicCatalogue(db: D1Database, id: string | null, cards: 
   const revision = db.prepare('SELECT revision FROM shop_state WHERE id=1');
   // Keep the compact search index for instant local filtering, including enquiries and bookmarked filters.
   const columns = cards
-    ? `id,name,category,design_group,price,json_extract(details,'$.alt') AS alt,
+    ? `id,name,category,design_group,price,json_extract(details,'$.material') AS material,json_extract(details,'$.finish') AS finish,json_extract(details,'$.alt') AS alt,
     json_extract(details,'$.estimate') AS estimate,json_extract(details,'$.images[0]') AS cover`
     : 'category,details';
   const [state, items] = await db.batch<Record<string, unknown>>([
@@ -60,7 +62,9 @@ export async function publicCatalogue(db: D1Database, id: string | null, cards: 
   return {
     revision: Number(state.results[0].revision),
     products: cards
-      ? items.results.map(({ id, name, category, design_group, price, alt, estimate, cover }) => ({
+      ? items.results.map(({ id, name, category, design_group, price, alt, estimate, cover, material, finish }) => ({
+          material: material || undefined,
+          finish: finish || undefined,
           id,
           name,
           category,

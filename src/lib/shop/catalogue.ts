@@ -17,6 +17,8 @@ export interface Product {
 // Compact catalogue card: the fields the cards=1 index and server-rendered
 // grids need, without the full product details.
 export interface ShopCard {
+  material?: string;
+  finish?: string;
   id: string;
   name: string;
   category: string;

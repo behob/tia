@@ -1,5 +1,7 @@
 # Project memory
 
+Phases 18–19. [Search coverage](local-search.md) uses existing sector URLs. [Shop search quality](shop-admin.md#shop-search-quality) is aggregate only. Appearance cues do not certify materials. No new migration.
+
 Phases 16–17. [Editorial register](content-review.md) still awaits owner evidence. [Conversion reporting](shop-admin.md#conversion-and-lead-outcomes) uses anonymous entry totals and explicit lead-level acceptance. Two additive tables initialise on first use.
 
 Phase 15 deployed directly via Wrangler on 21 December 2026. Both databases have migration 0019. See [release steps](runbook.md#phase-15-release). The Phase 14 production build passed. [Reconcile enquiries](shop-admin.md#reconcile-enquiries) opens directly in the protected dashboard. Receipt filtering covers both Dubai periods.

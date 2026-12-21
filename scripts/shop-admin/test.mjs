@@ -163,6 +163,8 @@ try {
   const peers = initial.products.filter((p) => p.category === sample.category);
   const start = peers.indexOf(sample);
   const neighbors = [...peers.slice(start + 1), ...peers.slice(0, start)];
+  const distance = (p) => sample.price === null ? 0 : p.price === null ? Infinity : Math.abs(p.price - sample.price);
+  neighbors.sort((a, b) => distance(a) - distance(b));
   const ranked = [
     sample,
     ...neighbors.filter((p) => p.group === sample.group),
@@ -581,12 +583,31 @@ try {
   await visitor.locator('#clear-products').click();
   await query.fill('vanity');
   await visitor.locator('#suggestions img').first().waitFor();
+  const searched = visitor.waitForRequest((r) =>
+    r.url().endsWith('/api/conversion') && r.postDataJSON().signal === 'search_hit');
   await query.press('Enter');
+  assert.deepEqual((await searched).postDataJSON(), { entry: '/shop', signal: 'search_hit' });
   await query.fill('');
   await query.click();
   await visitor.getByRole('button', { name: 'Clear recent searches' }).click();
+  await visitor.selectOption('#look-material', 'wood');
+  assert.equal(new URL(visitor.url()).searchParams.get('material'), 'wood');
+  assert(await visitor.locator('[data-category]').count() > 0);
+  await visitor.reload();
+  await visitor.locator('.looks:visible').waitFor();
+  assert.equal(await visitor.locator('#look-material').inputValue(), 'wood');
+  await query.fill('walnut unavailablezzz');
+  assert.match(await visitor.locator('#alternatives a').first().innerText(), /walnut/i);
+  await visitor.locator('#drop-query').click();
+  assert.equal(await visitor.locator('#look-material').inputValue(), 'wood');
+  await visitor.locator('#clear-products').click();
+  assert.equal(await visitor.locator('#look-material').inputValue(), '');
   await query.fill('missing-design-zzzzz');
   assert.equal(await visitor.locator('#alternatives a').count(), 3);
+  const noMatch = visitor.waitForRequest((r) =>
+    r.url().endsWith('/api/conversion') && r.postDataJSON().signal === 'search_empty');
+  await query.press('Enter');
+  assert.deepEqual((await noMatch).postDataJSON(), { entry: '/shop', signal: 'search_empty' });
   await visitor.locator('#empty-products button').click();
   assert.equal(await query.inputValue(), '');
   assert.equal(await visitor.locator('[data-category]').count(), 12);
@@ -620,6 +641,10 @@ try {
   const categories = visitor.locator('#filters-open');
   await categories.click();
   assert(await visitor.locator('#filter-drawer').isVisible());
+  await visitor.selectOption('#look-style', 'curves');
+  assert.equal(new URL(visitor.url()).searchParams.get('style'), 'curves');
+  await visitor.selectOption('#look-style', '');
+  assert(await visitor.locator('#filter-drawer').evaluate(el => el.scrollWidth <= el.clientWidth));
   const vanity = visitor.locator('.sidebar-list button[data-group="Bathroom Vanity"]');
   assert.equal(await vanity.getAttribute('aria-pressed'), 'true');
   await vanity.click();

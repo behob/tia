@@ -1,5 +1,9 @@
 # Tasks and progress
 
+## Phase 19 - Catalogue discovery
+
+Appearance filters, budget-aware alternatives, price proximity in related designs, mobile reset and [search quality](shop-admin.md#shop-search-quality). Visual cues need confirmation before quoting. The catalogue remains enquiry-only.
+
 ## Phase 18 - Dubai search coverage
 
 [Intent map and reporting](local-search.md). Eight planning guides, 16 questions, two-way service links and structured data on existing routes. Search Console data and owner-approved project evidence remain outstanding.

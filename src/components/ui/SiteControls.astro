@@ -23,6 +23,18 @@ interface Props {}
     }
   }
 
+  const pendingSearch = 'tia-shop-search-pending';
+  window.addEventListener('tia:shop-search', (event) => {
+    const hit = (event as CustomEvent).detail;
+    if (typeof hit !== 'boolean') return;
+    try {
+      sessionStorage.setItem(pendingSearch, '1');
+      track(JSON.stringify({ entry: '/shop', signal: hit ? 'search_hit' : 'search_empty' }));
+    } catch {
+      /* Storage disabled */
+    }
+  });
+
   const key = 'tia-entry-page';
   let entry: string | null = null;
   try {
@@ -30,6 +42,7 @@ interface Props {}
     const external = document.referrer && new URL(document.referrer).origin !== location.origin;
     if (!external && previous && validEntry(previous, 'visit')) entry = previous;
     else {
+      sessionStorage.removeItem(pendingSearch);
       const page = entryPage(location.pathname);
       sessionStorage.setItem(key, page);
       entry = page;
@@ -89,6 +102,10 @@ interface Props {}
         return;
       const body = JSON.stringify({ event: parsed.event, path: parsed.path });
       track(body);
+      if (parsed.event === 'enquiry' && sessionStorage.getItem(pendingSearch) === '1') {
+        sessionStorage.removeItem(pendingSearch);
+        track(JSON.stringify({ entry: '/shop', signal: 'search_enquiry' }));
+      }
       if (entry && validEntry(entry, parsed.event)) track(JSON.stringify({ entry, signal: parsed.event }));
     } catch {
       // Counting is best-effort only.

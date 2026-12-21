@@ -125,3 +125,9 @@ Long page titles must fit the viewport. Unknown URLs retain a noindex 404 with u
 Keep pending content visible. Require a record of owner evidence and media clearance for source approval. Provide five unpublished case-study drafts until project-specific facts and rights are confirmed.
 
 Measure landing-page entries, form starts, exits, confirmations and WhatsApp clicks in aggregate. Keep page activity independent of staff records. Show current lead outcomes by source, originating service or project and requested design for the last 30 Dubai dates. Distinguish customer quote acceptance from winning a project. Use confirmed or won as the working qualification measure. Targets remain TBD.
+
+## Dubai planning and shop discovery
+
+Preserve the existing sector routes and link them to service details. Use the same source for visible questions and structured answers. Keep Search Console exports local. Report absent data separately from zero clicks.
+
+Support combinable material look, finish or tone, and style filters. They are visual cues rather than confirmed specifications. Preserve URL state, category browsing without scripts, AED limits and the enquiry-only model. Offer alternatives inside active constraints. Distinguish searches without results from form confirmations after search. No raw search terms or personal information in reporting.

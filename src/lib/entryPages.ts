@@ -32,5 +32,7 @@ export function entryPage(path: string) {
 }
 export const entrySignals = ['visit', 'enquiry_start', 'enquiry_exit', 'enquiry', 'whatsapp'] as const;
 export function validEntry(page: unknown, signal: unknown) {
+  if (page === '/shop' && (signal === 'search_hit' || signal === 'search_empty' || signal === 'search_enquiry'))
+    return true;
   return typeof page === 'string' && entryPage(page) === page && entrySignals.some((key) => key === signal);
 }

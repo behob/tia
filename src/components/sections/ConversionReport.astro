@@ -1,14 +1,15 @@
 ---
 import { env } from 'cloudflare:workers';
-import { entryReport, outcomeReport, rate } from '../../lib/shop/outcomes';
+import { entryReport, outcomeReport, rate, searchQuality } from '../../lib/shop/outcomes';
 import { shiftDay } from '../../lib/conversions';
 interface Props {
   today: string;
 }
 const { today } = Astro.props;
-const [entries, results] = await Promise.all([
+const [entries, results, quality] = await Promise.all([
   entryReport(env.SHOP_DB, today).catch(() => null),
   outcomeReport(env.SHOP_DB, today).catch(() => null),
+  searchQuality(env.SHOP_DB, today).catch(() => null),
 ]);
 const labels = { channel: 'Lead sources', studio: 'Services and projects', design: 'Designs requested' };
 const sourceNames: Record<string, string> = { form: 'Website form', whatsapp: 'WhatsApp', crm: 'CRM' };
@@ -18,6 +19,28 @@ const money = new Intl.NumberFormat('en-AE', { style: 'currency', currency: 'AED
 <details id="conversion-report">
   <summary>Conversion and lead outcomes</summary>
   <p>{shiftDay(today, -29)} to {today} · Dubai · Today is in progress.</p>
+  <h4>Shop search quality</h4>
+  {
+    quality ? (
+      <>
+        <p>
+          <strong>
+            {quality.searches} searches · {quality.empty} without matches ({rate(quality.empty, quality.searches)})
+          </strong>
+        </p>
+        <p>
+          {quality.enquiries} form confirmations after search ({rate(quality.enquiries, quality.searches)} per search)
+        </p>
+        <p>
+          Counts a submitted search or a design opened from search results. Matches reflect that moment. Later
+          suggestions can change the list. Only the first form confirmation after a search in the same tab counts. This
+          includes general enquiries.
+        </p>
+      </>
+    ) : (
+      <p>Search reporting unavailable.</p>
+    )
+  }
   <h4>Landing pages</h4>
   <p>
     First page recorded in a tab. External referrals start a new entry. Counts are anonymous events. A tab can submit

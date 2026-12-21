@@ -1,3 +1,4 @@
+import { looks, chooseLooks, matchesLook, alternatives } from './facets';
 import { discovery } from './discovery';
 import { chatLink } from './quotes';
 import { loadCards } from './cards';
@@ -33,6 +34,12 @@ function browse(grid: HTMLElement) {
   const template = original[0];
   const serverRendered = results.dataset.serverRendered === '1';
   const params = new URLSearchParams(location.search);
+  const facets = looks.map(({ key }) => ({ key, control: select('#look-' + key) }));
+  for (const { key, control } of facets) {
+    control.value = params.get(key) || '';
+    if (control.selectedIndex < 0) control.value = '';
+    control.onchange = filter;
+  }
   const selected = new Set(params.getAll('category'));
   const size = 12;
   let page = Number.parseInt(params.get('page') || '1', 10) || 1;
@@ -115,6 +122,21 @@ function browse(grid: HTMLElement) {
   }
   field.value = params.get('q') || '';
   sort.value = params.get('sort') || '';
+  let resultCount = 0;
+  let counted = '';
+  function recordSearch() {
+    if (!products.length || !field.value.trim()) return;
+    if (counted === location.search) return;
+    counted = location.search;
+    window.dispatchEvent(new CustomEvent('tia:shop-search', { detail: resultCount > 0 }));
+  }
+  grid.addEventListener(
+    'click',
+    (e) => {
+      if ((e.target as Element).closest('.collection-grid a,#suggestions a,#alternatives a')) recordSearch();
+    },
+    true,
+  );
   const search = discovery(grid, field, params, filter);
   results.addEventListener('click', (e) => {
     if ((e.target as Element).closest('a')) search.save();
@@ -138,7 +160,10 @@ function browse(grid: HTMLElement) {
   open.onclick = () => {
     aside.querySelector('details')!.open = true;
     drawer.showModal();
+    drawer.scrollTop = 0;
   };
+  drawer.querySelector<HTMLButtonElement>('#mobile-reset')!.onclick = () =>
+    grid.querySelector<HTMLButtonElement>('#clear-products')!.click();
   drawer.querySelector('button')!.onclick = () => drawer.close();
   drawer.addEventListener('click', (e) => {
     if (e.target === drawer && e.clientX < drawer.getBoundingClientRect().left) drawer.close();
@@ -189,6 +214,13 @@ function browse(grid: HTMLElement) {
       }),
     );
     if (type.value) chip(type.value, () => types(''));
+    const lookParams = new URLSearchParams();
+    for (const { key, control } of facets) if (control.value) lookParams.set(key, control.value);
+    const chosen = chooseLooks(lookParams);
+    for (const { key, label } of chosen)
+      chip(label, () => {
+        select('#look-' + key).value = '';
+      });
     const range = search.bounds();
     for (const [label, input] of [
       ['From', search.low],
@@ -223,21 +255,20 @@ function browse(grid: HTMLElement) {
       return;
     }
     scheduleAiSearch();
-    const candidates = range.active ? products.filter(range.accept) : products;
-    const tokenMatches = candidates.filter(
+    const candidates = products.filter(
       (p) =>
+        (!range.active || range.accept(p)) &&
         (!type.value || p.group === type.value) &&
-        match([p.name, p.category, p.group, 'TIA-' + p.id, p.alt].join(' '), p.category),
+        (!cats.length || cats.includes(p.category)) &&
+        matchesLook(p, chosen),
+    );
+    const tokenMatches = candidates.filter((p) =>
+      match([p.name, p.category, p.group, 'TIA-' + p.id, p.alt, p.material, p.finish].join(' '), p.category),
     );
     let filtered = tokenMatches;
     if (aiIds && !sort.value) {
       const byId = new Map(candidates.map((p) => [p.id, p]));
-      const ranked = aiIds
-        .map((id) => byId.get(id))
-        .filter(
-          (p): p is ShopCard =>
-            !!p && (!type.value || p.group === type.value) && (!cats.length || cats.includes(p.category)),
-        );
+      const ranked = aiIds.map((id) => byId.get(id)).filter((p): p is ShopCard => !!p);
       const rankedIds = new Set(ranked.map((p) => p.id));
       filtered = [...ranked, ...tokenMatches.filter((p) => !rankedIds.has(p.id))];
     }
@@ -250,7 +281,8 @@ function browse(grid: HTMLElement) {
             ? -1
             : (a.price - b.price) * (sort.value === 'low' ? 1 : -1),
       );
-    search.update(filtered, candidates);
+    resultCount = filtered.length;
+    search.update(filtered, !filtered.length && query ? alternatives(candidates, query) : []);
     const count = filtered.length,
       pages = Math.ceil(count / size);
     const compact = !!(chips.childElementCount || sort.value || page > 1);
@@ -263,8 +295,18 @@ function browse(grid: HTMLElement) {
     page = Math.max(1, Math.min(page, pages));
     const offset = (page - 1) * size;
     empty.hidden = count > 0;
+    const relax = empty.querySelector<HTMLAnchorElement>('#drop-query')!;
+    relax.hidden = !query || !candidates.length;
+    relax.textContent = 'Keep filters and show all ' + candidates.length + ' matches';
+    relax.onclick = (e) => {
+      e.preventDefault();
+      field.value = '';
+      filter();
+      field.focus();
+    };
+
     drawer.querySelector('button')!.textContent = 'Show results · ' + count;
-    if (!keepFirst || range.active || query || cats.length || type.value || sort.value || page !== 1)
+    if (!keepFirst || chosen.length || range.active || query || cats.length || type.value || sort.value || page !== 1)
       results.replaceChildren(
         ...filtered.slice(offset, offset + size).map((p, i) => {
           const el = template.cloneNode(true) as HTMLElement;
@@ -293,6 +335,10 @@ function browse(grid: HTMLElement) {
     next.disabled = page === pages;
     const url = new URL(location.href);
     for (const k of ['q', 'category', 'type', 'sort', 'page', 'min', 'max']) url.searchParams.delete(k);
+    for (const { key, control } of facets) {
+      if (control.value) url.searchParams.set(key, control.value);
+      else url.searchParams.delete(key);
+    }
     if (search.low.value) url.searchParams.set('min', search.low.value);
     if (search.high.value) url.searchParams.set('max', search.high.value);
     if (query) url.searchParams.set('q', field.value.trim());
@@ -303,13 +349,16 @@ function browse(grid: HTMLElement) {
     history.replaceState(history.state, '', url);
   }
   function filter() {
+    counted = '';
     page = 1;
     render();
   }
   field.oninput = type.onchange = sort.onchange = filter;
   field.form!.onsubmit = (e) => {
     e.preventDefault();
-    filter();
+    page = 1;
+    render();
+    recordSearch();
     flushSearch();
     search.hide();
   };
@@ -320,6 +369,7 @@ function browse(grid: HTMLElement) {
   });
   empty.querySelector('button')!.onclick = grid.querySelector<HTMLButtonElement>('#clear-products')!.onclick = () => {
     selected.clear();
+    for (const { control } of facets) control.value = '';
     params.delete('type');
     search.low.value = search.high.value = field.value = sort.value = '';
     list.querySelectorAll('input').forEach((el) => (el.checked = false));
@@ -343,6 +393,7 @@ function browse(grid: HTMLElement) {
   });
   return ({ products: items, revision }: Awaited<ReturnType<typeof loadCards>>) => {
     products = items;
+    grid.querySelector<HTMLElement>('.looks')!.hidden = false;
     grid.querySelector('#loading-index')?.remove();
     for (const c of checked()) selected.add(c);
     const groups = new Map<string, Map<string, number>>();

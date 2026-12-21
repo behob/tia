@@ -123,7 +123,7 @@ export function discovery(grid: HTMLElement, field: HTMLInputElement, params: UR
       if (!matches.length && others.length && !warning.textContent) {
         const caption = document.createElement('strong');
         caption.textContent =
-          low.value || high.value ? 'Other designs within your budget' : 'Explore these designs instead';
+          low.value || high.value ? 'Alternatives within your budget' : 'Other designs matching your filters';
         related.replaceChildren(caption, ...others.slice(0, 3).map(option));
       }
       if (document.activeElement === field) show();

@@ -162,3 +162,22 @@ test('accepted quotations are explicit and protected by the lead revision', asyn
   assert.equal((await outcomeReport(db, dubaiDay()))[0].accepted, 0);
   assert.equal((await monthlyReport(db))[0].outstanding, 1);
 });
+
+test('shop search counts stay separate from landing totals', async (t) => {
+  const db = await localD1(t);
+  const { recordEntry, entryReport, searchQuality } = await import('../src/lib/shop/outcomes.ts');
+  for (const signal of ['search_hit', 'search_empty', 'search_enquiry']) assert(await recordEntry(db, '/shop', signal));
+  assert.equal(await recordEntry(db, '/contact', 'search_hit'), false);
+  assert.equal(await recordEntry(db, '/shop', 'search_walnut'), false);
+  assert.deepEqual(await searchQuality(db, dubaiDay()), { searches: 2, empty: 1, enquiries: 1 });
+  assert.deepEqual(await entryReport(db, dubaiDay()), []);
+});
+test('visual filters intersect, ignore unknown values and rank partial matches', async () => {
+  const { chooseLooks, matchesLook, alternatives } = await import('../src/lib/shop/facets.ts');
+  const filters = chooseLooks(new URLSearchParams('material=wood&finish=dark&style=curves'));
+  const item = { name: 'Black arch', material: 'Walnut' };
+  assert(matchesLook(item, filters));
+  assert(!matchesLook({ ...item, material: 'Glass' }, filters));
+  assert.equal(chooseLooks(new URLSearchParams('style=unknown')).length, 0);
+  assert.equal(alternatives([{ name: 'Glass frame' }, item], 'black arch panel')[0], item);
+});

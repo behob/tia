@@ -143,3 +143,7 @@ Keep the quote button and underlined Browse designs link together on the first s
 ## Phase 14
 
 Group reconciliation, enquiries, sales, conversions and CRM in the admin sidebar. Direct navigation opens the report and places keyboard focus on its summary. Keep the two unmatched measures first. Highlight nonzero exceptions and separate staff records from website activity. Use row and column headers with inclusive Dubai dates that remain visible at 390 px. Put overdue counts and recovery ahead of data entry. Filtered results link back to the report within the same query.
+
+## Planning and catalogue filters
+
+Sector pages pair a warm neutral planning block with two native disclosures and links to the service and enquiry. Small screens stack the columns. The catalogue uses labelled native selects with 44px minimum height. URL-backed removable chips show active appearance choices. The mobile drawer keeps its result count and reset action at the top. When no term matches, a separate link clears just the query and retains the budget and other filters.

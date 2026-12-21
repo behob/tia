@@ -7,6 +7,7 @@ import { products } from '../data/products';
 import Layout from '../layouts/Layout.astro';
 import PageHeader from '../components/ui/PageHeader.astro';
 import { thumbnail } from '../lib/shop/catalogue';
+import { looks } from '../lib/shop/facets';
 import { categoryUrl } from '../lib/shop/taxonomy';
 import { publishedShopRevision, catalogueFirstPage } from '../lib/shop/public-rows';
 import { ensureReady } from '../lib/shop/store';
@@ -19,7 +20,9 @@ export const prerender = false;
 // original collection below; the client enhancement then swaps in the
 // live catalogue exactly as before.
 const PAGE_SIZE = 12;
-const compact = ['category', 'type', 'q', 'min', 'max', 'page', 'sort'].some((key) => Astro.url.searchParams.get(key));
+const compact = ['category', 'type', 'q', 'min', 'max', 'page', 'sort', 'material', 'finish', 'style'].some((key) =>
+  Astro.url.searchParams.get(key),
+);
 const security = {
   'Strict-Transport-Security': 'max-age=86400',
   'Content-Security-Policy': "base-uri 'self'; object-src 'none'; frame-ancestors 'self'; form-action 'self'",
@@ -120,7 +123,10 @@ const pages = shop ? Math.ceil(shop.total / PAGE_SIZE) : 0;
         >
       </div>
       <dialog id="filter-drawer" aria-label="Design filters">
-        <div><strong>Filter designs</strong><button type="button">Show results</button></div>
+        <div>
+          <strong>Filters</strong><button type="button">Show results</button><button type="button" id="mobile-reset"
+            >Reset</button>
+        </div>
       </dialog>
       <div id="active-filters"></div>
       <p hidden id="loading-index" role="status">Loading all designs…</p>
@@ -154,6 +160,23 @@ const pages = shop ? Math.ceil(shop.total / PAGE_SIZE) : 0;
             >
             <span role="status" id="price-warning"></span>
           </fieldset>
+          <fieldset class="looks" hidden>
+            <legend>Design details</legend>
+            <p>Based on design names and listed finishes. Confirm samples with the studio.</p>
+            {
+              looks.map(({ key, label, options }) => (
+                <label>
+                  {label}
+                  <select aria-label={label} id={'look-' + key}>
+                    <option value="">Any</option>
+                    {options.map(([value, name]) => (
+                      <option value={value}>{name}</option>
+                    ))}
+                  </select>
+                </label>
+              ))
+            }
+          </fieldset>
           <details open>
             <summary>Categories</summary>
             <ul class="sidebar-list">
@@ -184,7 +207,9 @@ const pages = shop ? Math.ceil(shop.total / PAGE_SIZE) : 0;
           </div>
           <div hidden id="empty-products">
             <p>Try a room name or design number, or browse the full collection.</p>
-            <button type="button">Reset search and filters</button><div id="alternatives"></div>
+            <button type="button">Reset search and filters</button><a id="drop-query" hidden href="/shop/"
+              >Remove search</a
+            ><div id="alternatives"></div>
           </div>
           <div class="collection-grid" data-revision={shop?.revision} data-server-rendered={shop ? '1' : undefined}>
             {
@@ -656,6 +681,21 @@ const pages = shop ? Math.ceil(shop.total / PAGE_SIZE) : 0;
     border-radius: 6px;
     font-size: 14px;
   }
+  #drop-query:not([hidden]) {
+    display: block;
+    text-decoration: underline;
+    padding: 12px 0;
+    color: #654323;
+  }
+  #filter-drawer #mobile-reset {
+    background: transparent;
+    color: #4f3825;
+    text-decoration: underline;
+  }
+  #filter-drawer > div {
+    gap: 4px;
+    flex-wrap: wrap;
+  }
   #filter-drawer aside {
     margin-top: 16px;
   }
@@ -764,6 +804,39 @@ const pages = shop ? Math.ceil(shop.total / PAGE_SIZE) : 0;
   }
   :is(#suggestions, #alternatives) :global(small) {
     color: #795122;
+  }
+  .looks {
+    border: 0;
+    margin: 0 0 20px;
+    padding: 0;
+    min-width: 0;
+  }
+  .looks legend {
+    font-size: 17px;
+    font-weight: 600;
+  }
+  .looks p {
+    font-size: 14px;
+    line-height: 1.45;
+    color: #62594d;
+    margin: 0 0 12px;
+  }
+  .looks label {
+    display: block;
+    margin-bottom: 10px;
+    color: #362e24;
+    font-size: 14px;
+  }
+  .looks select {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    font-size: 16px;
+    border: 1px solid #b3a99d;
+    background: #fff;
+    color: #29241f;
+    padding: 6px;
+    border-radius: 4px;
   }
   .price-range {
     display: grid;
