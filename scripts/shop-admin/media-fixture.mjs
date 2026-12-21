@@ -12,7 +12,7 @@ export async function seedMedia(db) {
     .split(/\r?\n/)
     .map((line) => line.split('  '));
   const keys = new Map(manifest.map(([hash, file]) => ['/designs/' + file, hash]));
-  const proxy = await getPlatformProxy({ persist: { path: resolve(db, 'v3') } });
+  const proxy = await getPlatformProxy({ persist: { path: resolve(db, 'v3') }, remoteBindings: false });
   // A fresh checkout can run offline. Real image integrity is covered by verify-media.mjs.
   const sample = await sharp({ create: { width: 120, height: 160, channels: 3, background: '#e7dacb' } })
     .webp()

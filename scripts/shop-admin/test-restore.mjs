@@ -27,6 +27,7 @@ const studio = await image('#882244');
 
 async function rehearseMediaRestore() {
   const proxy = await getPlatformProxy({
+    remoteBindings: false,
     configPath: join(root, 'wrangler.json'),
     persist: { path: join(root, 'media') },
   });
