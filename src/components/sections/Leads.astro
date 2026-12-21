@@ -1,5 +1,6 @@
 ---
 import { env } from 'cloudflare:workers';
+import { receiptLimit, unmatchedReceipts, unresolvedSends } from '../../lib/shop/recovery';
 import { reportingPeriods } from '../../lib/shop/sales';
 import { statuses, channels, lostReasons, quotations } from '../../lib/shop/pipeline';
 import { productUrl } from '../../lib/shop/catalogue';
@@ -102,11 +103,18 @@ const losses = await env.SHOP_DB.prepare(
   .all<{ reason: string; entries: number }>()
   .catch(() => null);
 const data = await load().catch(() => null);
-const receipts = await env.SHOP_DB.prepare(
-  'SELECT reference,received FROM accepted_forms a WHERE NOT EXISTS (SELECT 1 FROM enquiries e WHERE e.reference=a.reference) ORDER BY received DESC LIMIT 25',
-)
-  .all<{ reference: string; received: string }>()
-  .catch(() => null);
+const requestedPage = Number(params.get('receipts'));
+const receiptPage =
+  Number.isSafeInteger(requestedPage) && requestedPage > 0 && requestedPage <= 1000000 ? requestedPage : 1;
+const receiptUrl = (n: number) => {
+  const query = new URLSearchParams(params);
+  query.set('receipts', String(n));
+  return '?' + query + '#leads';
+};
+const [receipts, sends] = await Promise.all([
+  unmatchedReceipts(env.SHOP_DB, receiptPage).catch(() => null),
+  unresolvedSends(env.SHOP_DB).catch(() => null),
+]);
 const rows = data?.rows;
 const periods = reportingPeriods(today).map(({ key, start, end }) => {
   const total = data?.totals.reduce((n, r) => n + r[key], 0) ?? 0;
@@ -122,6 +130,30 @@ const periods = reportingPeriods(today).map(({ key, start, end }) => {
 
 <section id="leads">
   <h2>Studio enquiries</h2>
+  {
+    !sends ? (
+      <p role="alert">Delivery checks unavailable. Check the studio inbox.</p>
+    ) : (
+      sends.results.length > 0 && (
+        <div class="missing-receipts">
+          <strong role="alert">
+            {sends.results.length >= 3 ? 'Urgent review' : 'Check delivery'} · {sends.results.length} unconfirmed
+          </strong>
+          <p>Check these references against the studio inbox. Delivery may have succeeded. Do not resend.</p>
+          <details>
+            <summary>Show unconfirmed references</summary>
+            <ul>
+              {sends.results.map((row) => (
+                <li>
+                  {row.reference} · {new Date(row.started * 1000).toISOString()} UTC
+                </li>
+              ))}
+            </ul>
+          </details>
+        </div>
+      )
+    )
+  }
   <a href="#enquiry-reconciliation">Reconcile enquiries</a>
   {
     data && (
@@ -140,13 +172,14 @@ const periods = reportingPeriods(today).map(({ key, start, end }) => {
     !receipts ? (
       <p>Inbox reconciliation unavailable.</p>
     ) : (
-      receipts.results.length > 0 && (
+      (receipts.results.length > 0 || receiptPage > 1) && (
         <div class="missing-receipts">
           <strong>Accepted forms missing from enquiries</strong>
           <p>
-            Match the reference in the inbox first. Recovery restores only the reference and date. Showing up to 25.
+            Match the reference in the inbox first. Recovery restores only the reference and date. Page {receiptPage}.
           </p>
-          {receipts.results.map((row) => (
+          {!receipts.results.length && <p>No unmatched forms on this page.</p>}
+          {receipts.results.slice(0, receiptLimit).map((row) => (
             <form method="post" data-reference={row.reference} data-recover>
               <p>
                 {row.received} · {row.reference}
@@ -157,6 +190,10 @@ const periods = reportingPeriods(today).map(({ key, start, end }) => {
               <output aria-live="polite" />
             </form>
           ))}
+          <div class="links">
+            {receiptPage > 1 && <a href={receiptUrl(receiptPage - 1)}>Previous receipts</a>}
+            {receipts.results.length > receiptLimit && <a href={receiptUrl(receiptPage + 1)}>Next receipts</a>}
+          </div>
         </div>
       )
     )

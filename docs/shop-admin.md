@@ -146,3 +146,9 @@ Choose **Reconcile enquiries** under **Sales and follow-up** or open `/admin/#en
 - Keep manually logged WhatsApp and CRM leads separate. A dash means no priced value was available. AED 0 is an explicit value.
 
 For a review, record the Dubai date range, totals by source, unmatched counts and current outcomes without customer details. Confirm a qualification rule and review window with the studio before selecting a change. Record the owner, one measure, comparison period and review date. Partial tracking windows cannot establish a baseline.
+
+## Delivery review
+
+Studio enquiries flags any uncertain send immediately and any pending send after 60 seconds if neither a receipt nor a form lead exists. Three or more unresolved deliveries trigger urgent review. Expand the references and match them against the studio inbox. Do not resend or clear reservations automatically. These are dashboard alerts on page load, with no outbound notifications. A confirmed receipt removes a reservation. If the inbox confirms delivery without a stored receipt, follow the [retry reconciliation procedure](runbook.md#retry-reconciliation).
+
+Unmatched accepted receipts have separate Previous receipts and Next receipts links, with 25 per page ordered by newest Dubai date and descending reference. These controls retain enquiry filters. Recovery still requires matching the original reference in the inbox.

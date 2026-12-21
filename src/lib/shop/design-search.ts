@@ -6,7 +6,7 @@
 // the ranked design IDs are merged ahead of the tokenised matches.
 //
 // AI Search includes 1,000 semantic queries per month and bills beyond
-// that, so responses are cached at the edge for a day and a monthly KV
+// that, so responses are cached at the edge for a day and a monthly D1
 // counter caps uncached queries. On cap, error or a missing binding the
 // endpoint answers 429/503 and the storefront silently keeps the
 // tokenised results.
@@ -23,10 +23,8 @@ interface SearchChunk {
 
 export interface DesignSearchEnv {
   DESIGN_SEARCH?: Pick<AiSearchInstance, 'search'>;
-  SESSION?: {
-    get: (key: string) => Promise<string | null>;
-    put: (key: string, value: string, options?: { expirationTtl?: number }) => Promise<void>;
-  };
+  SHOP_DB?: D1Database;
+  SESSION?: Pick<KVNamespace, 'get'>;
   AI_SEARCH_MONTHLY_CAP?: string;
 }
 
@@ -141,18 +139,31 @@ export async function handleDesignSearch(
     if (cached) return cached;
   }
 
-  // Monthly cap on uncached queries, counted approximately in KV. The
-  // included AI Search allowance is 1,000 semantic queries per month;
-  // the default cap leaves headroom for dashboard playground use.
-  const cap = Number.parseInt(env.AI_SEARCH_MONTHLY_CAP || '', 10) || DEFAULT_MONTHLY_CAP;
+  // Reserve before dispatch. A failed provider request may still be billable.
+  const cap = Number(env.AI_SEARCH_MONTHLY_CAP ?? DEFAULT_MONTHLY_CAP);
+  const db = env.SHOP_DB;
+  if (!db || !Number.isSafeInteger(cap) || cap < 0) return json(503, { error: 'unavailable' });
+  if (!cap) return json(429, { error: 'cap' });
   const month = new Date().toISOString().slice(0, 7);
-  const counterKey = `ai-search-queries:${month}`;
-  let used = 0;
-  if (env.SESSION) {
-    used = Number.parseInt((await env.SESSION.get(counterKey).catch(() => null)) || '0', 10) || 0;
-    if (used >= cap) return json(429, { error: 'cap' });
+  try {
+    let seed = 0;
+    if (!(await db.prepare('SELECT 1 FROM search_budget WHERE month=?').bind(month).first())) {
+      // Carry forward the previous Worker's approximate count at cutover.
+      if (!env.SESSION) return json(503, { error: 'unavailable' });
+      seed = Number((await env.SESSION.get('ai-search-queries:' + month)) ?? '0');
+      if (!Number.isSafeInteger(seed) || seed < 0) return json(503, { error: 'unavailable' });
+      if (seed >= cap) return json(429, { error: 'cap' });
+    }
+    const result = await db
+      .prepare(
+        'INSERT INTO search_budget(month,used) VALUES(?,?) ON CONFLICT(month) DO UPDATE SET used=used+1 WHERE used < ?',
+      )
+      .bind(month, seed + 1, cap)
+      .run();
+    if (!result.meta.changes) return json(429, { error: 'cap' });
+  } catch {
+    return json(503, { error: 'unavailable' });
   }
-
   let hits: DesignSearchHit[];
   try {
     const result = await env.DESIGN_SEARCH.search({
@@ -166,9 +177,6 @@ export async function handleDesignSearch(
     return json(503, { error: 'unavailable' });
   }
 
-  if (env.SESSION) {
-    await env.SESSION.put(counterKey, String(used + 1), { expirationTtl: 40 * 86_400 }).catch(() => undefined);
-  }
   const response = json(200, { hits });
   if (cache) {
     const stored = new Response(response.clone().body, response);

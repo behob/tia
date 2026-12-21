@@ -1,0 +1,1 @@
+CREATE TABLE search_budget (month TEXT PRIMARY KEY NOT NULL, used INTEGER NOT NULL CHECK(used >= 0));

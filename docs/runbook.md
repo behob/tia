@@ -180,3 +180,26 @@ Missing configuration returns 503 before reservation. A send exception, missing 
 Compare the reference against the inbox and failure logs before acting. Use dashboard recovery only for inbox-matched receipts missing a lead. If the receipt is missing, reconcile manually. An uncertain row alone is never evidence of delivery. Do not clear it to retry. If non-delivery is confirmed, arrange a fresh submission with a new reference. No email body or contact details are stored in the reservation.
 
 If D1 cannot reserve or establish a prior attempt, the Worker logs the reference and keeps mail available. During an outage, before migration or with different references, duplicates remain possible. Monitor reservation failures and reconcile inbox copies before follow-up.
+
+## Phase 15 release
+
+Released directly via Wrangler on 21 December 2026. The private local 17:58 UTC snapshot passed two restore checks covering 1,404 products, 15 posts and 2,823 WebPs. Migration 0019 passed an in-memory integrity rehearsal before staging and production. Both remote ledgers now contain 19 entries and the search_budget table.
+
+| Environment | Active Worker at release (100%) | Previous Worker |
+| --- | --- | --- |
+| Staging | fd6d7445-3fb9-4d18-ace8-0d20f6e3555e | 48c59c60-0411-4a53-add2-51d3bf37bbab |
+| Production | 814344df-557f-49c0-bff7-0d570672cb7e | 7280d060-113c-4c5e-97cb-d794566ef3d8 |
+
+Staging initially returned mixed v9 and v12 catalogue tags. Full smoke passed on retry and a fresh URL returned v12 with three consecutive 304 responses. Production smoke passed and one live design search returned 24 hits with December usage at 3. Editor MFA and authenticated live UI review remain outstanding.
+
+### Pre-release baseline and checklist
+
+On 21 December 2026, Cloudflare reported a successful production build of `7487695` at 17:07 UTC and a deployment at 17:08 UTC. Public smoke passed with 1,404 products, revalidation, media and private-route checks. Authenticated dashboard behaviour was tested locally only. Staging and production both reported 18 migrations through 0018.
+
+The live homepage returned CSP restrictions on base URI, objects, framing and form submissions, HSTS for one year including subdomains, and nosniff. No report-only policy appeared on that response. Review script and connection sources with Turnstile and analytics in staging before expanding enforcement. The checked-in static HSTS setting differs from the live response. Preserve edge settings.
+
+1. Complete editor MFA enrolment and a second-session recovery test with the editor before requiring MFA. See [Access MFA](#access-mfa-current-state-20-december-2026).
+2. Pause editorial writes and verify a fresh private backup using the recovery steps above. The newest local December 19 snapshot was schema 0005 and cannot validate today's studio. Synthetic restore tests cover 0017 through 0019.
+3. Apply `0019_search_budget.sql` to staging first. Verify receipt pagination, unresolved delivery alerts, and token search fallback. After backup verification, apply to production before publishing the new Worker. Use a fresh release build. Leave the additive table in place on code rollback.
+4. Check search_budget.used against the previous monthly KV count after the first uncached request. The starting number is approximate. Avoid overlapping old and new writers. A provider failure consumes its reservation. Missing accounting or invalid configuration disables uncached AI calls. A cap of zero disables new calls. Cache hits remain available.
+5. Run production smoke and check the protected dashboard. One unconfirmed send triggers review and three trigger urgent review. Inspect Worker errors if the dashboard reports unavailable delivery checks.

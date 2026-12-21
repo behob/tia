@@ -1290,6 +1290,25 @@ try {
     check.close();
   }
   console.log('Form recovery passed with original date, access checks and one demand increment.');
+  const fixture = new DatabaseSync(resolve(db, database));
+  try {
+    fixture.exec(`WITH RECURSIVE ids(n) AS (SELECT 100 UNION ALL SELECT n+1 FROM ids WHERE n<125)
+      INSERT INTO accepted_forms SELECT 'receipt-'||n,'2024-01-01' FROM ids;
+      INSERT INTO form_reservations(reference,state) VALUES ('check-a','uncertain'),('check-b','uncertain'),('check-c','uncertain');`);
+  } finally {
+    fixture.close();
+  }
+  await page.goto(base + '/admin/?status=new#leads');
+  await leads.getByText(/Urgent review/).waitFor();
+  assert.equal(await leads.locator('[data-recover]').count(), 25);
+  await leads.getByText('Next receipts').click();
+  await leads.getByText('Previous receipts').waitFor();
+  assert.equal(new URL(page.url()).searchParams.get('status'), 'new');
+  assert.equal(await leads.locator('[data-recover]').count(), 1);
+  assert.equal(await leads.locator('[data-recover]').getAttribute('data-reference'), 'receipt-100');
+  await leads.getByText('Previous receipts').click();
+  await leads.getByText('Next receipts').waitFor();
+  console.log('Recovery pagination and urgent delivery alert passed.');
   await checkCrm(page, base, headers);
   await checkStudio(page, base, headers);
   assert.deepEqual(errors, []);

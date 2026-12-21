@@ -1,3 +1,4 @@
+import { readdirSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 
@@ -21,16 +22,15 @@ export function restoreDatabase(sql) {
           .get().version
       : null;
     assert(version >= '0017', 'Expected studio schema 0017 or later. Snapshot version ' + (version || 'unknown'));
-    const applied = new Set(
-      db
-        .prepare('SELECT substr(name,1,4) AS id FROM d1_migrations')
-        .all()
-        .map((row) => row.id),
-    );
-    for (let n = 1; n <= (version >= '0018' ? 18 : 17); n++) {
+    assert(version <= '0019', 'Unsupported snapshot version ' + version);
+    const applied = new Set(db.prepare('SELECT name FROM d1_migrations').all().map((row) => row.name));
+    const files = readdirSync(new URL('../../migrations/', import.meta.url)).filter((file) => file.endsWith('.sql'));
+    for (let n = 1; n <= Number(version); n++) {
       const id = String(n).padStart(4, '0');
-      assert(applied.has(id), 'Incomplete migration ledger, missing ' + id);
+      const expected = files.find((name) => name.startsWith(id + '_'));
+      assert(expected && applied.has(expected), 'Incomplete migration ledger, missing ' + id);
     }
+    if (version >= '0019') db.prepare('SELECT month,used FROM search_budget LIMIT 0').all();
     if (version >= '0018') {
       assert.equal(objects.get('form_receipt_saved'), 'trigger', 'Missing trigger form_receipt_saved');
       db.prepare('SELECT reference,started,state FROM form_reservations LIMIT 0').all();

@@ -1,8 +1,14 @@
 # Tasks and progress
 
+## Phase 15 - Reliability and recovery
+
+Released to staging and production on 21 December 2026 with migration 0019. See the [release checks and remaining operator steps](runbook.md#phase-15-release). The dashboard now flags unconfirmed sends and pages unmatched receipts independently. D1 reserves AI search attempts before dispatch. Restore checks validate migration filenames through 0019.
+
+Local validation passed for the dynamic Worker build, shop browser suite, restore rehearsal, form concurrency, reporting, design search, lint and check. The snapshot build passed but its prerendered shop cannot serve the D1 integration fixture. Use the dynamic build for that suite.
+
 ## Phase 14 — Studio follow-up
 
-Implemented locally. Direct report navigation, Dubai date headers, coverage notes, receipt exceptions, overdue ordering and return links are covered by [dashboard checks](ux-after-phase-9.md#phase-14-local-verification).
+Cloudflare build for `7487695` succeeded on 21 December. Public production smoke passed. Direct report navigation, Dubai date headers, coverage notes, receipt exceptions, overdue ordering and return links are covered by [dashboard checks](ux-after-phase-9.md#phase-14-local-verification).
 
 ## Phase 13 — Studio work and service scope
 

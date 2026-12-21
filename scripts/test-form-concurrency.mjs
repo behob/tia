@@ -148,3 +148,30 @@ test('overlapping submissions with one reference send and record only one enquir
   );
   assert.equal(outageSends, 2);
 });
+
+test('recovery pages and uncertain deliveries stay separate', async (t) => {
+  const { unmatchedReceipts, unresolvedSends } = await import('../src/lib/shop/recovery.ts');
+  const db = await localD1(t);
+  await db.batch(
+    Array.from({ length: 26 }, (_, i) =>
+      db.prepare("INSERT INTO accepted_forms VALUES(?, '2026-12-21')").bind(String(100 + i)),
+    ),
+  );
+  const first = (await unmatchedReceipts(db, 1)).results;
+  const second = (await unmatchedReceipts(db, 2)).results;
+  assert.equal(first.length, 26);
+  assert.equal(second.length, 1);
+  assert.equal(second[0].reference, '100');
+  assert.deepEqual(first[25], second[0]);
+  await db
+    .prepare(
+      "INSERT INTO form_reservations VALUES ('fresh',unixepoch(),'pending'),('stale',0,'pending'),('unknown',unixepoch(),'uncertain')",
+    )
+    .run();
+  assert.deepEqual(
+    (await unresolvedSends(db)).results.map((row) => row.reference),
+    ['stale', 'unknown'],
+  );
+  await db.prepare("INSERT INTO accepted_forms VALUES('unknown','2026-12-21')").run();
+  assert.equal((await unresolvedSends(db)).results.length, 1);
+});

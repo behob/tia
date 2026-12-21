@@ -147,8 +147,13 @@ try {
   assert.throws(() => verify('DELETE FROM accepted_forms;'), /Accepted receipt/);
   assert.throws(() => verify('DROP TRIGGER form_receipt_saved;'), /form_receipt_saved/);
   assert.throws(() => verify('DELETE FROM form_reservations;'), /Missing uncertain send/);
+  assert.throws(() => verify("UPDATE d1_migrations SET name='0019_other.sql' WHERE name LIKE '0019%';"), /missing 0019/);
+  assert.throws(() => verify("INSERT INTO d1_migrations(name) VALUES('0020_future.sql');"), /Unsupported snapshot/);
+  assert.throws(() => verify('DROP TABLE search_budget;'), /search_budget/);
+  const v18 = sql + "DELETE FROM d1_migrations WHERE name LIKE '0019%'; DROP TABLE search_budget;";
+  restoreDatabase(v18).close();
   const prior =
-    sql +
+    v18 +
     "\nDELETE FROM d1_migrations WHERE name LIKE '0018%'; DROP TRIGGER form_receipt_saved; DROP TABLE form_reservations;";
   restoreDatabase(prior).close();
   assert.throws(
