@@ -40,10 +40,11 @@ const { firstPhone, secondPhone, phoneMedia } = Astro.props;
                       the next steps.
                     </p>
                   </div>
-                  <div class="antra-btn" data-animation="antra-fadeInUp" data-delay="1200ms" data-duration="1400ms">
+                  <div class="antra-btn hero-actions">
                     <a href="/contact/#enquiry" class="tl-primary-btn white-btn"
                       >Request a quote <span class="icon"><i class="fa-regular fa-arrow-right"></i></span></a
                     >
+                    <a class="browse" href="/shop/">Browse designs <span aria-hidden="true">↗</span></a>
                   </div>
                 </div>
               </div>
@@ -134,3 +135,50 @@ const { firstPhone, secondPhone, phoneMedia } = Astro.props;
   </div>
 </section>
 <!-- ./ slider-section -->
+
+<style>
+  @media (min-width: 1200px) {
+    .slider-content-wrap {
+      padding-top: clamp(156px, 20vh, 230px);
+    }
+  }
+  @media (max-width: 375px) {
+    .slider-content-wrap .section-heading .section-title {
+      font-size: 11vw;
+    }
+    .slider-content-wrap .section-heading,
+    .slider-content-wrap .bottom-content .antra-desc {
+      margin-bottom: 24px;
+    }
+  }
+
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 22px;
+  }
+  .browse {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 46px;
+    color: white;
+    font-weight: 600;
+    border-bottom: 1px solid currentColor;
+    text-shadow: 0 1px 5px #000;
+  }
+  @media (max-width: 767px) {
+    .hero-actions {
+      justify-content: center;
+      gap: 12px;
+    }
+    .hero-actions .tl-primary-btn {
+      padding: 12px 14px;
+      font-size: 14px;
+    }
+    .browse {
+      font-size: 14px;
+    }
+  }
+</style>

@@ -337,23 +337,29 @@ try {
   const mobileBytes = mobileScripts.reduce((total, path) => total + statSync(join(root, path)).size, 0);
   assert(mobileBytes < 180000, 'Mobile home scripts exceed 180 KB');
   await page.waitForSelector('.antra-slider.swiper-initialized');
-  assert.equal(await page.locator('.swiper-initialized').count(), 1, 'Only the hero initializes at first paint');
+  assert.equal(await page.locator('.swiper-initialized:not(.antra-slider,.project-carousel)').count(), 0);
+  assert.equal(await page.locator('.hero-actions a[href="/shop/"]').count(), 1);
+  assert.equal(await page.locator('.hero-actions a[href="/contact/#enquiry"]').count(), 1);
+  const featured = page.locator('.project-carousel .project-img img').first();
+  await featured.evaluate((img) => img.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await featured.evaluate((img) => img.decode());
+  assert.equal(
+    new Set(
+      await page
+        .locator('.service-section a[href^="/services/"]')
+        .evaluateAll((links) => links.map((link) => link.pathname)),
+    ).size,
+    9,
+  );
   const serviceArt = page.locator('.service-section .bg-shape img');
   await serviceArt.evaluate((img) => img.scrollIntoView({ block: 'center', behavior: 'instant' }));
   await serviceArt.evaluate((img) => img.decode());
   assert(await serviceArt.evaluate((img) => img.currentSrc.endsWith('/service-bg-shape-1-mobile.webp')));
-  const projectArt = page.locator('.project-section .bg-shape img');
-  assert.equal(await projectArt.getAttribute('loading'), 'lazy');
-  assert(
-    await page.evaluate(
-      () => !performance.getEntriesByType('resource').some((r) => r.name.includes('project-shape-1.webp')),
-    ),
-  );
   for (const region of await page.locator('[aria-roledescription="carousel"]').all()) {
     await region.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
     await page.waitForFunction((el) => el.swiper?.initialized, await region.elementHandle());
   }
-  await projectArt.evaluate((img) => img.decode());
+
   assert.equal(await page.locator('.swiper-initialized').count(), 5);
   assert.equal(await page.locator('.odometer-digit').count(), 11);
   const carouselState = await page.locator('[aria-roledescription="carousel"]').evaluateAll((carousels) =>
@@ -399,10 +405,11 @@ try {
       .first()
       .evaluate((el) => getComputedStyle(el).backgroundImage.includes(el.dataset.backgroundMobile)),
   );
-  await page.locator('.feature-item').nth(1).hover();
+  const specialty = page.locator('.specialties a').first();
+  await specialty.focus();
   await page.waitForSelector('.primary-header.fixed');
-  await page.waitForSelector('.feature-item.active');
-  assert.match(await page.locator('.feature-img img').getAttribute('src'), /feature-img-2/);
+  assert.equal(await specialty.getAttribute('href'), '/services/residential-interior-design/');
+  assert(await specialty.evaluate((el) => el === document.activeElement));
   const gallery = page.locator('.gallary-scroll-item a').first();
   await gallery.scrollIntoViewIfNeeded();
   await page.waitForSelector('.gallery-scroll-wrap [aria-hidden="true"]');
@@ -584,18 +591,38 @@ try {
         });
         return result.violations.map((rule) => rule.id + ' ' + rule.nodes[0].target.join(' '));
       });
+      if ((path.startsWith('/portfolio/') && path !== '/portfolio/') || path === '/portfolio-details/') {
+        const cover = tab.locator('.cover img');
+        await cover.evaluate((img) => img.decode());
+        assert(await cover.evaluate((img) => img.getBoundingClientRect().top < innerHeight), path);
+        assert.equal(await tab.locator('.project-details-meta dt').first().textContent(), 'Project type');
+      }
+      if (path.startsWith('/services/') || path === '/service-details/') {
+        const action = tab.locator('.service-details-content > a').first();
+        assert(
+          await action.evaluate(
+            (el) =>
+              el.getBoundingClientRect().bottom <
+              document.querySelector('.service-category-list').getBoundingClientRect().top,
+          ),
+          path,
+        );
+      }
       for (const issue of failures) issues.push(path + ' ' + issue);
       for (const width of [390, 1440]) {
         await tab.setViewportSize({ width, height: 900 });
         if (await tab.evaluate(() => document.documentElement.scrollWidth > innerWidth))
           issues.push(path + ' overflow at ' + width);
-        if (await tab.evaluate(() => {
-          const title = document.querySelector('.page-header-content .title');
-          if (!title) return false;
-          const range = document.createRange();
-          range.selectNodeContents(title);
-          return [...range.getClientRects()].some((rect) => rect.left < -1 || rect.right > innerWidth + 1);
-        })) issues.push(path + ' clipped heading at ' + width);
+        if (
+          await tab.evaluate(() => {
+            const title = document.querySelector('.page-header-content .title');
+            if (!title) return false;
+            const range = document.createRange();
+            range.selectNodeContents(title);
+            return [...range.getClientRects()].some((rect) => rect.left < -1 || rect.right > innerWidth + 1);
+          })
+        )
+          issues.push(path + ' clipped heading at ' + width);
       }
     }
     await tab.close();

@@ -1,9 +1,8 @@
 ---
+import ProjectIntro from '../components/sections/ProjectIntro.astro';
 import StudioDetails from '../components/sections/StudioDetails.astro';
 import StudioEnquiry from '../components/sections/StudioEnquiry.astro';
-import StudioImage from '../components/ui/StudioImage.astro';
 import Layout from './Layout.astro';
-import PageHeader from '../components/ui/PageHeader.astro';
 import type { portfolioDetail } from '../data/portfolio';
 import { projectPath, projectPaths, readPages } from '../lib/studio/pages';
 interface Props {
@@ -52,44 +51,10 @@ const schema = {
     { name: fields.title, href: path },
   ]}
 >
-  <PageHeader title={fields.title} parentLabel={section} parentHref={parent} currentPage={fields.category} />
-  <section class="portfolio-details pt-130 pb-130">
+  <ProjectIntro fields={fields} parent={parent} section={section} />
+  <section class="portfolio-details pb-130">
     <div class="container container-2">
       <div class="project-details-wrap">
-        <h2 class="details-title">{fields.projectType} · {fields.location}</h2>
-        <div class="project-details-meta">
-          <div class="details-meta">
-            <span>Architect :</span>
-            <h5>{fields.architect}</h5>
-          </div>
-          <div class="details-meta">
-            <span>Project Type:</span>
-            <h5>{fields.projectType}</h5>
-          </div>
-          {
-            fields.client && (
-              <div class="details-meta">
-                <span>Client</span>
-                <h5>{fields.client}</h5>
-              </div>
-            )
-          }
-          <div class="details-meta">
-            <span>Duration</span>
-            <h5>{fields.terms}</h5>
-          </div>
-          <div class="details-meta">
-            <span>Strategy :</span>
-            <h5>{fields.strategy}</h5>
-          </div>
-          <div class="details-meta">
-            <span>Date :</span>
-            <h5>{fields.date}</h5>
-          </div>
-        </div>
-        <div class="project-details-img">
-          <StudioImage src={fields.heroImage} alt={fields.heroAlt} loading="lazy" />
-        </div>
         <h2 class="details-title-2">Design approach</h2>
         <p>{fields.description}</p>
         <StudioDetails fields={fields} project />
@@ -145,6 +110,9 @@ const schema = {
 </Layout>
 
 <style>
+  .portfolio-details {
+    padding-top: 36px;
+  }
   nav {
     display: flex;
     flex-wrap: wrap;

@@ -1,8 +1,10 @@
 # Project memory
 
-Phase 12 is local only. Product summaries precede the gallery and Contact opens with direct actions and required fields. Shop cache version 12 requires no migration.
+Phase 13 is local. Selected projects follow the home hero, all nine service links remain, mobile service scope precedes alternatives, and project pages use existing photography. All 17 portfolio records still await owner review.
 
-[Phases 10 and 11](ux-after-phase-9.md#local-implementation-measurements) are live at `e7dc1e8`. Exact Services redirects, responsive page headers, 404 recovery and compact filtered shopping use the existing theme. Shop cache version 11. No migration.
+[Phase 12](ux-after-phase-9.md#phase-12-production-verification) is live at `31bdaef`. Product summaries precede the gallery and Contact opens with direct actions and required fields. Shop cache version 12 requires no migration.
+
+[Phases 10 and 11](ux-after-phase-9.md#local-implementation-measurements) shipped at `e7dc1e8`. Exact Services redirects, responsive page headers, 404 recovery and compact filtered shopping use the existing theme. Shop cache version 11. No migration.
 
 [Phase 9 reporting](shop-admin.md#reconcile-enquiries) is deployed at `01cd8ef`, with no migration. [Release evidence](phase-5-verification.md) records the earlier 01cd8ef deployment and staging restored to c0b4b51 after rehearsal. [Mobile verification](phase-8.md) passed. Staff acceptance and a complete reporting window remain open.
 

@@ -135,3 +135,7 @@ Portfolio category links preserve the three established routes. Emphasise featur
 Shared page titles scale from 2rem to 5rem, balance lines and wrap long words. Missing pages reuse the dark header and offer Designs, Contact and Home. Both plural services listing variants redirect to /service/. Detail URLs remain unchanged.
 
 The default shop keeps the photo shortcuts and room links. Filtered, searched, sorted and paged views shorten the banner and collapse the introductory text and duplicate room shortcuts. Keep the category or type heading, total, removable filters, mood board and WhatsApp visible. The existing Filters drawer changes rooms on mobile. Clearing the selection restores browsing. Preserve plain category links without JavaScript and restore the shortcuts if the compact index fails.
+
+## Phase 13
+
+Keep the quote button and underlined Browse designs link together on the first slide. Follow with the existing project carousel, then four service cards and five direct specialty links. On phones, service scope and quote come before the photo and related navigation. Desktop keeps the left sidebar. Project pages use a compact parent link and title above the existing image, followed by a definition list that keeps labels beside their values and omits empty fields.

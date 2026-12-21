@@ -31,8 +31,10 @@ export async function checkStudio(page, base, headers) {
       const question = html.match(/id="headingOne"[\s\S]*?<button[^>]*>([^<]+)/)?.[1].trim();
       assert(question, path);
       planningQuestions.add(question);
+    }
+    if (kind !== 'ItemList') {
       const links = [...html.matchAll(/href="(\/contact\/\?topic=[^"]*#enquiry)"/g)];
-      assert(links.length >= 3, path);
+      assert(links.length >= (kind === 'Service' ? 3 : 1), path);
       for (const [, link] of links) {
         assert.equal(new URL(link.replaceAll('&amp;', '&'), base).searchParams.get('studio'), path);
       }

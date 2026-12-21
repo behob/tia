@@ -34,9 +34,9 @@ When changing the fonts or hero copy, test the heading, description and button w
 
 ## Homepage rendering
 
-At widths up to 767px, the homepage stylesheet uses `content-visibility: auto` on selected below-the-fold sections. Each estimated content height excludes padding. The browser remembers the measured height after rendering. Review these estimates when changing section content and compare scrolled views at mobile widths. Keep the counters in normal flow to preserve their collapsing margins and the projects section in normal flow to avoid clipping its artwork. The deferred icon stylesheet changes font metrics, so the homepage limits icon transitions to visual hover effects.
+At widths up to 767px, the homepage stylesheet uses `content-visibility: auto` on selected below-the-fold sections. Each estimated content height excludes padding. The browser remembers the measured height after rendering. Review these estimates when changing section content and compare scrolled views at mobile widths. Keep the counters in normal flow to preserve their collapsing margins and the projects section in normal flow for the first visible carousel. The deferred icon stylesheet changes font metrics, so the homepage limits icon transitions to visual hover effects.
 
-The Services and Projects decorations use native lazy images with their original bottom-left and centered crops.
+The Services decoration uses a lazy image with a bottom-left crop. The existing project carousel now follows the hero and can initialize at first paint. It no longer loads the decorative house and background.
 
 ## Homepage script delivery
 

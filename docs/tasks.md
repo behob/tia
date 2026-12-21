@@ -1,8 +1,12 @@
 # Tasks and progress
 
+## Phase 13 — Studio work and service scope
+
+Implemented locally. [Mobile measurements](ux-after-phase-9.md#phase-13-local-verification) cover home, Architectural Design and Luxury Skyline. Image approvals and project facts remain with the owner.
+
 ## Phase 12 — Product context and contact access
 
-Implemented locally. Product details lead with the name, estimate and scope. Saved designs explain comparison and Contact links directly to the name input. Regression tests cover draft restoration, keyboard focus, two-design quantities and WhatsApp draft content. Production remains on Phases 10 and 11.
+Released at `31bdaef`. Product details lead with the name, estimate and scope. Saved designs explain comparison and Contact links directly to the name input. Regression tests cover draft restoration, keyboard focus, two-design quantities and WhatsApp draft content. See [production verification](ux-after-phase-9.md#phase-12-production-verification).
 
 ## Phases 10 and 11 — responsive headings and filtered designs
 

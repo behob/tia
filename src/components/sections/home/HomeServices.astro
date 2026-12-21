@@ -30,17 +30,13 @@ interface Props {}
             data-duration="0.9"
             data-stagger="0.03"
           >
-            WHO We Are
+            Our services
           </p>
         </div>
       </div>
       <div class="col-lg-8 col-md-12">
         <div class="section-heading section-heading-2 mb-0">
-          <h2 class="section-title cursor-effect">Experience <span>the art of Interior</span> Design</h2>
-          <p class="mb-0">
-            We specialize in transforming visions into reality. <br /> Explore our portfolio of innovative architectural and
-            interior design projects <br /> crafted with precision.
-          </p>
+          <h2 class="section-title cursor-effect">Design and project services</h2>
         </div>
       </div>
     </div>
@@ -104,11 +100,41 @@ interface Props {}
         </div>
       </div>
     </div>
+    <nav class="specialties" aria-label="More design services">
+      <a href="/services/residential-interior-design/">Residential Interior Design <span aria-hidden="true">↗</span></a>
+      <a href="/services/commercial-interior-design/">Commercial Interior Design <span aria-hidden="true">↗</span></a>
+      <a href="/services/interior-design-consultation/"
+        >Interior Design Consultation <span aria-hidden="true">↗</span></a
+      >
+      <a href="/services/outdoor-and-landscape-design/">Outdoor & Landscape Design <span aria-hidden="true">↗</span></a>
+      <a href="/services/renovation-and-remodeling/">Renovation and Remodeling <span aria-hidden="true">↗</span></a>
+    </nav>
   </div>
 </section>
 <!-- ./ service-section -->
 
 <style>
+  .specialties {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+    gap: 0 32px;
+    margin-top: 32px;
+  }
+  .specialties a {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 0;
+    border-top: 1px solid #aaa59b;
+    color: inherit;
+    font-size: 18px;
+  }
+  .specialties a:hover {
+    text-decoration: underline;
+  }
+
   .bg-shape img {
     position: absolute;
     bottom: 0;

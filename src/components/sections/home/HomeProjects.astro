@@ -5,47 +5,10 @@ import { residentialProjects } from '../../../data/portfolio';
 interface Props {}
 ---
 
-<section class="project-section pt-130 tl-bg-color fade-wrapper">
-  <div class="bg-shape">
-    <img
-      src="/assets/img/shapes/project-shape-1.webp"
-      alt=""
-      width="1232"
-      height="690"
-      loading="lazy"
-      decoding="async"
-    />
-  </div>
-  <div class="project-text"><span>Interior</span></div>
+<section class="project-section tl-bg-color fade-wrapper">
   <div class="container container-2">
-    <div class="row section-heading-wrap fade-top">
-      <div class="shape">
-        <OptimizedImage src="/assets/img/shapes/section-heading.webp" alt="" loading="lazy" />
-      </div>
-      <div class="col-lg-4 col-md-12">
-        <div class="section-heading mb-0">
-          <p
-            class="sub-heading"
-            data-text-animation="fade-in-right"
-            data-split="char"
-            data-duration="0.9"
-            data-stagger="0.03"
-          >
-            Our Projects
-          </p>
-        </div>
-      </div>
-      <div class="col-lg-8 col-md-12">
-        <div class="section-heading section-heading-2 mb-0">
-          <h2 class="section-title cursor-effect title-2">
-            Creative <span>projects that <br /> define</span> our style
-          </h2>
-          <p class="mb-0">
-            Our portfolio showcases a diverse range of projects, from beautifully crafted <br /> residential spaces functional
-            and stylish commercial interiors
-          </p>
-        </div>
-      </div>
+    <div class="work-heading">
+      <h2>Selected projects</h2><a href="/portfolio/">Portfolio <span aria-hidden="true">↗</span></a>
     </div>
     <div
       class="project-carousel swiper fade-top"
@@ -84,16 +47,27 @@ interface Props {}
       </div>
     </div>
   </div>
-  <div class="project-house-img">
-    <OptimizedImage src="/assets/img/images/project-house.webp" alt="" loading="lazy" />
-  </div>
 </section>
-<!-- ./ project-section -->
-
 <style>
-  .bg-shape img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
+  .project-section {
+    scroll-margin-top: 100px;
+    padding-block: clamp(36px, 5vw, 80px) 0;
+  }
+  .work-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .work-heading h2 {
+    font-size: clamp(32px, 4vw, 60px);
+    margin: 0;
+  }
+  .work-heading a {
+    color: inherit;
+    padding: 12px 0;
+    border-bottom: 1px solid;
   }
 </style>

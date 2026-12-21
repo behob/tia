@@ -1,4 +1,5 @@
 ---
+import ProjectIntro from '../components/sections/ProjectIntro.astro';
 import type { StudioPage } from '../lib/studio/pages';
 import Layout from './Layout.astro';
 import PageHeader from '../components/ui/PageHeader.astro';
@@ -34,10 +35,15 @@ const schema = {
     { name: f.title, href: path },
   ]}
 >
-  <PageHeader title={f.title} parentLabel={group} parentHref={page.hub!} currentPage={f.title} />
+  {
+    project ? (
+      <ProjectIntro fields={f} parent={page.hub!} section={group} />
+    ) : (
+      <PageHeader title={f.title} parentLabel={group} parentHref={page.hub!} currentPage={f.title} />
+    )
+  }
   <article class="entry container">
-    {project && <p>{[f.projectType, f.location, f.year, f.client].filter(Boolean).join(' · ')}</p>}
-    <StudioImage src={f.heroImage} alt={f.heroAlt} loading="eager" />
+    {!project && <StudioImage src={f.heroImage} alt={f.heroAlt} loading="eager" />}
     <p class="lead">{f.summary}</p>
     <StudioDetails fields={f} project={project} />
     {

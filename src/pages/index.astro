@@ -7,7 +7,6 @@ import Layout from '../layouts/Layout.astro';
 import HomeHero from '../components/sections/home/HomeHero.astro';
 import HomeServices from '../components/sections/home/HomeServices.astro';
 import HomeAbout from '../components/sections/home/HomeAbout.astro';
-import HomeFeatures from '../components/sections/home/HomeFeatures.astro';
 import HomeCounters from '../components/sections/home/HomeCounters.astro';
 import HomeProcess from '../components/sections/home/HomeProcess.astro';
 import HomeProjects from '../components/sections/home/HomeProjects.astro';
@@ -58,12 +57,11 @@ const [firstPhone, secondPhone] = await Promise.all(
     fetchpriority="high"
   />
   <HomeHero firstPhone={firstPhone} secondPhone={secondPhone} phoneMedia={phoneMedia} />
+  <HomeProjects />
   <HomeServices />
   <HomeAbout />
-  <HomeFeatures />
   <HomeCounters />
   <HomeProcess />
-  <HomeProjects />
   <HomeDesigns />
   <HomeTestimonials />
   <HomeSponsors />

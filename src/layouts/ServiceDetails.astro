@@ -75,48 +75,15 @@ const otherServices = serviceDetails.map(({ detailSlug }) => ({
   <section class="service-details pt-130 pb-130">
     <div class="container container-2">
       <div class="row pin-inner">
-        <div class="col-lg-4 col-md-12">
-          <div class="service-details-left-content pin-box">
-            <div class="service-category-list">
-              <h3 class="list-title">Other Services</h3>
-              <ul>
-                {
-                  otherServices.map((s) => (
-                    <li class={s.active ? 'active' : ''}>
-                      <a href={serviceHref(s.detailSlug)}>{s.label}</a>
-                    </li>
-                  ))
-                }
-              </ul>
-            </div>
-            <div class="service-details-cta">
-              <div
-                class="cta-bg"
-                data-background="/assets/img/bg-img/service-cta-bg-2.webp"
-                style="--bg-desktop:url('/assets/img/bg-img/service-cta-bg-2.webp');--bg-mobile:url('/assets/img/bg-img/service-cta-bg-2.webp')"
-              >
-              </div>
-              <div class="icon">
-                <OptimizedImage src="/assets/img/icon/service-details-cta.webp" alt="" loading="lazy" />
-              </div>
-              <span>Do You Need Help?</span>
-              <a class="number" href={`tel:${site.phoneRaw}`}>{site.phone}</a>
-              <a class="mail" href={`mailto:${site.email}`}>{site.email}</a>
-              <div class="cta-btn">
-                <a href={contact}>Discuss your <br /> project</a>
-              </div>
-            </div>
-          </div>
-        </div>
         <div class="col-lg-8 col-md-12">
           <div class="service-details-content scroll-content">
-            <div class="service-details-img">
-              <OptimizedImage src={fields.heroImage} alt={fields.heroAlt} loading="lazy" />
-            </div>
             <h2 class="details-title">What the service covers</h2>
             <p>{fields.summary}</p>
 
             <a class="tl-primary-btn" href={contact}>Request a quote</a>
+            <div class="service-details-img">
+              <OptimizedImage src={fields.heroImage} alt={fields.heroAlt} loading="lazy" />
+            </div>
             <StudioDetails fields={fields} />
             <div class="service-details-items">
               {
@@ -170,7 +137,62 @@ const otherServices = serviceDetails.map(({ detailSlug }) => ({
             <StudioEnquiry fields={fields} url={url} />
           </div>
         </div>
+        <div class="col-lg-4 col-md-12">
+          <div class="service-details-left-content pin-box">
+            <div class="service-category-list">
+              <h3 class="list-title">Other Services</h3>
+              <ul>
+                {
+                  otherServices.map((s) => (
+                    <li class={s.active ? 'active' : ''}>
+                      <a href={serviceHref(s.detailSlug)}>{s.label}</a>
+                    </li>
+                  ))
+                }
+              </ul>
+            </div>
+            <div class="service-details-cta">
+              <div
+                class="cta-bg"
+                data-background="/assets/img/bg-img/service-cta-bg-2.webp"
+                style="--bg-desktop:url('/assets/img/bg-img/service-cta-bg-2.webp');--bg-mobile:url('/assets/img/bg-img/service-cta-bg-2.webp')"
+              >
+              </div>
+              <div class="icon">
+                <OptimizedImage src="/assets/img/icon/service-details-cta.webp" alt="" loading="lazy" />
+              </div>
+              <span>Do You Need Help?</span>
+              <a class="number" href={`tel:${site.phoneRaw}`}>{site.phone}</a>
+              <a class="mail" href={`mailto:${site.email}`}>{site.email}</a>
+              <div class="cta-btn">
+                <a href={contact}>Discuss your <br /> project</a>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </section>
 </Layout>
+
+<style>
+  .service-details-content > .tl-primary-btn {
+    min-height: 46px;
+  }
+  .service-details-content > .service-details-img {
+    margin-top: 32px;
+  }
+  @media (min-width: 992px) {
+    .pin-inner > .col-lg-4 {
+      order: -1;
+    }
+  }
+  @media (max-width: 991px) {
+    .service-details {
+      padding-top: 36px;
+    }
+    .pin-inner > .col-lg-4 {
+      margin-top: 36px;
+    }
+  }
+</style>

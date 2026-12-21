@@ -81,3 +81,19 @@ Local Chromium checks used the Pebble vanity and Contact pages. Positions below 
 | 1440 | 196 | 208 | 630 |
 
 All four widths matched the page scroll width. The scope disclosure opened and the Contact shortcut focused the first input at each size. These checks used browser emulation and local data. No live enquiry was sent.
+
+## Phase 12 production verification
+
+[Release branch verification](https://github.com/behob/tia/actions/runs/50845548698) passed before main advanced to `31bdaef`. Cloudflare build `91dac030-1d78-44ef-a9bc-daf2b7b8076b` succeeded. Worker `01f1b8c6-dcd3-4bc0-97d4-157773041117` received 100% of traffic. Production smoke passed for 1,404 designs, media, cache revalidation, protected routes and Worker isolation. Contact used the audited production site key.
+
+Live Chromium measurements matched the local table at all four widths. Scope, zoom and Escape worked. At 390 and 1440 px, comparison, quote review, Contact and WhatsApp retained Pebble × 3 and Forest × 1 where applicable. Keyboard focus returned on dismissal. Restoring project details preserved the service source and excluded the visitor name from the WhatsApp draft. No-JavaScript checks passed. No live messages were sent.
+
+All 18 unthrottled mobile Chromium loads passed. Route median LCP ranged from 812 to 1,300 ms, including 1,004 ms for Pebble and 1,196 ms for Contact. All six routes had zero median CLS and long-task blocking. Bathroom filter readiness was 1,193 ms. Cloudflare challenge scripts still generated deprecation warnings.
+
+## Phase 13 local verification
+
+On the 390 × 844 Chromium preview, the home hero linked directly to quote and design browsing. The project section began at 614 px and the first photograph at approximately 725 px. Home measured 17,178 px with deferred sections estimated, compared with about 18,727 px in the initial audit. The four service cards and five former hover previews had nine distinct destinations. All nine remain linked in the consolidated section.
+
+Architectural Design scope moved from 2,358 to 281 px, with Request a quote at 519 px and Other Services at 3,626 px. The Luxury Skyline photo moved from 998 to 212 px. At 1440 px, scope began at 507 px and photography at 328 px. Only existing project imagery was repositioned. The [owner review](portfolio-review.md) is unchanged.
+
+The local Worker returned all 34 original studio routes at 390 and 1440 px without horizontal overflow. Photo decoding, service order and enquiry attribution passed, including Contact handoff for Architectural Design and Luxury Skyline. Both first-slide links navigated correctly and the five specialty links passed hit testing at 320, 390, 768, 1366 and 1440 px. No enquiries were sent.

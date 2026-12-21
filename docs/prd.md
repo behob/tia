@@ -1,5 +1,9 @@
 # Product requirements
 
+## Phase 13 — Studio discovery
+
+Provide quote and design links together on the first home slide. Keep all nine service destinations and show existing featured work before services. On phones, show scope and a project action before sibling services. Project detail pages lead with a title, project image and labeled facts. Preserve source paths in enquiries and keep pending review status unchanged.
+
 ## Phase 12 — Product and enquiry experience
 
 Show the design name and AED estimate on the first phone screen, with expandable scope and an uncropped gallery. Keep save and quote actions available and explain comparison once two designs are selected. Offer one-step access to the name field alongside phone and WhatsApp. Preserve optional project details, enquiry source, design references and quantities through draft review.
