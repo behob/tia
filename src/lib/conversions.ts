@@ -62,7 +62,7 @@ const dubaiDayFormat = new Intl.DateTimeFormat('en-CA', {
 });
 export const dubaiDay = (date = new Date()) => dubaiDayFormat.format(date);
 
-function shiftDay(day: string, offset: number) {
+export function shiftDay(day: string, offset: number) {
   const date = new Date(day + 'T00:00:00Z');
   date.setUTCDate(date.getUTCDate() + offset);
   return date.toISOString().slice(0, 10);

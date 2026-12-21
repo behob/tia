@@ -6,7 +6,7 @@ import DemandReport from '../../components/sections/DemandReport.astro';
 import { routeMeta } from '../../data/seo';
 import { env } from 'cloudflare:workers';
 import { identity, protect } from '../../lib/shop/access';
-import { conversionSummary, type ConversionSummary } from '../../lib/conversions';
+import { dubaiDay, conversionSummary, type ConversionSummary } from '../../lib/conversions';
 import '../../assets/shop-admin.css';
 export const prerender = false;
 const email = await identity(Astro.request, env);
@@ -24,6 +24,7 @@ try {
 } catch {
   conversions = null;
 }
+const today = dubaiDay();
 const conversionLabels: Record<string, string> = {
   enquiry_start: 'Enquiry started',
   enquiry_exit: 'Left before confirmation',
@@ -96,12 +97,17 @@ const icons: Record<string, string> = {
             </a>
           ))
         }
+        <small>Sales and follow-up</small>
+        <a href="#enquiry-reconciliation"><svg><use href="#icon-check"></use></svg>Reconcile enquiries</a>
+        <a href="#leads"><svg><use href="#icon-overview"></use></svg>Studio enquiries</a>
+        <a href="#sales"><svg><use href="#icon-chart"></use></svg>Sales activity</a>
+        <a href="#conversions"><svg><use href="#icon-chart"></use></svg>Conversions</a>
         <a href="/admin/crm/"><svg><use href="#icon-overview"></use></svg>CRM board</a>
+        <small>Studio content</small>
         <a href="/admin/services/"><svg><use href="#icon-edit"></use></svg>Services</a>
         <a href="/admin/media/"><svg><use href="#icon-edit"></use></svg>Studio media</a>
         <a href="/admin/portfolio/"><svg><use href="#icon-edit"></use></svg>Portfolio</a>
         <a href="/admin/blog/"><svg><use href="#icon-draft"></use></svg>Blog</a>
-        <a href="#conversions"><svg><use href="#icon-chart"></use></svg>Conversions</a>
       </nav>
       <div class="user">
         <b>{email.charAt(0).toUpperCase()}</b><div><strong>Shop admin</strong><span title={email}>{email}</span></div><a
@@ -214,8 +220,11 @@ const icons: Record<string, string> = {
           )
         }
       </section>
-      <SalesReport />
-      <Leads page={Math.max(1, Math.min(100000, parseInt(Astro.url.searchParams.get('leads') || '1', 10) || 1))} />
+      <SalesReport today={today} />
+      <Leads
+        today={today}
+        page={Math.max(1, Math.min(100000, parseInt(Astro.url.searchParams.get('leads') || '1', 10) || 1))}
+      />
       <StudioActivity />
     </main>
     <dialog id="editor" aria-labelledby="editor-title">

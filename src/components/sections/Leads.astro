@@ -1,13 +1,13 @@
 ---
 import { env } from 'cloudflare:workers';
-import { dubaiDay } from '../../lib/conversions';
+import { reportingPeriods } from '../../lib/shop/sales';
 import { statuses, channels, lostReasons, quotations } from '../../lib/shop/pipeline';
 import { productUrl } from '../../lib/shop/catalogue';
 interface Props {
   page: number;
+  today: string;
 }
-const page = Astro.props.page;
-const today = dubaiDay();
+const { page, today } = Astro.props;
 interface Lead {
   reference: string;
   received: string;
@@ -31,9 +31,17 @@ const follow = ['overdue', 'today', 'upcoming'].find((s) => s === params.get('fo
 const source = channels.find((c) => c === params.get('source')) ?? '';
 const quote = [...quotations, 'outstanding'].find((c) => c === params.get('quote')) ?? '';
 const filters = new URLSearchParams({ reference, status, follow, source, quote });
+const missingReceipt = params.get('receipt') === 'missing';
+if (missingReceipt) filters.set('receipt', 'missing');
 const pageUrl = (n: number) => '?' + filters + '&leads=' + n + '#leads';
 const where: string[] = [];
 const values: string[] = [];
+if (missingReceipt) {
+  where.push(
+    "source='form' AND received BETWEEN date(?,'-59 days') AND ? AND NOT EXISTS (SELECT 1 FROM accepted_forms a WHERE a.reference=enquiries.reference)",
+  );
+  values.push(today, today);
+}
 if (source) {
   where.push('source=?');
   values.push(source);
@@ -61,6 +69,7 @@ interface Total {
   total: number;
   current: number;
   previous: number;
+  overdue: number;
   due: number;
   outstanding: number;
   pipeline: number | null;
@@ -71,12 +80,13 @@ async function load() {
     db
       .prepare(
         `SELECT *, (SELECT expires FROM studio_quotes q WHERE q.reference=enquiries.reference ORDER BY version DESC LIMIT 1) expires FROM enquiries ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
-      ORDER BY CASE WHEN follow_up<=? AND status NOT IN ('won','closed') THEN 0 ELSE 1 END,received DESC,rowid DESC LIMIT 26 OFFSET ?`,
+      ORDER BY CASE WHEN follow_up<=? AND status NOT IN ('won','closed') THEN follow_up ELSE '9999-12-31' END,received DESC,rowid DESC LIMIT 26 OFFSET ?`,
       )
       .bind(...values, today, 25 * (page - 1)),
     db
       .prepare(
         `SELECT status,sum(value_fils) pipeline,count(*) AS total,sum(quotation!='' AND status NOT IN ('won','closed')) AS outstanding,
+      sum(CASE WHEN follow_up<?1 AND status NOT IN ('won','closed') THEN 1 ELSE 0 END) AS overdue,
       sum(CASE WHEN follow_up<=?1 AND status NOT IN ('won','closed') THEN 1 ELSE 0 END) AS due,
       sum(received BETWEEN date(?1,'-29 days') AND ?1) AS current,
       sum(received BETWEEN date(?1,'-59 days') AND date(?1,'-30 days')) AS previous
@@ -98,11 +108,11 @@ const receipts = await env.SHOP_DB.prepare(
   .all<{ reference: string; received: string }>()
   .catch(() => null);
 const rows = data?.rows;
-const periods = (['current', 'previous'] as const).map((key) => {
+const periods = reportingPeriods(today).map(({ key, start, end }) => {
   const total = data?.totals.reduce((n, r) => n + r[key], 0) ?? 0;
   const won = data?.totals.find((r) => r.status === 'won')?.[key] ?? 0;
   return {
-    label: key === 'current' ? 'Last 30 days' : 'Previous 30 days',
+    label: start + ' to ' + end + ' (Dubai)',
     total,
     won,
     rate: total ? ((100 * won) / total).toFixed(1) + '%' : '—',
@@ -112,6 +122,20 @@ const periods = (['current', 'previous'] as const).map((key) => {
 
 <section id="leads">
   <h2>Studio enquiries</h2>
+  <a href="#enquiry-reconciliation">Reconcile enquiries</a>
+  {
+    data && (
+      <p class="reminder">
+        <>
+          <a href="?follow=overdue#lead-filters">{data.totals.reduce((n, r) => n + r.overdue, 0)} overdue</a>
+          <a href="?follow=today#lead-filters">{data.totals.reduce((n, r) => n + r.due - r.overdue, 0)} due today</a>
+          <a href="?quote=outstanding#lead-filters">
+            {data.totals.reduce((n, r) => n + r.outstanding, 0)} outstanding quotations
+          </a>
+        </>
+      </p>
+    )
+  }
   {
     !receipts ? (
       <p>Inbox reconciliation unavailable.</p>
@@ -176,16 +200,6 @@ const periods = (['current', 'previous'] as const).map((key) => {
         {losses && losses.results.length > 0 && (
           <p>Lost opportunities · {losses.results.map((l) => l.reason + ' ' + l.entries).join(' · ')}</p>
         )}
-        <p class="reminder">
-          {data.totals.reduce((total, row) => total + row.due, 0)} follow-ups due ·{' '}
-          <>
-            <a href="?follow=overdue#leads">Overdue</a>
-            <a href="?follow=today#leads">Today</a>
-            <a href="?quote=outstanding#leads">
-              {data.totals.reduce((n, r) => n + r.outstanding, 0)} outstanding quotations
-            </a>
-          </>
-        </p>
         <dl>
           {statuses.map((name) => (
             <div>
@@ -205,7 +219,22 @@ const periods = (['current', 'previous'] as const).map((key) => {
             </div>
           ))}
         </div>
-        <form method="get" action="/admin/#leads" class="filters">
+        <div id="lead-filters">
+          <a href="#enquiry-reconciliation">Return to reconciliation</a>
+          <p>Filters affect only the list. Reporting periods and totals stay the same.</p>
+        </div>
+        <form method="get" action="/admin/#lead-filters" class="filters">
+          <label>
+            Receipts
+            <select name="receipt">
+              <>
+                <option value="">All enquiries</option>
+                <option value="missing" selected={missingReceipt}>
+                  Form leads without receipts · 60 days
+                </option>
+              </>
+            </select>
+          </label>
           <label>
             Reference
             <input
@@ -422,6 +451,16 @@ const periods = (['current', 'previous'] as const).map((key) => {
     padding: 4px 8px;
     background: #f4f2ed;
     border-radius: 4px;
+  }
+  .reminder a {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    margin-right: 16px;
+  }
+  #lead-filters {
+    scroll-margin-top: 16px;
+    margin-top: 24px;
   }
   .reminder {
     padding: 12px;

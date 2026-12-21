@@ -136,8 +136,11 @@ Print the saved revision or select Save as PDF in the browser. Review the revisi
 
 ### Reconcile enquiries
 
-Open **Sales activity → Reconcile enquiries**. The two columns cover today in Dubai plus the preceding 29 days, and the 30 days before that. List filters only narrow the enquiry list. Monthly pipeline groups current outcomes by original receipt month. A December enquiry won in January still belongs to December.
+Choose **Reconcile enquiries** under **Sales and follow-up** or open `/admin/#enquiry-reconciliation`. The disclosure opens with keyboard focus on its summary. The two columns cover today in Dubai plus the preceding 29 days, and the 30 days before that. List filters only narrow the enquiry list. Monthly pipeline groups current outcomes by original receipt month. A December enquiry won in January still belongs to December.
 
+- **Check accepted forms** goes to the recovery list, which shows up to 25 recent unmatched receipts across all dates. **Find leads without receipts** lists form leads with no matching receipt across the two displayed windows. You can narrow that list by reference or status. **Return to reconciliation** keeps the current query and restores focus to the report. Use **Clear filters** for the full list.
+- **Overdue follow-ups** shows open work dated before today in Dubai, oldest due date first. Today’s work has a separate shortcut.
+- The coverage note uses the earliest available events as evidence. First observations cannot establish when tracking began or whether it ran continuously. A zero only describes the records available. Today is still in progress.
 - Form starts count first edits in instrumented forms. A guide opened without an edit has no start event. Site-wide WhatsApp clicks and the source breakdown overlap. Do not add them or treat them as conversations.
 - Compare acceptance receipts with form leads. Equal totals can hide different missing references. Check both unmatched rows. For a missing lead, match its reference in the studio inbox before recovery. Recovery retains the receipt date and counts once. A lead without a receipt can predate receipt logging or reflect a failed write. Never resend to repair reporting.
 - Keep manually logged WhatsApp and CRM leads separate. A dash means no priced value was available. AED 0 is an explicit value.

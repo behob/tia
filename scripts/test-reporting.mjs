@@ -32,6 +32,15 @@ test('Dubai receipt months, recovery, distinct channels and rolling periods', as
     const data = await salesReport(db);
     return Object.fromEntries([...data.summary, ...data.reconciliation].map((r) => [r.label, r.current]));
   };
+  const report = await salesReport(db);
+  assert.deepEqual(
+    report.periods.map(({ start, end }) => [start, end]),
+    [
+      ['2026-12-03', '2027-01-01'],
+      ['2026-11-03', '2026-12-02'],
+    ],
+  );
+  assert.equal(report.tracking.find((t) => t.label === 'Receipts').first, '2026-12-31');
   const before = await counts();
   assert.equal(before['Receipts missing a form lead'], 1);
   assert.equal(before['Form leads without a receipt'], 1);

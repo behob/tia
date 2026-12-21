@@ -3,9 +3,13 @@ import { env } from 'cloudflare:workers';
 import { monthlyReport } from '../../lib/shop/pipeline';
 import { salesReport } from '../../lib/shop/sales';
 import { productUrl } from '../../lib/shop/catalogue';
-interface Props {}
+import PeriodTable from './PeriodTable.astro';
+interface Props {
+  today: string;
+}
+const { today } = Astro.props;
 const [data, months] = await Promise.all([
-  salesReport(env.SHOP_DB).catch(() => null),
+  salesReport(env.SHOP_DB, today).catch(() => null),
   monthlyReport(env.SHOP_DB).catch(() => null),
 ]);
 const amount = (v: number | null) => (v === null ? '—' : 'AED ' + (v / 100).toLocaleString('en-AE'));
@@ -14,6 +18,45 @@ const peak = Math.max(1, ...(data?.summary.flatMap((r) => [r.current, r.previous
 
 <section id="sales">
   <h3>Sales activity</h3>
+  <details id="enquiry-reconciliation">
+    <summary>Reconcile enquiries</summary>
+    {
+      data ? (
+        <>
+          <div class="links">
+            <a href="#leads">Check accepted forms</a>
+            <a href="?receipt=missing#lead-filters">Find leads without receipts</a>
+            <a href="?follow=overdue#lead-filters">Overdue follow-ups</a>
+          </div>
+          <p class="coverage">
+            {data.tracking.some((t) => !t.first || t.first > data.periods[1].start)
+              ? 'Limited coverage. '
+              : 'Tracking history. '}
+            Zero means no recorded events. Tracking before the first record is unverified. Today is still in progress.
+          </p>
+          <PeriodTable heading="Enquiry checks" rows={data.reconciliation} periods={data.periods} />
+          <p>
+            Match references against the studio inbox before recovery. Older forms can predate receipts. Never resend a
+            form to fix a mismatch.
+          </p>
+          <p>
+            First recorded in Dubai: {data.tracking.map((t) => t.label + ' ' + (t.first ?? 'unavailable')).join(' · ')}.
+            First records do not prove continuous tracking.
+          </p>
+          <p>
+            Starts count first edits, exits count departures before confirmation and receipts record accepted
+            submissions. These totals cannot be linked to individual visits, so they do not form a funnel.
+          </p>
+          <p>
+            WhatsApp clicks count outgoing links. Staff log conversations separately. Site-wide clicks overlap with the
+            entry point counts below.
+          </p>
+        </>
+      ) : (
+        <p>Reconciliation unavailable. Try again later.</p>
+      )
+    }
+  </details>
   <details id="monthly-pipeline">
     <summary>Monthly pipeline by source</summary>
     <p>
@@ -47,71 +90,12 @@ const peak = Math.max(1, ...(data?.summary.flatMap((r) => [r.current, r.previous
   {
     data ? (
       <>
-        <p>
-          Last 30 Dubai days including today compared with the preceding 30. Saves count additions. WhatsApp clicks
-          indicate interest. Confirmed and won counts below cover forms only, grouped by receipt date.
-        </p>
-        <details id="enquiry-reconciliation">
-          <summary>Reconcile enquiries</summary>
-          <p>
-            Each column covers 30 Dubai days. Form starts count first edits. WhatsApp clicks count outbound links,
-            including links outside the source breakdown. Staff log conversations separately. These counts cannot
-            identify individual journeys.
-          </p>
-          <div class="chart">
-            <>
-              <strong>Measure</strong>
-              <strong>Last 30</strong>
-              <strong>Prior 30</strong>
-            </>
-            {data.reconciliation.map((row) => (
-              <>
-                <span>{row.label}</span>
-                <span>{row.current}</span>
-                <span>{row.previous}</span>
-              </>
-            ))}
-          </div>
-          <p>
-            Check missing leads against the inbox in <a href="#leads">Studio enquiries</a>. Recovery keeps the original
-            receipt date. Older forms may predate receipts. Never resend a form to reconcile these counts.
-          </p>
-        </details>
-        <div class="chart">
-          <>
-            <strong>Activity</strong>
-            <strong>Last 30</strong>
-            <strong>Prior 30</strong>
-          </>
-          {data.summary.map((row) => (
-            <>
-              <span>{row.label}</span>
-              <span>{row.current}</span>
-              <span>{row.previous}</span>
-              <div class="bars" aria-hidden="true">
-                <i style={{ width: (100 * row.current) / peak + '%' }} />
-                <i style={{ width: (100 * row.previous) / peak + '%' }} />
-              </div>
-            </>
-          ))}
-        </div>
+        <p>Saves count additions. Confirmed and won counts cover forms only, grouped by receipt date.</p>
+        <PeriodTable heading="Sales activity" rows={data.summary} periods={data.periods} peak={peak} />
         <p class="key">Gold shows the last 30 days. Grey shows the prior 30.</p>
         <details>
           <summary>WhatsApp clicks by entry point</summary>
-          <div class="chart">
-            <>
-              <strong>Source</strong>
-              <strong>Last 30</strong>
-              <strong>Prior 30</strong>
-            </>
-            {data.sources.map((r) => (
-              <>
-                <span>{r.label}</span>
-                <span>{r.current}</span>
-                <span>{r.previous}</span>
-              </>
-            ))}
-          </div>
+          <PeriodTable heading="WhatsApp clicks" rows={data.sources} periods={data.periods} />
         </details>
         {data.lists.map(({ title, items }) => (
           <details>
@@ -162,34 +146,39 @@ const peak = Math.max(1, ...(data?.summary.flatMap((r) => [r.current, r.previous
     color: #60594e;
     line-height: 1.6;
   }
-  .chart {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    column-gap: 14px;
-    row-gap: 6px;
-    max-width: 820px;
-    font-variant-numeric: tabular-nums;
+  #sales {
+    border-radius: 12px;
+    margin-top: 24px;
+  }
+  #enquiry-reconciliation[open] summary {
+    color: #74480f;
+  }
+  #enquiry-reconciliation p {
+    max-width: 850px;
+    margin: 8px 0;
+  }
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+  }
+  .links a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
     font-size: 14px;
-    margin: 16px 0;
   }
-  .chart span {
-    text-transform: capitalize;
-    overflow-wrap: anywhere;
+  .coverage {
+    padding: 10px 14px;
+    background: #f6f3ed;
+    border-left: 3px solid #936422;
   }
-  .bars {
-    grid-column: 1/-1;
-    background: #f7f5f1;
-    margin-bottom: 6px;
+  #enquiry-reconciliation {
+    scroll-margin-top: 56px;
   }
-  .bars i {
-    display: block;
-    background: #99672c;
-    height: 6px;
-    border-radius: 0 4px 4px 0;
-  }
-  .bars i + i {
-    background: #a7a49e;
-    margin-top: 2px;
+  summary:focus-visible {
+    outline: 2px solid #905b1a;
+    outline-offset: 3px;
   }
   summary {
     cursor: pointer;

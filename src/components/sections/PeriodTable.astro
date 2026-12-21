@@ -1,0 +1,130 @@
+---
+import type { Metric, reportingPeriods } from '../../lib/shop/sales';
+interface Props {
+  heading: string;
+  periods: ReturnType<typeof reportingPeriods>;
+  rows: Metric[];
+  peak?: number;
+}
+const { heading, periods, rows, peak } = Astro.props;
+---
+
+<table>
+  <caption>{heading} · Dubai dates</caption>
+  <thead
+    ><tr
+      ><th scope="col">Measure</th>{
+        periods.map((p) => (
+          <th scope="col">
+            {p.label} days<time datetime={p.start}>{p.start}</time>to <time datetime={p.end}>{p.end}</time>
+          </th>
+        ))
+      }</tr
+    ></thead
+  >
+  <tbody>
+    {
+      rows.map((row, index) => (
+        <tr
+          class:list={{
+            attention: row.group === 'exception' && row.current + row.previous > 0,
+            manual: row.group === 'staff' && rows[index - 1]?.group !== 'staff',
+          }}
+        >
+          <th scope="row">{row.label}</th>
+          {periods.map((p) => (
+            <td>
+              {row[p.key]}
+              {peak && <i aria-hidden="true" style={{ width: (100 * row[p.key]) / peak + '%' }} />}
+            </td>
+          ))}
+        </tr>
+      ))
+    }
+  </tbody>
+</table>
+<style>
+  table {
+    table-layout: fixed;
+    max-width: 850px;
+    font-variant-numeric: tabular-nums;
+    margin: 12px 0 18px;
+    color: #332f28;
+  }
+  caption {
+    text-align: left;
+    font-weight: 600;
+    padding: 8px 0;
+  }
+  table thead {
+    display: table-header-group;
+  }
+  table tr {
+    display: table-row;
+  }
+  table th,
+  table td {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: right;
+    border-bottom: 1px solid #e8e3da;
+    font-size: 14px;
+    padding: 12px 10px;
+  }
+  table th:first-child {
+    width: 43%;
+    text-align: left;
+  }
+  thead th {
+    background: #f5f2eb;
+    color: #433a2e;
+    font-weight: 600;
+  }
+  time {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 400;
+  }
+  time:first-of-type {
+    display: block;
+    margin-top: 5px;
+  }
+  tbody th {
+    background: none;
+    color: inherit;
+  }
+  table .attention,
+  table .attention:hover {
+    background: #fff2de;
+    color: #823b0b;
+  }
+  .attention td {
+    font-weight: 700;
+  }
+  .manual {
+    border-top: 2px solid #afa38f;
+  }
+  i {
+    display: block;
+    margin: 5px 0 0 auto;
+    height: 5px;
+    border-radius: 3px;
+    background: #99672c;
+  }
+  td:last-child i {
+    background: #a7a49e;
+  }
+  @media (max-width: 600px) {
+    table th,
+    table td {
+      font-size: 13px;
+      padding: 10px 4px;
+    }
+    table th:first-child {
+      width: 40%;
+    }
+    time {
+      font-size: 11px;
+    }
+  }
+</style>

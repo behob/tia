@@ -803,3 +803,12 @@ dialog form {
     grid-template-columns: 1fr 1fr;
   }
 }
+
+#sidebar nav small:not(:first-child) {
+  margin-top: 24px;
+}
+#sidebar nav a {
+  padding-block: 12px;
+  min-height: 44px;
+  margin-block: 2px;
+}

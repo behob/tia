@@ -1,4 +1,4 @@
-import { dubaiDay } from '../conversions.ts';
+import { dubaiDay, shiftDay } from '../conversions.ts';
 
 const sources = ['card', 'detail', 'sticky', 'board', 'quote', 'floating', 'contact'];
 export async function recordAction(db: D1Database, signal: string, id: string) {
@@ -38,7 +38,8 @@ export async function recordAction(db: D1Database, signal: string, id: string) {
   const [recorded] = await db.batch(queries);
   return !!recorded.meta.changes;
 }
-interface Metric {
+export interface Metric {
+  group?: 'exception' | 'staff';
   label: string;
   current: number;
   previous: number;
@@ -51,9 +52,14 @@ interface Ranked {
   sent: number;
   chats: number;
 }
-export async function salesReport(db: D1Database) {
-  const day = dubaiDay();
-  const [signals, designs] = await db.batch<Metric | Ranked>([
+export function reportingPeriods(day: string) {
+  return [
+    { key: 'current', label: 'Last 30', start: shiftDay(day, -29), end: day },
+    { key: 'previous', label: 'Prior 30', start: shiftDay(day, -59), end: shiftDay(day, -30) },
+  ] as const;
+}
+export async function salesReport(db: D1Database, day = dubaiDay()) {
+  const [signals, designs, tracking] = await db.batch<Metric | Ranked | { label: string; first: string | null }>([
     db
       .prepare(
         `WITH activity AS (
@@ -86,6 +92,14 @@ export async function salesReport(db: D1Database) {
  FROM stats JOIN shop_products p ON product=p.id WHERE p.status='published' GROUP BY p.id,p.name ORDER BY p.name,p.id`,
       )
       .bind(day),
+    db
+      .prepare(
+        `SELECT 'Form starts' label,min(day) first FROM conversion_counts WHERE event='enquiry_start' AND day<=?1
+    UNION ALL SELECT 'Receipts',min(received) FROM accepted_forms WHERE received<=?1
+    UNION ALL SELECT 'Form leads',min(received) FROM enquiries WHERE source='form' AND received<=?1
+    UNION ALL SELECT 'WhatsApp clicks',min(day) FROM shop_actions WHERE action!='save' AND day<=?1`,
+      )
+      .bind(day),
   ]);
   const metrics = signals.results as Metric[];
   const total = (label: string, keys = [label]) => ({
@@ -100,6 +114,8 @@ export async function salesReport(db: D1Database) {
       .sort((a, b) => b[by] - a[by] || b.views - a.views)
       .slice(0, 5);
   return {
+    periods: reportingPeriods(day),
+    tracking: tracking.results as { label: string; first: string | null }[],
     summary: [
       total('Design views', ['view']),
       total('Saves', ['save']),
@@ -110,14 +126,14 @@ export async function salesReport(db: D1Database) {
       total('Won forms', ['won']),
     ],
     reconciliation: [
+      { ...total('Receipts missing a form lead', ['missing']), group: 'exception' as const },
+      { ...total('Form leads without a receipt', ['unmatched']), group: 'exception' as const },
       total('Form starts', ['enquiry_start']),
       total('Exited before confirmation', ['enquiry_exit']),
       total('Acceptance receipts', ['receipt']),
-      total('Receipts missing a form lead', ['missing']),
-      total('Form leads without a receipt', ['unmatched']),
       total('Site-wide WhatsApp clicks', ['whatsapp']),
-      total('WhatsApp leads logged by staff', ['manual-whatsapp']),
-      total('CRM leads logged by staff', ['manual-crm']),
+      { ...total('WhatsApp leads logged by staff', ['manual-whatsapp']), group: 'staff' as const },
+      { ...total('CRM leads logged by staff', ['manual-crm']), group: 'staff' as const },
     ],
     sources: sources.map((source) => total(source)),
     lists: [

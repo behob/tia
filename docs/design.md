@@ -139,3 +139,7 @@ The default shop keeps the photo shortcuts and room links. Filtered, searched, s
 ## Phase 13
 
 Keep the quote button and underlined Browse designs link together on the first slide. Follow with the existing project carousel, then four service cards and five direct specialty links. On phones, service scope and quote come before the photo and related navigation. Desktop keeps the left sidebar. Project pages use a compact parent link and title above the existing image, followed by a definition list that keeps labels beside their values and omits empty fields.
+
+## Phase 14
+
+Group reconciliation, enquiries, sales, conversions and CRM in the admin sidebar. Direct navigation opens the report and places keyboard focus on its summary. Keep the two unmatched measures first. Highlight nonzero exceptions and separate staff records from website activity. Use row and column headers with inclusive Dubai dates that remain visible at 390 px. Put overdue counts and recovery ahead of data entry. Filtered results link back to the report within the same query.

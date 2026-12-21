@@ -1,5 +1,9 @@
 # Product requirements
 
+## Phase 14 — Studio follow-up
+
+Authorized staff can open reconciliation by keyboard or direct URL, identify unmatched records and review overdue work. Show exact inclusive Dubai periods with accessible headers, explain tracking limits and separate staff conversations from clicks. Applying lead filters and returning to the report must preserve the selected filters and leave aggregate counts independent of the list.
+
 ## Phase 13 — Studio discovery
 
 Provide quote and design links together on the first home slide. Keep all nine service destinations and show existing featured work before services. On phones, show scope and a project action before sibling services. Project detail pages lead with a title, project image and labeled facts. Preserve source paths in enquiries and keep pending review status unchanged.

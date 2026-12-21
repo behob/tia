@@ -1,8 +1,12 @@
 # Tasks and progress
 
+## Phase 14 — Studio follow-up
+
+Implemented locally. Direct report navigation, Dubai date headers, coverage notes, receipt exceptions, overdue ordering and return links are covered by [dashboard checks](ux-after-phase-9.md#phase-14-local-verification).
+
 ## Phase 13 — Studio work and service scope
 
-Implemented locally. [Mobile measurements](ux-after-phase-9.md#phase-13-local-verification) cover home, Architectural Design and Luxury Skyline. Image approvals and project facts remain with the owner.
+Released at `1efe70c`. [Production measurements](ux-after-phase-9.md#phase-13-production-verification) cover home, Architectural Design and Luxury Skyline. Image approvals and project facts remain with the owner.
 
 ## Phase 12 — Product context and contact access
 

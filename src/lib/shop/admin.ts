@@ -236,10 +236,7 @@ function draw() {
           : 'All products';
   get('h1').textContent = page === 'overview' ? 'Shop overview' : titles[page];
   get('#crumb').textContent = titles[page];
-  document.querySelectorAll('nav a').forEach((a) => {
-    if (a.getAttribute('href') === '#' + page) a.setAttribute('aria-current', 'page');
-    else a.removeAttribute('aria-current');
-  });
+  updateNavigation();
   filter.hidden = state.hidden = page === 'categories' || page === 'media';
   get('.search').hidden = page === 'media';
   search.placeholder = page === 'categories' ? 'Search categories' : 'Search products';
@@ -564,24 +561,84 @@ get('#hide-nav').onclick = get('#shade').onclick = () => menu(false);
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && !get('#shade').hidden) menu(false);
 });
+function updateNavigation() {
+  const active = reportTarget() === '#lead-filters' ? '#leads' : reportTarget() || '#' + page;
+  document.querySelectorAll('nav a').forEach((a) => {
+    if (a.getAttribute('href') === active) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  });
+}
+function reportTarget() {
+  return ['#sales', '#leads', '#conversions', '#enquiry-reconciliation', '#lead-filters'].includes(location.hash)
+    ? location.hash
+    : '';
+}
+function focusReport() {
+  const target = reportTarget();
+  if (!target) return;
+  const section = document.getElementById(target.slice(1));
+  if (!section) return;
+  if (section instanceof HTMLDetailsElement) {
+    section.open = true;
+    section.querySelector('summary')?.focus({ preventScroll: true });
+  } else {
+    section.tabIndex = -1;
+    section.focus({ preventScroll: true });
+  }
+  section.scrollIntoView({ block: 'start' });
+}
 get('nav').onclick = () => {
   if (!get('#shade').hidden) menu(false);
 };
+document.addEventListener('click', (event) => {
+  const link = event.target instanceof Element && event.target.closest('a');
+  if (
+    link &&
+    link.getAttribute('href') === location.hash &&
+    reportTarget() &&
+    !event.ctrlKey &&
+    !event.metaKey &&
+    !event.shiftKey &&
+    !event.altKey
+  ) {
+    event.preventDefault();
+    focusReport();
+  }
+});
 function navigate(key: string) {
   history.pushState(null, '', '#' + key);
   route();
 }
 function route() {
   const key = location.hash.slice(1);
+  if (reportTarget() && page === 'overview' && data) {
+    updateNavigation();
+    focusReport();
+    return;
+  }
   page = Object.hasOwn(titles, key) ? key : 'overview';
   filter.value = state.value = search.value = '';
   if (data) refresh();
+  focusReport();
 }
 window.onhashchange = route;
+// The catalogue above these links finishes rendering after fragment navigation.
+function alignReport() {
+  const section = document.getElementById(reportTarget().slice(1));
+  if (!section || (section instanceof HTMLDetailsElement && !section.open)) return;
+  if (
+    document.activeElement === document.body ||
+    document.activeElement === section ||
+    document.activeElement === section.querySelector('summary')
+  )
+    focusReport();
+}
+window.addEventListener('load', alignReport);
 search.oninput = filter.onchange = state.onchange = () => refresh();
 void run(async () => {
   route();
   await load();
+  alignReport();
 });
 async function editLanding(categoryName: string) {
   const rows = (await request<import('./landings').Landing[]>(undefined, '?landings')).filter(

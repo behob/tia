@@ -1,8 +1,10 @@
 # Project memory
 
-Phase 13 is local. Selected projects follow the home hero, all nine service links remain, mobile service scope precedes alternatives, and project pages use existing photography. All 17 portfolio records still await owner review.
+Phase 14 is local. [Reconcile enquiries](shop-admin.md#reconcile-enquiries) opens directly in the protected dashboard. Receipt filtering covers both Dubai periods. No migration.
 
-[Phase 12](ux-after-phase-9.md#phase-12-production-verification) is live at `31bdaef`. Product summaries precede the gallery and Contact opens with direct actions and required fields. Shop cache version 12 requires no migration.
+[Phase 13](ux-after-phase-9.md#phase-13-production-verification) is live at `1efe70c`. Selected projects follow the home hero, all nine service links remain, mobile service scope precedes alternatives, and project pages use existing photography. All 17 portfolio records still await owner review.
+
+[Phase 12](ux-after-phase-9.md#phase-12-production-verification) shipped at `31bdaef`. Product summaries precede the gallery and Contact opens with direct actions and required fields. Shop cache version 12 requires no migration.
 
 [Phases 10 and 11](ux-after-phase-9.md#local-implementation-measurements) shipped at `e7dc1e8`. Exact Services redirects, responsive page headers, 404 recovery and compact filtered shopping use the existing theme. Shop cache version 11. No migration.
 

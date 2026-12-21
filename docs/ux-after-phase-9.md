@@ -97,3 +97,26 @@ On the 390 × 844 Chromium preview, the home hero linked directly to quote and d
 Architectural Design scope moved from 2,358 to 281 px, with Request a quote at 519 px and Other Services at 3,626 px. The Luxury Skyline photo moved from 998 to 212 px. At 1440 px, scope began at 507 px and photography at 328 px. Only existing project imagery was repositioned. The [owner review](portfolio-review.md) is unchanged.
 
 The local Worker returned all 34 original studio routes at 390 and 1440 px without horizontal overflow. Photo decoding, service order and enquiry attribution passed, including Contact handoff for Architectural Design and Luxury Skyline. Both first-slide links navigated correctly and the five specialty links passed hit testing at 320, 390, 768, 1366 and 1440 px. No enquiries were sent.
+
+## Phase 13 production verification
+
+[Release verification](https://github.com/behob/tia/actions/runs/50848931399) passed before promotion of `1efe70c`. Cloudflare main build `f944ea90-8023-4e01-bc12-3a122351fecc` succeeded. Worker `f8edaa9b-61a9-4950-96e0-66aadc7b6a6e` served 100% of traffic.
+
+Fresh production measurements in Chromium before and after release, in CSS pixels from page top. These measurements use the same browser and viewport for each pair and supersede the original audit estimates for this comparison.
+
+| Element | 390 × 844 before | After | 1440 × 900 before | After |
+| --- | ---: | ---: | ---: | ---: |
+| Home selected projects section | 8,926 | 614 | 5,947 | 864 |
+| Architectural Design scope | 2,143 | 281 | 1,057 | 507 |
+| Architectural Design quote link | 2,381 | 519 | 1,191 | 641 |
+| Luxury Skyline photograph | 783 | 212 | 735 | 328 |
+
+Both homepage actions and specialty links passed at widths 320, 390, 768, 1366 and 1440 px. All nine homepage service destinations remain. The 34 studio routes passed at 390 and 1440 px, including overflow, project photo decoding, mobile service order and source attribution. Two-design comparison, quote, Contact and WhatsApp draft checks passed. No live messages were sent. Production smoke passed for the 1,404-design catalogue, sampled R2 media, cache revalidation and Access protection.
+
+[Main verification](https://github.com/behob/tia/actions/runs/50850030080) and both code analysis jobs passed. All 18 unthrottled mobile Chromium loads passed. Median LCP ranged from 672 to 1,360 ms with zero median CLS and long-task blocking on every route. Home transferred 290 KiB versus 215 KiB in Phase 12. Luxury Skyline transferred 180 KiB versus 202 KiB. Cloudflare challenge script deprecation warnings remain.
+
+## Phase 14 local verification
+
+Local Chromium at 390 × 844 and 1440 × 900 used temporary Access credentials and synthetic D1 records. Direct navigation and keyboard reopening focused the reconciliation summary. Two current and one prior form leads lacked receipts. The missing-receipt filter returned all three, in both layouts. The return link retained the query. A mobile overdue/status filter preserved all eight measures and both periods. The fixed-clock test crossed midnight in Dubai and included a receipt without a form lead as well as a form lead without a receipt. Unauthenticated requests to the filtered dashboard returned 403.
+
+The focused axe scan of the open reconciliation disclosure found no WCAG 2.0/2.1 A or AA violations at either width. Overdue navigation showed the first 25 of 26 synthetic overdue leads. Recovery and keyboard return passed at both sizes.

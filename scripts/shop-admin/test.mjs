@@ -1165,11 +1165,53 @@ try {
     );
   };
   const reconciliation = page.locator('#enquiry-reconciliation');
-  await reconciliation.locator('summary').click();
+  const assertReportOpen = async () => {
+    await page.waitForFunction(
+      () =>
+        document.querySelector('#enquiry-reconciliation')?.open &&
+        document.activeElement === document.querySelector('#enquiry-reconciliation summary'),
+    );
+    assert(await reconciliation.evaluate((el) => el.scrollWidth <= el.clientWidth));
+    assert.equal(await reconciliation.locator('thead th[scope=col]:visible').count(), 3);
+    assert.equal(await reconciliation.locator('thead time').count(), 4);
+    assert.equal(await reconciliation.locator('tbody th[scope=row]').count(), 8);
+    assert.match(await reconciliation.locator('.coverage').innerText(), /Limited coverage/);
+    assert.equal(await reconciliation.locator('tbody tr').nth(1).locator('td').first().innerText(), '2');
+  };
+  assert.equal((await fetch(base + '/admin/?receipt=missing')).status, 403);
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    await page.goto(base + '/admin/#enquiry-reconciliation');
+    await assertReportOpen();
+    await page.keyboard.press('Space');
+    await page.waitForFunction(() => !document.querySelector('#enquiry-reconciliation').open);
+    if (width === 390) await page.locator('#show-nav').click();
+    await page.locator('nav a[href="#enquiry-reconciliation"]').press('Enter');
+    await assertReportOpen();
+    await page.evaluate(() => document.fonts.ready);
+    await page.screenshot({ path: '.astro/phase14-report' + width + '.png' });
+    await reconciliation.getByText('Find leads without receipts').click();
+    await page.waitForURL('**/?receipt=missing#lead-filters');
+    await page.waitForFunction(() => {
+      const bounds = document.querySelector('#lead-filters').getBoundingClientRect();
+      return bounds.top >= 0 && bounds.bottom < innerHeight / 2;
+    });
+    assert.equal(await leads.locator('summary').count(), 3);
+    await page.screenshot({ path: '.astro/phase14-leads' + width + '.png' });
+    assert.match(await leads.locator('summary').first().innerText(), /today-case/);
+    await page.locator('#lead-filters a').press('Enter');
+    await assertReportOpen();
+    assert.equal(new URL(page.url()).searchParams.get('receipt'), 'missing');
+    await page.goto(base + '/admin/');
+  }
+  await page.locator('#show-nav').click();
+  await page.locator('nav a[href="#enquiry-reconciliation"]').press('Enter');
+  await assertReportOpen();
   const totalsBeforeFilter = await reconciliation.innerText();
   assert.match(totalsBeforeFilter, /Acceptance receipts/i);
   await apply('LATE', 'new', 'overdue');
-  await reconciliation.locator('summary').click();
+  await page.locator('#lead-filters a').press('Enter');
+  await assertReportOpen();
   assert.equal(await reconciliation.innerText(), totalsBeforeFilter);
   assert.equal(await leads.locator('summary').count(), 25);
   await leads.getByText('Next enquiries').click();
