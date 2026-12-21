@@ -1,3 +1,4 @@
+import { categoryUrl } from './taxonomy';
 import { site } from '../../data/site';
 import {
   thumbnail,
@@ -47,9 +48,10 @@ export function details(products: Product[]) {
   const p = products.find((item) => item.id === section.dataset.product);
   if (!p) return;
   document.title = p.name + (p.estimate ? ' Dubai | TIA Interior' : ' - TIA Interior');
-  document.querySelector('.page-header [aria-current]')!.textContent = p.name;
-  section.querySelector('.category')!.textContent = p.category;
-  section.querySelector('.product-inner .title')!.textContent = p.name;
+  const category = document.querySelector<HTMLAnchorElement>('.design-nav .category')!;
+  category.textContent = p.category;
+  category.href = categoryUrl(p.category);
+  section.querySelector('.design-summary h1')!.textContent = p.name;
   section.querySelector('.product-list li')!.textContent = 'Category: ' + p.category;
   section.querySelector('.price')!.textContent = priceLabel(p.price, p.estimate);
   section.querySelector('.pricing-desc')!.textContent = p.description;

@@ -61,12 +61,13 @@ function sync() {
     const button = photo.querySelector<HTMLButtonElement>('[data-save]') || document.createElement('button');
     button.type = 'button';
     button.dataset.save = card.dataset.shopId;
-    button.setAttribute('aria-label', 'Save ' + card.querySelector('.title')?.textContent?.trim());
+    button.setAttribute('aria-label', 'Save design: ' + card.querySelector('.title')?.textContent?.trim());
     if (!button.isConnected) photo.appendChild(button);
   });
   document.querySelectorAll<HTMLButtonElement>('button[data-save]').forEach((button) => {
     const on = saved.includes(button.dataset.save!);
     button.setAttribute('aria-pressed', String(on));
+    button.title = on ? 'Remove from mood board' : 'Save design to mood board';
     button.textContent = button.closest('.shop-thumb') ? (on ? '♥' : '♡') : on ? 'Saved ✓' : 'Save design';
   });
 }
@@ -88,6 +89,7 @@ function update() {
   quote.textContent = ids.length === 1 ? 'Get a quote' : 'Get a joint quote';
   compare.setAttribute('aria-expanded', String(!panel.hidden));
   compare.textContent = panel.hidden ? 'Compare designs' : 'Hide comparison';
+  find('compare-hint').hidden = compare.hidden || !panel.hidden;
   copy.textContent = panel.hidden ? 'Copy link' : 'Copy comparison link';
   if (!panel.hidden) {
     controller = new AbortController();

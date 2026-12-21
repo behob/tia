@@ -58,3 +58,26 @@ Phases 10 and 11, before deployment. The local snapshot used the public cards re
 | 1440 × 900 | 1,073 px | 533 px | 540 px higher |
 
 The selected category showed 92 designs. Clearing, empty search and reset worked at both widths. Architectural Design ended at x=369 instead of x=468 at 390 px. Checked that title, Contact and the missing-page heading at 320, 375, 390, 768 and 1440 px with normal and doubled heading size. Doubling heading size is a focused stress test, not full browser zoom. The local 404 retained noindex and three recovery links.
+
+## Production verification
+
+Cloudflare build `d7ccf5c8-e79f-43e0-ae76-2145fb0eafc2` deployed main `e7dc1e8` to Worker `522b140f-c959-45e9-8425-60b09f07e89f` at 100% traffic. Both exact services aliases returned 301 to /service/. The service detail and Contact returned 200 and a missing route returned a noindex 404 with all three recovery links. At 320, 375, 390, 768 and 1440 px the sampled titles fit at normal and doubled heading size.
+
+Live results matched the local first image positions above. Both 390 and 1440 px passed removing filters, empty results and reset, two-design save and comparison, no-JavaScript room navigation, quote quantity, keyboard dismissal and focus return. The release smoke suite passed with 1,404 designs. No enquiry was submitted.
+
+Across 18 unthrottled Chromium mobile loads, route median LCP ranged from 816 to 1,476 ms with zero median CLS and long-task blocking. Bathroom readiness was 964 ms. The measured gain is first-screen visibility. Cloudflare challenge scripts still produced browser deprecation warnings.
+
+[GitHub verification](https://github.com/behob/tia/actions/runs/50841459561) passed verify, restore and shop integration for the deployed commit. The admin bypass allowed the direct main push before CI finished.
+
+## Phase 12 local verification
+
+Local Chromium checks used the Pebble vanity and Contact pages. Positions below are rounded CSS pixels from the top of each page before scrolling. At 390 px the previous title and name field started at 1,032 and 2,369 px respectively.
+
+| Viewport width | Design title | AED estimate | Name field |
+| --- | ---: | ---: | ---: |
+| 320 | 200 | 276 | 529 |
+| 390 | 157 | 233 | 504 |
+| 768 | 161 | 204 | 559 |
+| 1440 | 196 | 208 | 630 |
+
+All four widths matched the page scroll width. The scope disclosure opened and the Contact shortcut focused the first input at each size. These checks used browser emulation and local data. No live enquiry was sent.

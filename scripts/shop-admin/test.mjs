@@ -130,7 +130,6 @@ try {
     '/shop/',
     '/shop/directory/',
     '/shop/category/bathroom/',
-    '/shop/p/' + initial.products[0].id + '/',
   ]) {
     const html = await (await fetch(base + path)).text();
     const mobile = html.match(/data-background-mobile="([^"]+)"/)?.[1];
@@ -471,6 +470,12 @@ try {
   const plainShop = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
   await plainShop.goto(base + '/shop/?category=Bathroom');
   assert(await plainShop.locator('.category-strip a[href="/shop/category/bathroom/"]').isVisible());
+  await plainShop.goto(base + '/shop/p/design-pebble-bathroom-vanity-01001/');
+  assert(await plainShop.locator('.design-summary .price').isVisible());
+  assert.match(await plainShop.locator('.sticky-enquire').getAttribute('href'), /ref=TIA-design-pebble/);
+  await plainShop.goto(base + '/contact/');
+  await plainShop.locator('.contact-options a[href="#enquiry-name"]').click();
+  assert(await plainShop.locator('#enquiry-name').evaluate((el) => el === document.activeElement));
   await plainShop.close();
   const blocked = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
   await blocked.route('**/api/shop/catalogue?cards=1', (route) => route.abort());
@@ -665,9 +670,20 @@ try {
   await visitor.waitForSelector('.design-scope');
   await visitor.locator('.product-details-img img').evaluate((img) => img.decode());
   assert(await visitor.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-  await visitor.locator('.product-inner').evaluate((el) => el.scrollIntoView());
+  for (const width of [390, 1440]) {
+    await visitor.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    await visitor.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    assert(await visitor.locator('.design-summary').evaluate((el) =>
+      el.getBoundingClientRect().bottom < innerHeight &&
+      el.getBoundingClientRect().bottom <= document.querySelector('.open-photo').getBoundingClientRect().top));
+    assert.equal(await visitor.locator('.page-header').count(), 0);
+    await visitor.screenshot({ path: '.astro/detail-' + width + '.jpg' });
+  }
+  await visitor.setViewportSize({ width: 390, height: 844 });
+  await visitor.locator('.design-scope summary').click();
+  assert(await visitor.locator('.design-scope p').isVisible());
   await visitor.screenshot({ path: '.astro/design-mobile.jpg' });
-  assert((await visitor.locator('.product-inner .price').innerText()).includes('AED'));
+  assert((await visitor.locator('.design-summary .price').innerText()).includes('AED'));
   assert((await visitor.locator('h1').innerText()).toLowerCase().includes('vanity'));
   await visitor.waitForLoadState('load');
   await visitor.locator('#item-enquiry input[name=quantity]').fill('3');
@@ -766,7 +782,7 @@ try {
   await visitor.goto(base + '/shop/1/');
   await visitor.getByRole('heading', { name: 'Stone grey sofa', exact: true }).waitFor();
   assert.equal(await visitor.locator('#item-enquiry [name=topic]').inputValue(), 'Stone grey sofa');
-  assert.equal(await visitor.locator('.product-inner .price').textContent(), 'AED 540');
+  assert.equal(await visitor.locator('.design-summary .price').textContent(), 'AED 540');
   assert.equal((await change({ action: 'product', product: { ...sofa, status: 'draft' } }, 2)).status, 400);
   assert.equal((await change({ action: 'product', product: draft }, 2)).status, 200);
   assert.equal((await fetch(url)).status, 404);
@@ -1073,6 +1089,7 @@ try {
   const subtotal = await visitor.locator('#board-budget').innerText();
   await visitor.locator('#board-items select').first().selectOption('3');
   assert.notEqual(await visitor.locator('#board-budget').innerText(), subtotal);
+  assert(await visitor.locator('#compare-hint').isVisible());
   await visitor.locator('#compare-board').click();
   await visitor.locator('#comparison table').waitFor();
   assert.equal(await visitor.locator('#comparison thead th').count(), 2);
@@ -1106,7 +1123,13 @@ try {
   await visitor.locator('#board-contact').click();
   await visitor.waitForURL('**/contact/?designs=**');
   await visitor.waitForFunction(() => document.querySelector('#enquiry-message')?.value.includes('TIA-'));
-  assert.equal((await visitor.locator('#enquiry input[name=designs]').inputValue()).split(',').length, 2);
+  assert.equal(await visitor.locator('#enquiry input[name=designs]').inputValue(), selected.join(','));
+  const contactDraft = new URL(await visitor.locator('#contact-chat').getAttribute('href')).searchParams.get('text');
+  const contactMessage = await visitor.locator('#enquiry-message').inputValue();
+  selected.forEach((id, index) => {
+    const line = 'TIA-' + id + ' × ' + (index === 0 ? 3 : 1);
+    assert(contactMessage.includes(line) && contactDraft.includes(line));
+  });
   assert(adminHtml.includes('Design demand') && adminHtml.includes('Relative views'));
   assert(adminHtml.includes('WhatsApp click'));
   assert(adminHtml.includes('Enquiry submitted'));

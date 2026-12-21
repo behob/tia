@@ -166,6 +166,10 @@ try {
     assert(await page.locator('[data-search-empty]').isVisible());
     await page.goto(base + '/contact/?ref=TIA-example&quantity=4', { waitUntil: 'networkidle' });
     const draft = new URL(await page.locator('#enquiry .chat-fallback').getAttribute('href'));
+    assert(await page.locator('#enquiry-name').evaluate((el) => el.getBoundingClientRect().bottom <= innerHeight));
+    assert.equal(await page.locator('#contact-chat').getAttribute('href'), draft.href);
+    await page.locator('.contact-options a[href="#enquiry-name"]').click();
+    assert(await page.locator('#enquiry-name').evaluate((el) => el === document.activeElement));
     assert.match(draft.searchParams.get('text'), /TIA-example × 4/);
     await page.route('**/api/mail', (route) =>
       route.fulfill({ status: 400, body: 'Please complete the security check.' }),

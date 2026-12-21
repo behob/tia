@@ -128,7 +128,7 @@ Public detail pages retain one main heading. Empty optional sections disappear. 
 
 ### Portfolio and sales surfaces
 
-Portfolio category links preserve the three established routes. Emphasise featured work and show paired before and after images with visible labels. The photo viewer supports touch and keyboard controls. Project forms group space, planning and contact details in order. Keep all optional fields skippable and WhatsApp available before submission. The quotation screen separates the saved printable revision from the editable estimate and includes the AED currency and expiry.
+Portfolio category links preserve the three established routes. Emphasise featured work and show paired before and after images with visible labels. The photo viewer supports touch and keyboard controls. Contact places required fields before optional project questions, which reopen for restored details. The quote drawer keeps the expanded project guide. Product details place linked categories, title, AED estimate and expandable scope above the uncropped gallery. Keep all optional fields skippable and WhatsApp available before submission. The quotation screen separates the saved printable revision from the editable estimate and includes the AED currency and expiry.
 
 ## Phases 10 and 11
 

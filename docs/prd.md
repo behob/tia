@@ -1,5 +1,9 @@
 # Product requirements
 
+## Phase 12 — Product and enquiry experience
+
+Show the design name and AED estimate on the first phone screen, with expandable scope and an uncropped gallery. Keep save and quote actions available and explain comparison once two designs are selected. Offer one-step access to the name field alongside phone and WhatsApp. Preserve optional project details, enquiry source, design references and quantities through draft review.
+
 Baseline: 20 September 2026. This document records the owner's requests and the current repository. **Implemented** means code exists; live activation and validation are stated separately. Product decisions marked **TBD** are not requirements to implement automatically.
 
 ## Purpose and users

@@ -336,6 +336,7 @@ export async function checkStudio(page, base, headers) {
   const contact = new URL(await cta.first().getAttribute('href'), base);
   assert.equal(contact.searchParams.get('studio'), project);
   await page.goto(contact.href);
+  await page.locator('#enquiry [data-brief] summary').click();
   await page.locator('#enquiry [name=project]').selectOption('Villa');
   await page.locator('#enquiry [name=area]').fill('Marina');
   await page.locator('#enquiry [name=fullname]').fill('Private visitor');
@@ -348,6 +349,8 @@ export async function checkStudio(page, base, headers) {
       draft.includes('Marina') &&
       !draft.includes('Private visitor'),
   );
+  assert.equal(new URL(await page.locator('#contact-chat').getAttribute('href')).searchParams.get('text'), draft);
+  assert(await page.locator('#enquiry [data-clear]').isVisible());
   await page.locator('#enquiry [data-clear]').click();
   await noOverflow();
   assert.equal(await page.locator('#enquiry [name=area]').inputValue(), '');

@@ -1,8 +1,12 @@
 # Tasks and progress
 
+## Phase 12 — Product context and contact access
+
+Implemented locally. Product details lead with the name, estimate and scope. Saved designs explain comparison and Contact links directly to the name input. Regression tests cover draft restoration, keyboard focus, two-design quantities and WhatsApp draft content. Production remains on Phases 10 and 11.
+
 ## Phases 10 and 11 — responsive headings and filtered designs
 
-Implemented locally. See [before and after measurements](ux-after-phase-9.md#local-implementation-measurements). The shared heading audit checks text bounds, the route checks cover exact Services aliases, and the shop suite requires decoded imagery in the initial viewport at desktop and phone sizes. Production remains on Phase 9.
+Released at `e7dc1e8`. See [before and after measurements](ux-after-phase-9.md#local-implementation-measurements). The shared heading audit checks text bounds, the route checks cover exact Services aliases, and the shop suite requires decoded imagery in the initial viewport at desktop and phone sizes. Production matched the local measurements.
 
 ## Phase 9 reporting and release checks
 

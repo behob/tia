@@ -1,9 +1,12 @@
 ---
-interface Props {}
+interface Props {
+  afterMessage?: boolean;
+}
+const { afterMessage = false } = Astro.props;
 ---
 
-<details open data-brief>
-  <summary>Start my project · optional</summary>
+<details open={!afterMessage} data-brief>
+  <summary>{afterMessage ? 'Project details · optional' : 'Start my project · optional'}</summary>
   <p>1 · Describe your space</p>
   <label
     >Project type
@@ -59,7 +62,7 @@ interface Props {}
   <small>Kept in this tab until sent or cleared. WhatsApp includes your project details.</small>
   <button type="button" data-clear>Clear project details</button>
 </details>
-<p class="next">3 · Add contact details for email or use WhatsApp below</p>
+{!afterMessage && <p class="next">3 · Add contact details for email or use WhatsApp below</p>}
 <style>
   details {
     background: #f7f5f0;

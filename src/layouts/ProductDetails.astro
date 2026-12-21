@@ -1,10 +1,8 @@
 ---
 import RecentDesigns from '../components/sections/RecentDesigns.astro';
 import DesignBoard from '../components/sections/DesignBoard.astro';
-import { mobileHeader } from '../lib/pageHeader';
 import OptimizedImage from '../components/ui/OptimizedImage.astro';
 import Layout from '../layouts/Layout.astro';
-import PageHeader from '../components/ui/PageHeader.astro';
 
 import {
   priceLabel,
@@ -29,6 +27,7 @@ interface Props {
 const { item, live } = Astro.props;
 const id = live?.id ?? item!.id;
 const product = live ? { ...live, image: live.images[0] } : item!.data;
+const code = id.match(/-(\d{5})$/)?.[1];
 const size = imageSizes.get(product.image);
 const design = live?.estimate;
 const meta = live ? live.description.slice(0, 155) : product.description;
@@ -78,25 +77,39 @@ const relatedProducts =
     { name: product.name, href: productUrl(id) },
   ]}
 >
-  <link
-    slot="hero-preload"
-    rel="preload"
-    as="image"
-    href={mobileHeader().src}
-    media="(max-width: 767px)"
-    fetchpriority="high"
-  />
-  <div class="item-header">
-    <PageHeader
-      title={design ? 'Design library' : 'Shop Details'}
-      headingTag={design ? 'p' : 'h1'}
-      currentPage={product.name}
-      parentLabel="Shop"
-      parentHref="/shop/"
-    />
-  </div>
+  <nav class="design-nav" aria-label="Design navigation">
+    <div class="container container-2">
+      <a href="/shop/">← All designs</a>
+      <a class="category" href={categoryUrl(product.category)}>{product.category}</a>
+      {live?.group && <a href={categoryUrl(product.category, live.group)}>{live.group}</a>}
+    </div>
+  </nav>
   <section class="shop-section single pt-100 pb-100" data-product={id} data-live={live ? 1 : undefined}>
     <div class="container container-2">
+      <div class="design-summary">
+        <div>
+          {
+            (!code || !product.name.endsWith(' · ' + code)) && (
+              <p class="design-code">{code ? 'Ref. ' + code : productRef(id)}</p>
+            )
+          }
+          <h1>{product.name}</h1>
+        </div>
+        <p class="price">{priceLabel(live?.price ?? null, live?.estimate)}</p>
+        {
+          live?.scope && (
+            <details class="design-scope">
+              <summary>Scope of work</summary>
+              <p>{live.scope}</p>
+              {design && (
+                <small>
+                  Estimate per design. Final pricing depends on measurements, materials and site conditions.
+                </small>
+              )}
+            </details>
+          )
+        }
+      </div>
       <div class="row product-layout">
         <div class="col-lg-6 product-details-wrap">
           <div class="product-details-img">
@@ -131,39 +144,8 @@ const relatedProducts =
           <div class="product-details">
             <div class="product-info">
               <div class="product-inner">
-                <span class="category">
-                  <a href={categoryUrl(product.category)}>{product.category}</a>
-                  {
-                    live?.group && (
-                      <>
-                        {' / '}
-                        <a href={categoryUrl(product.category, live.group)}>{live.group}</a>
-                      </>
-                    )
-                  }
-                </span>
-                {design ? <h1 class="title">{product.name}</h1> : <h2 class="title">{product.name}</h2>}<DesignBoard
-                  id={id}
-                />
-                <p class="design-code">{id.match(/-(\d{5})$/)?.[1] ? 'Ref. ' + id.slice(-5) : productRef(id)}</p>
-                <p class="price">{priceLabel(live?.price ?? null, live?.estimate)}</p>
+                <DesignBoard id={id} />
                 <p class="pricing-desc">{product.description}</p>
-                {
-                  live?.scope && (
-                    <details class="design-scope" open>
-                      <summary>Scope of work</summary>
-                      <>
-                        <p>{live.scope}</p>
-                      </>
-                      {design && (
-                        <small>
-                          Indicative AED estimate per design. Final pricing depends on measurements, materials and site
-                          conditions.
-                        </small>
-                      )}
-                    </details>
-                  )
-                }
                 <details class="specs">
                   <summary>Materials, finishes & dimensions</summary>
                   <p>{tabs[1].text}</p>
@@ -330,7 +312,72 @@ const relatedProducts =
   </div>
   <div class="sticky-enquire-spacer" aria-hidden="true"></div>
   <style>
-    .product-info .category a,
+    .design-nav {
+      padding: 110px 0 10px;
+      background: #211f1b;
+      color: #d9b985;
+    }
+    .design-nav > div {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      column-gap: 14px;
+    }
+    .design-nav a {
+      color: #fff;
+      padding: 11px 0;
+      overflow-wrap: anywhere;
+    }
+    .design-nav a + a {
+      border-left: 1px solid #8a7963;
+      padding: 0 0 0 14px;
+      margin: 10px 0;
+    }
+    .design-nav a:hover,
+    .design-nav a:focus-visible {
+      text-decoration: underline;
+      text-underline-offset: 5px;
+    }
+    .shop-section.single {
+      padding-top: 28px;
+    }
+    .design-summary {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: end;
+      gap: 12px 24px;
+      margin-bottom: 22px;
+    }
+    .design-summary h1 {
+      font: 500 clamp(30px, 3.5vw, 50px)/1.1 var(--tl-ff-heading);
+      margin: 0;
+      text-wrap: balance;
+    }
+    .design-summary .price {
+      color: #76522d;
+      font: 500 clamp(24px, 3vw, 36px)/1.2 var(--tl-ff-heading);
+      margin: 0;
+    }
+    .design-summary .design-scope {
+      grid-column: 1 / -1;
+      margin: 0;
+      padding: 12px 16px;
+    }
+    .design-scope p {
+      max-width: 75ch;
+    }
+    @media (max-width: 991px) {
+      .design-nav {
+        padding: 84px 0 4px;
+        font-size: 14px;
+      }
+      .design-summary {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+        margin-bottom: 16px;
+      }
+    }
+
     .product-list a {
       color: inherit;
       text-decoration: underline;
@@ -342,10 +389,6 @@ const relatedProducts =
     .product-layout .product-info {
       padding-top: 0;
       overflow-wrap: anywhere;
-    }
-    .product-info .product-inner .title {
-      font-size: clamp(30px, 3.5vw, 50px);
-      line-height: 1.15;
     }
     .whatsapp-row {
       margin: 0 0 20px;
@@ -410,18 +453,6 @@ const relatedProducts =
         height: calc(76px + env(safe-area-inset-bottom));
       }
     }
-    .item-header :global(.page-header .page-header-content .title) {
-      font: 400 clamp(36px, 9vw, 80px)/1.1 var(--tl-ff-heading);
-    }
-    .item-header :global(.inner-page) {
-      overflow-wrap: anywhere;
-    }
-    .product-info .product-inner .price {
-      margin-bottom: 16px;
-      padding-bottom: 16px;
-      font: 500 clamp(24px, 3vw, 36px)/1.2 var(--tl-ff-heading);
-      color: #76522d;
-    }
     .portfolio-link a {
       display: inline-block;
       color: #694728;
@@ -440,7 +471,7 @@ const relatedProducts =
       margin: 6px 0;
       line-height: 1.5;
     }
-    .product-inner .title,
+    .design-summary h1,
     .product-list {
       overflow-wrap: anywhere;
     }
@@ -459,12 +490,6 @@ const relatedProducts =
       object-fit: cover;
       width: 76px;
       height: 76px;
-    }
-    .item-header :global(.page-header .page-header-content) {
-      padding: 138px 0 46px;
-    }
-    .item-header :global(.page-header .page-header-content .title) {
-      margin-bottom: 12px;
     }
     .open-photo {
       display: block;
@@ -593,24 +618,11 @@ const relatedProducts =
       .product-layout {
         row-gap: 16px;
       }
-      .product-info .product-inner .title {
-        font-size: 32px;
-      }
-      .item-header :global(.page-header .page-header-content) {
-        padding: 98px 0 18px;
-      }
       :global(body:has(.sticky-enquire-bar) #scroll-percentage.active) {
         bottom: calc(88px + env(safe-area-inset-bottom));
         right: 10px;
         width: 44px;
         height: 44px;
-      }
-      .item-header :global(.page-header) {
-        padding: 0;
-      }
-      .item-header :global(.page-header .page-header-content .title) {
-        font-size: 32px !important;
-        margin-bottom: 10px;
       }
       .sticky-enquire-bar .whatsapp-cta {
         background: #135f46;

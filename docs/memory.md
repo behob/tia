@@ -1,8 +1,10 @@
 # Project memory
 
-[Phases 10 and 11](ux-after-phase-9.md#local-implementation-measurements) are local. Exact Services redirects, responsive page headers, 404 recovery and compact filtered shopping use the existing theme. Shop cache version 11. No migration.
+Phase 12 is local only. Product summaries precede the gallery and Contact opens with direct actions and required fields. Shop cache version 12 requires no migration.
 
-[Phase 9 reporting](shop-admin.md#reconcile-enquiries) is deployed at `01cd8ef`, with no migration. [Release evidence](phase-5-verification.md) confirms production 01cd8ef and staging restored to c0b4b51 after rehearsal. [Mobile verification](phase-8.md) passed. Staff acceptance and a complete reporting window remain open.
+[Phases 10 and 11](ux-after-phase-9.md#local-implementation-measurements) are live at `e7dc1e8`. Exact Services redirects, responsive page headers, 404 recovery and compact filtered shopping use the existing theme. Shop cache version 11. No migration.
+
+[Phase 9 reporting](shop-admin.md#reconcile-enquiries) is deployed at `01cd8ef`, with no migration. [Release evidence](phase-5-verification.md) records the earlier 01cd8ef deployment and staging restored to c0b4b51 after rehearsal. [Mobile verification](phase-8.md) passed. Staff acceptance and a complete reporting window remain open.
 
 Production uses Cloudflare Email Sending only. On 21 December 2026 (Dubai), [end-to-end contact verification](runbook.md#production-contact-verification) passed and the single test enquiry was closed. Keep staging free of mail bindings and form secrets (HTTP 503). [Phase 6 reservations](runbook.md#retry-reconciliation) are on staging at `c0b4b51` with migration 0018. Production D1 also has 0018. The main branch build deploys the Worker. Same-reference retries are blocked during pending and uncertain sends. D1 outages and new references can still duplicate email.
 

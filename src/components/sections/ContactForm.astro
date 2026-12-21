@@ -10,7 +10,7 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
 ---
 
 <form id={id} action="/api/mail" method="post" class="form-horizontal" data-enhanced-form>
-  {(id === 'quote' || Astro.url.pathname.replace(/\/$/, '') === '/contact') && <ProjectBrief />}
+  {id === 'quote' && <ProjectBrief />}
   <input type="hidden" name="studio" />
   <input type="hidden" name="designs" />
   <input type="text" name="company_name" tabindex="-1" autocomplete="off" aria-hidden="true" class="form-trap" />
@@ -73,6 +73,7 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
         required></textarea>
     </div>
   </div>
+  {id === 'enquiry' && Astro.url.pathname.replace(/\/$/, '') === '/contact' && <ProjectBrief afterMessage />}
   <details class="form-group consultation">
     <summary>Request a consultation (optional)</summary>
     <label for={id + '-appointment'}>Preferred date and time in Dubai (UTC+4)</label>
@@ -208,6 +209,11 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
           .join('\n'),
       );
       link.href = url.href;
+      const shortcut = document.querySelector<HTMLAnchorElement>('#contact-chat');
+      if (shortcut) {
+        shortcut.href = link.href;
+        shortcut.dataset.design = link.dataset.design || '';
+      }
     }
     try {
       const draft = JSON.parse(sessionStorage.getItem(key) || '{}');
@@ -215,6 +221,7 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
     } catch {
       /* Storage optional */
     }
+    if (panel instanceof HTMLDetailsElement && fields.some((field) => field.value.trim())) panel.open = true;
     update();
     panel.addEventListener('input', () => {
       update();

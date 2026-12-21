@@ -3,6 +3,7 @@ import ContactForm from '../components/sections/ContactForm.astro';
 import OptimizedImage from '../components/ui/OptimizedImage.astro';
 import Layout from '../layouts/Layout.astro';
 import PageHeader from '../components/ui/PageHeader.astro';
+import { chatLink } from '../lib/shop/quotes';
 import { site } from '../data/site';
 ---
 
@@ -12,56 +13,106 @@ import { site } from '../data/site';
 >
   <PageHeader title="Contact Us" currentPage="Contact Us" />
 
-  <section class="contact-section pt-150 pb-150">
+  <section class="contact-section" aria-labelledby="contact-title">
     <div class="container container-2">
-      <div class="row section-heading-wrap w-100 ml-0">
-        <div class="shape">
-          <OptimizedImage src="/assets/img/shapes/section-heading.webp" alt="shape" loading="lazy" />
+      <nav aria-label="Contact options" class="contact-options">
+        <a href="#enquiry-name">Request a quote</a>
+        <a href={`tel:${site.phoneRaw}`}>Call {site.phone}</a>
+        <a
+          data-chat="contact"
+          id="contact-chat"
+          href={chatLink('Hello TIA Interior, I would like to discuss my project.')}
+          target="_blank"
+          rel="noopener noreferrer">WhatsApp ↗</a
+        >
+      </nav>
+      <div class="contact-page-area">
+        <div class="request-form-wrap">
+          <h2 id="contact-title">Tell us about your project</h2>
+          <ContactForm />
         </div>
-        <div class="col-lg-4 col-md-12">
-          <div class="section-heading mb-0">
-            <h4
-              class="sub-heading"
-              data-text-animation="fade-in-right"
-              data-split="char"
-              data-duration="0.9"
-              data-stagger="0.03"
-            >
-              get in touch
-            </h4>
-          </div>
-        </div>
-        <div class="col-lg-8 col-md-12">
-          <div class="section-heading section-heading-2 mb-0">
-            <h2 class="section-title title-2">Have a Project in <span>Mind? Let's <br /> Make</span> It Happen</h2>
-          </div>
-        </div>
-      </div>
-      <div class="row request-wrap contact-page-area">
-        <div class="col-lg-6">
-          <div class="request-content">
-            <div class="request-item-wrap">
-              <div class="request-item white-content">
-                <span>Address</span>
-                <p>{site.address.split(',').join(', ')}</p>
-              </div>
-              <div class="request-item white-content">
-                <span>Support</span>
-                <a href={`tel:${site.phoneRaw}`}>{site.phone}</a>
-                <a href={`mailto:${site.email}`}>{site.email}</a>
-              </div>
-            </div>
-            <div class="contact-img">
-              <OptimizedImage src="/assets/img/images/contact-img-1.webp" alt="contact" loading="lazy" />
-            </div>
-          </div>
-        </div>
-        <div class="col-lg-6">
-          <div class="request-form-wrap">
-            <ContactForm />
-          </div>
-        </div>
+        <aside aria-label="Studio details">
+          <h2>Dubai studio</h2>
+          <p>{site.address}</p>
+          <a href={`mailto:${site.email}`}>{site.email}</a>
+          <OptimizedImage src="/assets/img/images/contact-img-1.webp" alt="" loading="lazy" />
+        </aside>
       </div>
     </div>
   </section>
 </Layout>
+<style>
+  .contact-section {
+    padding: clamp(24px, 4vw, 64px) 0 70px;
+  }
+  .contact-options {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 32px;
+  }
+  .contact-options a {
+    padding: 12px 20px;
+    border: 1px solid #806344;
+    border-radius: 30px;
+    color: #30251b;
+    font-weight: 500;
+  }
+  .contact-options a:first-child,
+  .contact-options a:hover {
+    background: #30251b;
+    color: white;
+  }
+  #contact-chat {
+    background: #135f46;
+    color: white;
+    border-color: #135f46;
+  }
+  .contact-page-area {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: clamp(32px, 6vw, 100px);
+    align-items: start;
+  }
+  h2 {
+    font-size: clamp(28px, 3vw, 42px);
+    margin: 0 0 20px;
+  }
+  aside a {
+    color: #624322;
+    text-decoration: underline;
+  }
+  aside :global(img) {
+    display: block;
+    margin-top: 24px;
+    width: 100%;
+    height: auto;
+    border-radius: 16px;
+  }
+  .contact-section .request-form-wrap :global(.form-item .form-control) {
+    color: #28241f;
+    border: 1px solid #b8aea0;
+    border-radius: 12px;
+  }
+  .contact-section .request-form-wrap :global(.form-item .form-control::placeholder) {
+    color: #676057;
+  }
+  .contact-section :global(#enquiry-name) {
+    scroll-margin-top: 150px;
+  }
+  .contact-section :global(:focus-visible) {
+    outline: 3px solid #80572c;
+    outline-offset: 3px;
+  }
+  @media (max-width: 991px) {
+    .contact-page-area {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .contact-options a {
+      padding: 12px;
+      font-size: 14px;
+      text-align: center;
+      flex: auto;
+    }
+  }
+</style>
