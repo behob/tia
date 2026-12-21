@@ -1,3 +1,4 @@
+import { checkBathroomResults } from '../filter-readiness.mjs';
 import { checkCrm } from './crm.mjs';
 import { checkStudio } from './studio.mjs';
 import { checkBlog } from './blog.mjs';
@@ -462,6 +463,14 @@ try {
   const adminThumb = await fetch(api + '?image=' + uploadId + '&thumb', { headers });
   assert.equal(adminThumb.status, 200);
   assert.deepEqual(Buffer.from(await adminThumb.arrayBuffer()), thumbBytes);
+  const blocked = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  await blocked.route('**/api/shop/catalogue?cards=1', (route) => route.abort());
+  await blocked.goto(base + '/shop/?category=Bathroom');
+  await assert.rejects(checkBathroomResults(blocked), /Live filters unavailable/);
+  await blocked.unrouteAll();
+  await blocked.reload();
+  await checkBathroomResults(blocked);
+  await blocked.close();
   const visitor = await browser.newPage();
   visitor.setDefaultTimeout(9000);
   await visitor.addInitScript(() => {
@@ -1118,7 +1127,13 @@ try {
         url.searchParams.get('follow') === follow,
     );
   };
+  const reconciliation = page.locator('#enquiry-reconciliation');
+  await reconciliation.locator('summary').click();
+  const totalsBeforeFilter = await reconciliation.innerText();
+  assert.match(totalsBeforeFilter, /Acceptance receipts/i);
   await apply('LATE', 'new', 'overdue');
+  await reconciliation.locator('summary').click();
+  assert.equal(await reconciliation.innerText(), totalsBeforeFilter);
   assert.equal(await leads.locator('summary').count(), 25);
   await leads.getByText('Next enquiries').click();
   await page.waitForURL(/leads=2/);

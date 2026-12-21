@@ -1,5 +1,20 @@
 # Phase 5 release evidence
 
+## Release verification and staging rehearsal, 21 December 2026
+
+GitHub push CI passed for `a9e5a1295e55add73fa3c8d58efb6c4d7ffa8de7`. Successful Cloudflare main build `e956e3a9-1ed2-470c-b42d-30b37bd9b008` logged production Worker `06f57476-ae88-4bbb-8798-ca668b6bedd3`, serving 100%. Both D1 ledgers match all 18 local filenames. Both have the receipt cleanup and enquiry demand triggers. Both sites passed public rendering, cache revalidation, R2 media, sitemaps, studio attribution and signed-out admin checks with 1,404 products. Staging returned 503 for a synthetic mail request without a token.
+
+With staging edits paused and a private staging D1 export saved, the approved rehearsal switched only Worker traffic. Staging smoke passed at each step.
+
+| Stage | Version at 100% | Deployment |
+| --- | --- | --- |
+| Roll back to 85d83d8 | `f554bf3d-e0f4-4fa4-9e21-5af6600cadc6` | `48223e66-b2af-4f65-8549-5f75cf03ed7a` |
+| Restore c0b4b51 | `48c59c60-0411-4a53-add2-51d3bf37bbab` | `7a82246d-c4b7-4443-9dba-f49b703abdc3` |
+
+The final deployment read confirmed 100% on the original staging version. Neither version binds mail. No database restore, production deployment or live email. The release operator rehearsal below is complete for c0b4b51.
+
+Local Phase 9 changes on top of a9e5a12 passed Node 24.24.0 verify, synthetic restore and shop integration, including two-tab quotation conflicts, PDF output, recovery and blocked-index detection. The mocked outage case reproduced two sends when reservations were unavailable. The availability policy is unchanged. [Mobile results](phase-8.md) cover deployed a9e5a12. Phase 9 remains local. Staff sign-in and acceptance, live verification of future releases and the studio's outage decision remain separate.
+
 ## Phase 5–6 recheck on 21 December 2026
 
 Base `12f0be4342f8c0eae8e9d69b153e28d8d7fe7171` plus local test changes. Git blobs for reproduction are `792beedbe500561898a7c6ceed718c4f92dea611` (concurrency test) and `2aa69c626d6b51277b88ee8c04f94543cfe36d44` (D1 fixture). Node 24.21.0 on Windows with installed dependencies and the CI Turnstile test key.
@@ -50,10 +65,10 @@ Staging had assets, KV, D1 and R2 only. A synthetic form POST returned 503. Cont
 
 ## Remaining release gates
 
-1. Release operator — [staging deployment and media comparison](runbook.md#retry-reconciliation) completed for the subsequent candidate `c0b4b51`. Pause editing, rehearse [Worker rollback](runbook.md#rollback) and return to that candidate, recording versions and smoke results at each step. Keep D1 and R2 intact.
+1. Release operator — [staging deployment and media comparison](runbook.md#retry-reconciliation) completed for the subsequent candidate `c0b4b51`. The 21 December rehearsal above closed the rollback gate for this version.
 2. Studio lead — staging deliberately denies admin access. Use an approved Access-protected test environment with synthetic records for staff sign-in, CRM, quote conflicts, print and publishing acceptance. Do not install local test keys remotely. Record staff approval separately from automated tests.
 3. Owner — decide MFA enrolment and recovery before changing sign-in, main branch bypass before changing release permissions, and retention and access before storing private backup copies. Existing policies remain unchanged.
 
 ## Phase 6 regression
 
-Run `node --test scripts/test-form-concurrency.mjs` with Node 24. Two overlapping valid requests with one reference and distinct verification tokens triggered two mocked sends. The expected single-send assertion fails on this candidate. The subsequent [Phase 6 fix](tasks.md#phase-6-enquiry-reservations) added this test to CI through `npm run test:forms`. No real provider was contacted.
+Run `node --test scripts/test-form-concurrency.mjs` with Node 24. Two overlapping valid requests with one reference and distinct verification tokens triggered two mocked sends. The expected single-send assertion failed on the earlier candidate. The subsequent [Phase 6 fix](tasks.md#phase-6-enquiry-reservations) added this test to CI through `npm run test:forms`. No real provider was contacted.

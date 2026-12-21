@@ -1,36 +1,11 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { localD1 } from './local-d1.mjs';
 import test from 'node:test';
-import { getPlatformProxy, unstable_splitSqlQuery } from 'wrangler';
 import { handleForm } from '../src/lib/formHandlers.ts';
 import { markUncertain, reserveForm } from '../src/lib/formReservations.ts';
 
 test('overlapping submissions with one reference send and record only one enquiry', async (t) => {
-  // Keep local D1 independent of the shared Wrangler dev registry and its permissions.
-  const registry = mkdtempSync(join(tmpdir(), 'tia-forms-'));
-  const previous = process.env.CLOUDFLARE_DEV_REGISTRY_PATH;
-  process.env.CLOUDFLARE_DEV_REGISTRY_PATH = registry;
-  let proxy;
-  t.after(async () => {
-    if (previous === undefined) delete process.env.CLOUDFLARE_DEV_REGISTRY_PATH;
-    else process.env.CLOUDFLARE_DEV_REGISTRY_PATH = previous;
-    await proxy?.dispose();
-    rmSync(registry, { recursive: true, force: true });
-  });
-  proxy = await getPlatformProxy({
-    configPath: 'scripts/wrangler.forms.json',
-    persist: { path: join(registry, 'state') },
-    remoteBindings: false,
-  });
-  const db = proxy.env.SHOP_DB;
-  for (const file of readdirSync('migrations')
-    .filter((name) => name.endsWith('.sql'))
-    .sort()) {
-    const sql = readFileSync('migrations/' + file, 'utf8');
-    await db.batch(unstable_splitSqlQuery(sql).map((statement) => db.prepare(statement)));
-  }
+  const db = await localD1(t);
   const reference = crypto.randomUUID();
   const tokens = [];
   const provider = Promise.withResolvers();
@@ -54,7 +29,13 @@ test('overlapping submissions with one reference send and record only one enquir
     await db.prepare("INSERT INTO accepted_forms VALUES(?, '2026-12-01')").bind(ref).run();
     await db.prepare("INSERT INTO enquiries(reference,received,designs) VALUES(?, '2026-12-01','[]')").bind(ref).run();
   };
-  const submit = (token, ref = reference, mail = env.CONTACT_MAIL, save = capture) =>
+  const submit = (
+    token,
+    ref = reference,
+    mail = env.CONTACT_MAIL,
+    save = capture,
+    reserve = (id) => reserveForm(db, id),
+  ) =>
     handleForm(
       new Request('https://example.test/api/mail', {
         method: 'POST',
@@ -71,7 +52,7 @@ test('overlapping submissions with one reference send and record only one enquir
       { ...env, CONTACT_MAIL: mail },
       verify,
       save,
-      (id) => reserveForm(db, id),
+      reserve,
       (id) => markUncertain(db, id),
     );
 
@@ -150,4 +131,20 @@ test('overlapping submissions with one reference send and record only one enquir
     },
   };
   assert.equal(await reserveForm(failedStatusRead, interrupted), 'uncertain');
+
+  // Availability policy: two retries can both send if no reservation can be read or written.
+  let outageSends = 0;
+  const outage = crypto.randomUUID();
+  const unavailable = async () => {
+    throw new Error('D1 offline');
+  };
+  const mail = { send: async () => ({ messageId: String(++outageSends) }) };
+  const replies = await Promise.all(
+    ['retry-a', 'retry-b'].map((token) => submit(token, outage, mail, unavailable, unavailable)),
+  );
+  assert.deepEqual(
+    replies.map((r) => r.status),
+    [200, 200],
+  );
+  assert.equal(outageSends, 2);
 });

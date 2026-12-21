@@ -38,3 +38,11 @@ The preload saved 514 ms (35%) on filtered results with a 56 ms increase in medi
 Availability and the Enquiries tab previously omitted the chosen quantity. Contact links now carry the same validated quantity and reference as quick quote, including after legacy product refresh. Keep private notes out of URLs. The full contact form, reviewable WhatsApp draft and no-JS enquiry form remain available.
 
 After deployment run `npm run audit:performance` against the public site. Compare the new filter readiness mark with future runs using the same network profile. The controlled experiment above uses a different profile. Check a gallery-heavy public project once available.
+
+## Production recheck after a9e5a12
+
+21 December 2026. The audit now requires the readiness mark, removal of the loading state and a visible matching Bathroom card. It records failed samples and exits unsuccessfully if any filtered run fails. The shop integration suite blocks the index, expects the check to reject the fallback and reloads with the index restored.
+
+Three fresh contexts per route with the public profile above. All 18 loads passed. Median LCP in milliseconds was 632 Home, 988 article, 1,124 Contact, 984 Bathroom, 976 vanity and 1,004 Luxury Skyline. All median CLS and blocking times were zero. The slowest route median had 1,376 ms of headroom against the 2.5 s lab goal. Bathroom readiness took 1,064, 1,233 and 1,784 ms. An earlier batch measured a 1,468 ms median. The prior public baseline had no readiness mark. Do not infer a speedup from these runs or compare them directly to throttled replay.
+
+With reduced motion at 390 and 1440 px, keyboard activation opened the quote drawer, quantity 3 and the design reference survived across four contact links, Escape restored focus and the page stayed within the viewport. No form was sent. Gallery-heavy timing and field percentiles remain unverified.

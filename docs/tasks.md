@@ -1,16 +1,22 @@
 # Tasks and progress
 
+## Phase 9 reporting and release checks
+
+Implemented locally from the [audit](audit-a9e5a12.md). [Reconcile enquiries](shop-admin.md#reconcile-enquiries) compares existing daily activity, acceptance receipts and leads in two 30-day windows. Fixed-clock D1 coverage runs via `npm run test:reporting` in verify. Filters preserve report totals. [Mobile results](phase-8.md) and [release evidence](phase-5-verification.md) cover the deployed baseline and staging rehearsal.
+
+Production aggregate checks on 21 December found the earliest form starts, leads and receipts on 20 December and source-tracked chat activity on 21 December. No receipts lacked leads at inspection. A complete comparison is premature. Proposed first full calendar review is January 2027 after month end, subject to coverage and staff confirmation. Qualification rule, target, experiment, owner and review date remain TBD.
+
 ## Phase 7 portfolio review
 
 [Review sheet and owner decisions](portfolio-review.md) cover 16 listed projects and one standalone detail. CONTENT-001 remains open. Repeated names now use full dates on listing cards and ambiguous sector links lead to the portfolio overview. Keep all records pending until the studio confirms project identity, measurements, photo assignments and permissions.
 
-Start with the [current audit and phase priorities](audit-12f0be4.md) and [Phase 5–6 recheck](phase-5-verification.md). The local concurrency stall is resolved. Both remote ledgers match migration 0018. Worker rollback rehearsal, source attribution, staff acceptance and owner decisions remain open.
+Start with the [current audit and phase priorities](audit-12f0be4.md) and [Phase 5–6 recheck](phase-5-verification.md). The local concurrency stall is resolved. Both remote ledgers match migration 0018. Staff acceptance and owner decisions remain open.
 
 See the [audit and proposed Phases 5–9](next-five-phases.md) for the next implementation sequence after Phase 4. Phase 5 is in progress. The [candidate checks and open release gates](phase-5-verification.md) include the Phase 6 regression that reproduced two mocked sends.
 
 ## Phase 6 enquiry reservations
 
-Implemented locally. [Migration 0018 and the rollout procedure](runbook.md#retry-reconciliation) protect same-reference retries while D1 is available. The regression moved from two mocked sends to one, with a single receipt, lead and demand increment in ephemeral D1. CI runs it through `npm run verify` → `npm run test:forms`. Local verification, restore and shop integration passed on Node 24. The focused form suite also passed lost acknowledgement and failed status read cases. Staging migration and deployment passed at `c0b4b51`. Production backup, restore verification and migration 0018 passed. Check the Cloudflare build for the main branch rollout.
+Implemented locally. [Migration 0018 and the rollout procedure](runbook.md#retry-reconciliation) protect same-reference retries while D1 is available. The regression moved from two mocked sends to one, with a single receipt, lead and demand increment in ephemeral D1. CI runs it through `npm run verify` → `npm run test:forms`. Local verification, restore and shop integration passed on Node 24. The focused form suite also passed lost acknowledgement and failed status read cases. Staging migration and deployment passed at `c0b4b51`. Production backup, restore verification and migration 0018 passed. The main branch rollout was verified at a9e5a12.
 
 ## Conversion and content review
 

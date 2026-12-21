@@ -18,7 +18,8 @@ const peak = Math.max(1, ...(data?.summary.flatMap((r) => [r.current, r.previous
     <summary>Monthly pipeline by source</summary>
     <p>
       Enquiries received in the last six calendar months, including this month. Current status by Dubai receipt month.
-      CRM and WhatsApp leads are entered by staff. Values are estimates, exclude missing amounts and do not represent payments.
+      CRM and WhatsApp leads are entered by staff. Values are estimates, exclude missing amounts and do not represent
+      payments.
     </p>
     {
       months?.length ? (
@@ -50,7 +51,32 @@ const peak = Math.max(1, ...(data?.summary.flatMap((r) => [r.current, r.previous
           Last 30 Dubai days including today compared with the preceding 30. Saves count additions. WhatsApp clicks
           indicate interest. Confirmed and won counts below cover forms only, grouped by receipt date.
         </p>
-        <p>Save and chat source tracking starts with this release. Earlier days have no samples for those metrics.</p>
+        <details id="enquiry-reconciliation">
+          <summary>Reconcile enquiries</summary>
+          <p>
+            Each column covers 30 Dubai days. Form starts count first edits. WhatsApp clicks count outbound links,
+            including links outside the source breakdown. Staff log conversations separately. These counts cannot
+            identify individual journeys.
+          </p>
+          <div class="chart">
+            <>
+              <strong>Measure</strong>
+              <strong>Last 30</strong>
+              <strong>Prior 30</strong>
+            </>
+            {data.reconciliation.map((row) => (
+              <>
+                <span>{row.label}</span>
+                <span>{row.current}</span>
+                <span>{row.previous}</span>
+              </>
+            ))}
+          </div>
+          <p>
+            Check missing leads against the inbox in <a href="#leads">Studio enquiries</a>. Recovery keeps the original
+            receipt date. Older forms may predate receipts. Never resend a form to reconcile these counts.
+          </p>
+        </details>
         <div class="chart">
           <>
             <strong>Activity</strong>

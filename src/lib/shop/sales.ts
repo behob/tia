@@ -1,4 +1,4 @@
-import { dubaiDay } from '../conversions';
+import { dubaiDay } from '../conversions.ts';
 
 const sources = ['card', 'detail', 'sticky', 'board', 'quote', 'floating', 'contact'];
 export async function recordAction(db: D1Database, signal: string, id: string) {
@@ -56,11 +56,20 @@ export async function salesReport(db: D1Database) {
   const [signals, designs] = await db.batch<Metric | Ranked>([
     db
       .prepare(
-        `WITH totals AS (
+        `WITH activity AS (
  SELECT day,action AS label,count FROM shop_actions WHERE day>=date(?1,'-59 days')
  UNION ALL SELECT day,event,count FROM design_demand WHERE day>=date(?1,'-59 days') AND event IN ('view','sent','intent')
+ UNION ALL SELECT day,event,count FROM conversion_counts WHERE day>=date(?1,'-59 days') AND event IN ('enquiry_start','enquiry_exit','whatsapp')
+ ), leads AS (
+ SELECT received AS day,'receipt' AS label,1 AS count FROM accepted_forms WHERE received>=date(?1,'-59 days')
+
+ UNION ALL SELECT received,'missing',1 FROM accepted_forms a WHERE received>=date(?1,'-59 days')
+   AND NOT EXISTS(SELECT 1 FROM enquiries e WHERE e.reference=a.reference AND e.source='form')
+ UNION ALL SELECT received,'unmatched',1 FROM enquiries e WHERE source='form' AND received>=date(?1,'-59 days')
+   AND NOT EXISTS(SELECT 1 FROM accepted_forms a WHERE a.reference=e.reference)
+ UNION ALL SELECT received,'manual-' || source,1 FROM enquiries WHERE source IN ('whatsapp','crm') AND received>=date(?1,'-59 days')
  UNION ALL SELECT received,status,1 FROM enquiries WHERE source='form' AND received>=date(?1,'-59 days') AND status IN ('confirmed','won')
- )
+ ), totals AS (SELECT * FROM activity UNION ALL SELECT * FROM leads)
  SELECT label,sum(CASE WHEN day>=date(?1,'-29 days') THEN count ELSE 0 END) AS current,
  sum(CASE WHEN day<date(?1,'-29 days') THEN count ELSE 0 END) AS previous
  FROM totals WHERE day<=?1 GROUP BY label`,
@@ -99,6 +108,16 @@ export async function salesReport(db: D1Database) {
       total('Form enquiries', ['sent']),
       total('Confirmed forms', ['confirmed']),
       total('Won forms', ['won']),
+    ],
+    reconciliation: [
+      total('Form starts', ['enquiry_start']),
+      total('Exited before confirmation', ['enquiry_exit']),
+      total('Acceptance receipts', ['receipt']),
+      total('Receipts missing a form lead', ['missing']),
+      total('Form leads without a receipt', ['unmatched']),
+      total('Site-wide WhatsApp clicks', ['whatsapp']),
+      total('WhatsApp leads logged by staff', ['manual-whatsapp']),
+      total('CRM leads logged by staff', ['manual-crm']),
     ],
     sources: sources.map((source) => total(source)),
     lists: [

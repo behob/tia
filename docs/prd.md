@@ -99,3 +99,7 @@ After matching an accepted receipt to the inbox, staff can recover one missing f
 Staff can reserve a new URL from a blank page or a text copy, manage publication and ordering, reuse approved photos and recover the preceding text. Keep draft-only media private. Support featured projects, category navigation and keyboard, touch and zoom access to project photos.
 
 Visitors can carry a selected project or service into a guided enquiry and review a WhatsApp draft. Keep contact details out of tab storage and event analytics. Track accepted forms missing lead metadata. Staff can prepare itemised, versioned AED estimates for open enquiries and print a saved revision. Saving must preserve earlier revisions, reject stale writes and never send a message.
+
+### Enquiry reconciliation
+
+Staff can compare the latest 30 Dubai days with the preceding 30 independently of lead filters. Show form activity, unmatched receipts and leads, outbound WhatsApp clicks and staff-entered conversations separately. Preserve receipt-month attribution when a lead is recovered or won later. Use existing aggregate events without visitor-level matching. Qualification criteria and targets remain TBD.

@@ -1,4 +1,4 @@
-import { dubaiDay } from '../conversions';
+import { dubaiDay } from '../conversions.ts';
 
 export const statuses = ['new', 'contacted', 'confirmed', 'won', 'closed'];
 export const lostReasons = ['budget', 'timing', 'scope', 'unresponsive', 'other'];

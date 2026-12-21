@@ -133,3 +133,13 @@ In **Studio enquiries**, match a missing form reference against the inbox and ch
 Use **Quotation** on the CRM card or **Itemised quotation** under Studio enquiries. For an open enquiry, enter up to 30 lines with whole quantities from 1 to 9,999 and AED unit prices. Apply an optional fixed AED discount up to the subtotal. Set validity and an optional follow-up in Dubai dates. Keep personal information out of line items. Saving updates the estimate and follow-up. Mark sent or negotiating separately after contacting the customer.
 
 Print the saved revision or select Save as PDF in the browser. Review the revision, expiry and print preview before sharing. Disable browser headers and footers to omit the private dashboard URL. Older revisions remain available after CRM contact details are erased. Won and closed records are read-only for quotations. Pipeline value sums recorded estimates on open leads. Lost reasons cover closed enquiries. The 30-day win share uses current status grouped by receipt date. Start and exit counts are directional page events. A visitor can leave for WhatsApp without completing a form.
+
+### Reconcile enquiries
+
+Open **Sales activity → Reconcile enquiries**. The two columns cover today in Dubai plus the preceding 29 days, and the 30 days before that. List filters only narrow the enquiry list. Monthly pipeline groups current outcomes by original receipt month. A December enquiry won in January still belongs to December.
+
+- Form starts count first edits in instrumented forms. A guide opened without an edit has no start event. Site-wide WhatsApp clicks and the source breakdown overlap. Do not add them or treat them as conversations.
+- Compare acceptance receipts with form leads. Equal totals can hide different missing references. Check both unmatched rows. For a missing lead, match its reference in the studio inbox before recovery. Recovery retains the receipt date and counts once. A lead without a receipt can predate receipt logging or reflect a failed write. Never resend to repair reporting.
+- Keep manually logged WhatsApp and CRM leads separate. A dash means no priced value was available. AED 0 is an explicit value.
+
+For a review, record the Dubai date range, totals by source, unmatched counts and current outcomes without customer details. Confirm a qualification rule and review window with the studio before selecting a change. Record the owner, one measure, comparison period and review date. Partial tracking windows cannot establish a baseline.

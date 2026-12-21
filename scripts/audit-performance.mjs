@@ -1,3 +1,4 @@
+import { checkBathroomResults } from './filter-readiness.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { chromium } from '@playwright/test';
@@ -32,6 +33,7 @@ const median = (values) => {
 
 const browser = await chromium.launch();
 const pages = [];
+const failures = [];
 
 try {
   for (const route of routes) {
@@ -83,10 +85,18 @@ try {
       });
 
       const url = new URL(route, baseUrl).href;
+      const filtered = route === '/shop/?category=Bathroom';
       const response = await page.goto(url, { waitUntil: 'load' });
       if (!response?.ok()) throw new Error(`${route} returned ${response?.status()}`);
       await page.waitForTimeout(2500);
 
+      if (filtered) {
+        try {
+          await checkBathroomResults(page);
+        } catch (error) {
+          failures.push({ route, run, reason: error.message });
+        }
+      }
       const sample = await page.evaluate(() => {
         const navigation = performance.getEntriesByType('navigation')[0];
         const fcp =
@@ -184,6 +194,7 @@ const report = {
     viewport: '390x844 at device scale factor 1, mobile/touch emulation',
   },
   pages,
+  failures,
 };
 
 mkdirSync(dirname(outputPath), { recursive: true });
@@ -191,6 +202,7 @@ writeFileSync(outputPath, `${JSON.stringify(report, null, 2)}\n`);
 
 for (const page of pages) {
   const metrics = page.medians;
+  if (metrics.filtersReadyMs != null) console.log(page.route, 'filters ready (ms)', metrics.filtersReadyMs);
   const sources = new Set(page.samples.flatMap((sample) => sample.deprecations));
   if (sources.size) console.warn(page.route, 'deprecated API sources', [...sources]);
   console.log(
@@ -199,3 +211,7 @@ for (const page of pages) {
   );
 }
 console.log(`Performance baseline written to ${outputPath}`);
+if (failures.length) {
+  console.error(failures);
+  process.exitCode = 1;
+}
