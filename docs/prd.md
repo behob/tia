@@ -103,3 +103,7 @@ Visitors can carry a selected project or service into a guided enquiry and revie
 ### Enquiry reconciliation
 
 Staff can compare the latest 30 Dubai days with the preceding 30 independently of lead filters. Show form activity, unmatched receipts and leads, outbound WhatsApp clicks and staff-entered conversations separately. Preserve receipt-month attribution when a lead is recovered or won later. Use existing aggregate events without visitor-level matching. Qualification criteria and targets remain TBD.
+
+### Responsive headers and filtered designs
+
+Long page titles must fit the viewport. Unknown URLs retain a noindex 404 with usable navigation. For the Bathroom query at 390 × 844 and 1440 × 900, the first matching image must decode and show at least 120 vertical pixels without scrolling. Keep ordinary category navigation when scripts are unavailable.

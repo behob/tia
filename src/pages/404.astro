@@ -1,5 +1,5 @@
 ---
-import OptimizedImage from '../components/ui/OptimizedImage.astro';
+import PageHeader from '../components/ui/PageHeader.astro';
 import Layout from '../layouts/Layout.astro';
 ---
 
@@ -8,25 +8,47 @@ import Layout from '../layouts/Layout.astro';
   description="The page you are looking for could not be found."
   robots="noindex, nofollow"
 >
-  <section class="error-section pt-150 pb-130">
-    <div class="container container-2">
-      <div class="error-content text-center">
-        <div class="error-img mb-50">
-          <OptimizedImage src="/assets/img/images/error-img-1.webp" alt="error" loading="lazy" />
-        </div>
-        <div class="section-heading text-center align-items-center mb-0">
-          <h1 class="section-title"><span>Oops!</span> Page Not Found!</h1>
-          <p>
-            We searched everywhere but couldn't find what you're looking for. <br /> Let's find a better place for you to
-            go.
-          </p>
-          <div class="error-btn mt-30">
-            <a href="/" class="tl-primary-btn"
-              >Back to Home <span class="icon"><i class="fa-regular fa-arrow-right"></i></span></a
-            >
-          </div>
-        </div>
-      </div>
-    </div>
+  <PageHeader title="Page Not Found" currentPage="404" />
+  <section class="recovery" aria-label="Find another page">
+    <p>The page may have moved. Explore our designs or contact the studio for help.</p>
+    <nav aria-label="Suggested pages">
+      <a href="/shop/">Browse designs</a>
+      <a href="/contact/">Contact the studio</a>
+      <a href="/">Back to home</a>
+    </nav>
   </section>
 </Layout>
+
+<style>
+  .recovery {
+    text-align: center;
+    padding: clamp(3rem, 7vw, 6rem) 1rem;
+  }
+  p {
+    max-width: 42ch;
+    margin: 0 auto 2rem;
+    font-size: 1.125rem;
+    color: #403931;
+  }
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+  }
+  a {
+    padding: 12px 22px;
+    border: 1px solid #806344;
+    color: #30251b;
+    border-radius: 30px;
+  }
+  a:first-child,
+  a:hover {
+    background: #30251b;
+    color: white;
+  }
+  a:focus-visible {
+    outline: 3px solid #80572c;
+    outline-offset: 4px;
+  }
+</style>

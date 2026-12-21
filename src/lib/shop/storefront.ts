@@ -253,6 +253,13 @@ function browse(grid: HTMLElement) {
     search.update(filtered, candidates);
     const count = filtered.length,
       pages = Math.ceil(count / size);
+    const compact = !!(chips.childElementCount || sort.value || page > 1);
+    grid.toggleAttribute('data-filtered', compact);
+    grid.querySelector<HTMLElement>('.library-title h2')!.textContent =
+      type.value || (cats.length === 1 ? cats[0] : compact ? 'Design results' : 'Design library');
+    grid.querySelector<HTMLElement>('#design-count')!.textContent = compact
+      ? count + (count === 1 ? ' design' : ' designs')
+      : '';
     page = Math.max(1, Math.min(page, pages));
     const offset = (page - 1) * size;
     empty.hidden = count > 0;
@@ -428,6 +435,7 @@ async function refresh() {
       apply(await loadCards());
       performance.mark('shop-filters-ready');
     } catch {
+      grid.removeAttribute('data-filtered');
       loading.textContent = 'Live filters unavailable. Browse the designs below or reload to retry.';
       loading.hidden = false;
     } finally {

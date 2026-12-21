@@ -35,3 +35,7 @@
 /gallary-1/ /gallery-1/ 301
 /gallary-2 /gallery-2/ 301
 /gallary-2/ /gallery-2/ 301
+
+# Services listing alias (leave detail routes untouched)
+/services /service/ 301
+/services/ /service/ 301

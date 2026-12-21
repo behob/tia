@@ -77,6 +77,7 @@ const redirects = new Map(
 );
 
 const redirectDestinations = new Map([
+  ['/services', '/service/'],
   ['/gallary-1', '/gallery-1/'],
   ['/gallary-2', '/gallery-2/'],
   ['/index-2', '/spaces/apartments/'],
@@ -112,7 +113,7 @@ for (const [source, destination] of redirectDestinations) {
     }
   }
 
-  if (!source.startsWith('/gallary-')) {
+  if (source !== '/services' && !source.startsWith('/gallary-')) {
     const fallback = readFileSync(join(distDir, source, 'index.html'), 'utf8');
     if (!fallback.includes('content="0;url=' + destination + '"')) {
       throw new Error('Static redirect does not match Cloudflare: ' + source);

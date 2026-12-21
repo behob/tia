@@ -585,6 +585,13 @@ try {
         await tab.setViewportSize({ width, height: 900 });
         if (await tab.evaluate(() => document.documentElement.scrollWidth > innerWidth))
           issues.push(path + ' overflow at ' + width);
+        if (await tab.evaluate(() => {
+          const title = document.querySelector('.page-header-content .title');
+          if (!title) return false;
+          const range = document.createRange();
+          range.selectNodeContents(title);
+          return [...range.getClientRects()].some((rect) => rect.left < -1 || rect.right > innerWidth + 1);
+        })) issues.push(path + ' clipped heading at ' + width);
       }
     }
     await tab.close();

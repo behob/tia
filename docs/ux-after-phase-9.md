@@ -1,0 +1,60 @@
+# Interface and experience audit after Phase 9
+
+Production 01cd8ef, 21 December 2026. Proposed work, preserving the [studio design direction](design.md). No live changes. Effort ranges assume one developer and exclude content approvals.
+
+## Evidence and scope
+
+Chromium at 390 × 844 and 1440 × 900, first views and selected scroll positions. Compared Home, Bathroom results, Pebble vanity 01001, Contact, residential portfolio, Luxury Skyline, Architectural Design and the missing /services/ path. Also checked the real /service/ listing at 390. Positions are approximate CSS pixels from page top on unanchored visits. Auditing blocked non-GET requests. The admin findings use the signed-in Phase 9 check and current source. This was a walkthrough, without user sessions, field analytics or a comprehensive accessibility review.
+
+## Phase 10 — Fix visible defects and navigation recovery (1–2 days)
+
+- On [Architectural Design](https://tiadecors.com/services/architectural-design/) the heading reached x=468 at 390 px. The right edge was cut off even though document width was 390. Adjust the shared PageHeader type scale, wrapping and padding. Include long studio-authored titles. Test text bounds against clipping ancestors in the interaction audit. Checking document width alone misses this defect.
+- [The plural services path](https://tiadecors.com/services/) returned 404 with a large grey 670X320 placeholder and white navigation on a pale background. The actual [Services listing](https://tiadecors.com/service/) returned 200. Redirect only the exact plural listing variants to the canonical listing. Preserve detail routes. Remove the placeholder in src/pages/404.astro, use a legible header and offer Home, Designs and Contact.
+- Exit when headings are complete at 320, 375, 390, 768 and 1440 px and 200% text zoom. Check keyboard focus and contrast on a genuine missing URL, which must retain 404 and noindex.
+
+## Phase 11 — Bring matching designs into view (2–3 days)
+
+[Bathroom](https://tiadecors.com/shop/?category=Bathroom) had a 950 ms median readiness mark at release. The first card started at y=945 on phone and 1,073 on desktop. Shop banner, Design library intro, photo shortcuts and category chips consume the opening screen. Both widths hide the results people requested.
+
+Keep the visual room browser for unfiltered exploration. On filtered arrivals show one active category heading with count, compact search and sorting, removable filters and one accessible change-room control. Collapse extra shortcuts and explanatory copy. Avoid adding another fixed bar. Keep mood board access and existing category landing links.
+
+Exit when a matching image has at least 120 px visible on both tested screens without scrolling. Assert viewport intersection alongside readiness. Retest empty results, index failure, back navigation, filter removal, no-JS category links and focus return. Compare with the same three-run lab profile, without claiming conversion gains.
+
+## Phase 12 — Give buyers context before they request a quote (2–3 days)
+
+On [Pebble vanity](https://tiadecors.com/shop/p/design-pebble-bathroom-vanity-01001/) the mobile sticky actions appear before the product heading at y=1,032. The generic Design library banner duplicates the breadcrumb. Replace it with a compact back link, product title, AED estimate and a short scope disclosure above the uncropped gallery. Keep the existing sticky actions. On cards and in the saved board use consistent wording for saving and comparing. Show how to compare once two designs are selected.
+
+On [Contact](https://tiadecors.com/contact/) the first name input starts at y=2,369, after a large banner, information and image. Existing direct quote links already use #enquiry. For ordinary visits add an immediate jump to the form beside phone and WhatsApp, move decorative imagery below contact options and give the first field a clear focus destination.
+
+Exit when name and estimate are visible on first phone view, one action reaches the form, and a two-design quote retains both references, quantities and source. Check editing after failure, keyboard dismissal, no-JS fallback, zoom and draft review without sending messages.
+
+## Phase 13 — Lead with studio work and service scope (3–5 days)
+
+Home measured about 18,727 px on mobile. Preserve its quote action and add a persistent secondary Browse designs link on the first slide. Move a small selection of approved project photography near the top. Merge repetitive service previews only after auditing their destination links.
+
+On Architectural Design, Other Services begins at y=561 while What the service covers starts at y=2,358. Put the short scope and project action ahead of sibling navigation on phones. On [Luxury Skyline](https://tiadecors.com/portfolio/luxury-skyline-residential/) the first project photograph begins at y=998. Replace the repeated banner with project photography and a compact fact summary. Correct the confusing Architect / Project Type alignment. Preserve project slugs and pending status. Use the [owner review sheet](portfolio-review.md) before changing claims or assigning new images.
+
+Exit when visitors can reach designs and quotes from the first slide, see the selected service before alternatives and see project imagery in the first phone screen. Retest all 34 original routes and preserve enquiry attribution.
+
+## Phase 14 — Simplify studio follow-up (2–3 days)
+
+The signed-in overview stacks products, conversions, demand, sales, leads and activity. Reconciliation is a closed disclosure. Filtering to new correctly changed two leads to one without changing any reconciliation measure. Preserve that behavior.
+
+Add a direct Reconcile enquiries navigation item that opens and focuses the disclosure. Group sales and follow-up shortcuts together. Put missing receipts and overdue work first. Use table headers for reporting periods, show exact Dubai date ranges and distinguish incomplete coverage from zero activity. Keep staff-entered conversations separate from clicks. Show a concise explanation of why starts, exits and submissions do not constitute a funnel.
+
+Exit when staff can open reconciliation directly, identify unmatched records, filter leads and return without losing the reporting context. Verify keyboard navigation, 390 px layout and Access protection using synthetic records. Include a nonzero missing-receipt case.
+
+## Validation and decisions
+
+Run focused browser regressions per phase, then verify and shop integration before release. Observe visitors finding a vanity, comparing two options and preparing a quote, plus a staff member locating an unmatched receipt. Record task completion, wrong turns and time without customer details. The current live observations include test activity and partial reporting periods. They cannot establish abandonment rates or revenue effects.
+
+## Local implementation measurements
+
+Phases 10 and 11, before deployment. The local snapshot used the public cards response and WebPs in Chromium. Heights are measured from the top of the viewport at initial scroll position. These are layout comparisons, not speed measurements.
+
+| Bathroom results | Production baseline | Local first image | Improvement |
+| --- | ---: | ---: | ---: |
+| 390 × 844 | 945 px | 570 px | 375 px higher |
+| 1440 × 900 | 1,073 px | 533 px | 540 px higher |
+
+The selected category showed 92 designs. Clearing, empty search and reset worked at both widths. Architectural Design ended at x=369 instead of x=468 at 390 px. Checked that title, Contact and the missing-page heading at 320, 375, 390, 768 and 1440 px with normal and doubled heading size. Doubling heading size is a focused stress test, not full browser zoom. The local 404 retained noindex and three recovery links.

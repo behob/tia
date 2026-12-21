@@ -35,13 +35,20 @@
     @include breakpoint(md) {
       padding: 120px 0 100px 0;
     }
+    @media (max-width: 767px) {
+      padding: 112px 0 42px;
+    }
     .title {
       color: var(--tl-color-common-white);
-      font-size: 80px;
+      font-size: clamp(2rem, 10vw, 5rem);
+      line-height: 1.1;
+      text-wrap: balance;
+      overflow-wrap: anywhere;
       font-weight: 400;
       margin-bottom: 25px;
     }
     .sub-title {
+      overflow-wrap: anywhere;
       margin-bottom: 0.5rem;
       line-height: 1.2;
       font-family: var(--tl-ff-heading);

@@ -19,6 +19,7 @@ export const prerender = false;
 // original collection below; the client enhancement then swaps in the
 // live catalogue exactly as before.
 const PAGE_SIZE = 12;
+const compact = ['category', 'type', 'q', 'min', 'max', 'page', 'sort'].some((key) => Astro.url.searchParams.get(key));
 const security = {
   'Strict-Transport-Security': 'max-age=86400',
   'Content-Security-Policy': "base-uri 'self'; object-src 'none'; frame-ancestors 'self'; form-action 'self'",
@@ -68,10 +69,15 @@ const pages = shop ? Math.ceil(shop.total / PAGE_SIZE) : 0;
   />
   <link slot="hero-preload" rel="preload" as="fetch" href="/api/shop/catalogue?cards=1" crossorigin="anonymous" />
   <div class="library-heading"><PageHeader title="Shop" currentPage="Shop" /></div>
-  <section class="shop-grid">
+  <section class="shop-grid" data-filtered={compact || undefined}>
     <div class="container container-2">
       <header class="collection-intro">
-        <div><span>Dubai · Made to measure</span><h2>Design library</h2><DesignBoard /></div>
+        <div class="library-title">
+          <span>Dubai · Made to measure</span>
+          <h2>Design library</h2>
+          <small id="design-count"></small>
+        </div>
+        <DesignBoard />
         <p>
           Browse by room, save your favourites and compare up to three designs. Estimates cover the scope shown. We
           confirm pricing after reviewing measurements and finishes.
@@ -881,6 +887,48 @@ const pages = shop ? Math.ceil(shop.total / PAGE_SIZE) : 0;
     }
     .collection-intro h2 {
       font-size: 36px;
+    }
+  }
+
+  .library-title {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  #design-count {
+    color: var(--bronze);
+    font-size: 15px;
+  }
+  .shop-grid[data-filtered] {
+    padding-top: 18px;
+  }
+  @media (scripting: enabled) {
+    .shop-grid[data-filtered] :is(.features, .category-strip, .collection-intro p, .library-title > span) {
+      display: none;
+    }
+  }
+  .library-heading:has(+ .shop-grid[data-filtered]) :global(.page-header .page-header-content) {
+    padding: 112px 0 18px;
+  }
+  .library-heading:has(+ .shop-grid[data-filtered]) :global(.page-header .page-header-content .title) {
+    font-size: 36px !important;
+  }
+  .shop-grid[data-filtered] .collection-intro h2 {
+    font-size: clamp(30px, 4vw, 48px);
+    margin: 0;
+  }
+  .shop-grid[data-filtered] .tools {
+    margin: 6px 0 12px;
+  }
+  .shop-grid :global(:focus-visible) {
+    outline: 3px solid #80572c;
+    outline-offset: 3px;
+  }
+  @media (max-width: 850px) {
+    .library-heading:has(+ .shop-grid[data-filtered]) :global(.page-header .page-header-content) {
+      padding: 90px 0 12px !important;
+    }
+    .shop-grid[data-filtered] .collection-intro {
+      display: block;
     }
   }
 </style>

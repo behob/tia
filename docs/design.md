@@ -129,3 +129,9 @@ Public detail pages retain one main heading. Empty optional sections disappear. 
 ### Portfolio and sales surfaces
 
 Portfolio category links preserve the three established routes. Emphasise featured work and show paired before and after images with visible labels. The photo viewer supports touch and keyboard controls. Project forms group space, planning and contact details in order. Keep all optional fields skippable and WhatsApp available before submission. The quotation screen separates the saved printable revision from the editable estimate and includes the AED currency and expiry.
+
+## Phases 10 and 11
+
+Shared page titles scale from 2rem to 5rem, balance lines and wrap long words. Missing pages reuse the dark header and offer Designs, Contact and Home. Both plural services listing variants redirect to /service/. Detail URLs remain unchanged.
+
+The default shop keeps the photo shortcuts and room links. Filtered, searched, sorted and paged views shorten the banner and collapse the introductory text and duplicate room shortcuts. Keep the category or type heading, total, removable filters, mood board and WhatsApp visible. The existing Filters drawer changes rooms on mobile. Clearing the selection restores browsing. Preserve plain category links without JavaScript and restore the shortcuts if the compact index fails.

@@ -1,8 +1,12 @@
 # Tasks and progress
 
+## Phases 10 and 11 — responsive headings and filtered designs
+
+Implemented locally. See [before and after measurements](ux-after-phase-9.md#local-implementation-measurements). The shared heading audit checks text bounds, the route checks cover exact Services aliases, and the shop suite requires decoded imagery in the initial viewport at desktop and phone sizes. Production remains on Phase 9.
+
 ## Phase 9 reporting and release checks
 
-Implemented locally from the [audit](audit-a9e5a12.md). [Reconcile enquiries](shop-admin.md#reconcile-enquiries) compares existing daily activity, acceptance receipts and leads in two 30-day windows. Fixed-clock D1 coverage runs via `npm run test:reporting` in verify. Filters preserve report totals. [Mobile results](phase-8.md) and [release evidence](phase-5-verification.md) cover the deployed baseline and staging rehearsal.
+Deployed to production at `01cd8ef` from the [audit](audit-a9e5a12.md). [Reconcile enquiries](shop-admin.md#reconcile-enquiries) compares existing daily activity, acceptance receipts and leads in two 30-day windows. Fixed-clock D1 coverage runs via `npm run test:reporting` in verify. Filters preserve report totals. [Mobile results](phase-8.md) and [release evidence](phase-5-verification.md) cover the deployed baseline and staging rehearsal.
 
 Production aggregate checks on 21 December found the earliest form starts, leads and receipts on 20 December and source-tracked chat activity on 21 December. No receipts lacked leads at inspection. A complete comparison is premature. Proposed first full calendar review is January 2027 after month end, subject to coverage and staff confirmation. Qualification rule, target, experiment, owner and review date remain TBD.
 

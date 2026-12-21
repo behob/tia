@@ -1,5 +1,13 @@
 # Phase 5 release evidence
 
+## Phase 9 production release, 21 December 2026
+
+Cloudflare build `671f0fc7-bf75-4ce9-88af-3929325b84c5` for main `01cd8ef` logged Worker `9752ffa4-7426-4872-b2d4-aa658fe7081e` at 100% traffic. The direct push used the admin bypass while [verification](https://github.com/behob/tia/actions/runs/50838111126) was running. Verification, restore and shop integration all passed for the deployed commit. No migration was needed.
+
+Production smoke passed with 1,404 designs, media, revalidation and Access protection. All three report queries ran against production D1 with no unmatched receipts or forms across the two windows. Signed-in production verification passed. Filtering to new reduced two rows to one and preserved all eight reconciliation measures in both windows. The unfiltered view was restored. No live messages were sent.
+
+All 18 mobile loads passed. Route median LCP ranged from 816 to 1,196 ms, median CLS was zero throughout and Bathroom readiness was 950 ms. Gallery navigation, zoom, quantity handoff, keyboard focus, reduced motion and WhatsApp draft checks passed.
+
 ## Release verification and staging rehearsal, 21 December 2026
 
 GitHub push CI passed for `a9e5a1295e55add73fa3c8d58efb6c4d7ffa8de7`. Successful Cloudflare main build `e956e3a9-1ed2-470c-b42d-30b37bd9b008` logged production Worker `06f57476-ae88-4bbb-8798-ca668b6bedd3`, serving 100%. Both D1 ledgers match all 18 local filenames. Both have the receipt cleanup and enquiry demand triggers. Both sites passed public rendering, cache revalidation, R2 media, sitemaps, studio attribution and signed-out admin checks with 1,404 products. Staging returned 503 for a synthetic mail request without a token.
@@ -13,7 +21,7 @@ With staging edits paused and a private staging D1 export saved, the approved re
 
 The final deployment read confirmed 100% on the original staging version. Neither version binds mail. No database restore, production deployment or live email. The release operator rehearsal below is complete for c0b4b51.
 
-Local Phase 9 changes on top of a9e5a12 passed Node 24.24.0 verify, synthetic restore and shop integration, including two-tab quotation conflicts, PDF output, recovery and blocked-index detection. The mocked outage case reproduced two sends when reservations were unavailable. The availability policy is unchanged. [Mobile results](phase-8.md) cover deployed a9e5a12. Phase 9 remains local. Staff sign-in and acceptance, live verification of future releases and the studio's outage decision remain separate.
+Local Phase 9 changes on top of a9e5a12 passed Node 24.24.0 verify, synthetic restore and shop integration, including two-tab quotation conflicts, PDF output, recovery and blocked-index detection. The mocked outage case reproduced two sends when reservations were unavailable. The availability policy is unchanged. [Mobile results](phase-8.md) cover deployed a9e5a12. Phase 9 was subsequently deployed as recorded above. Staff sign-in and acceptance, live verification of future releases and the studio's outage decision remain separate.
 
 ## Phase 5–6 recheck on 21 December 2026
 

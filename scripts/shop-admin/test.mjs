@@ -107,6 +107,11 @@ try {
   assert.doesNotMatch(await (await fetch(base + '/sitemap-0.xml')).text(), /\/admin\//);
   const api = base + '/admin/api';
   const read = async () => (await fetch(api, { headers })).json();
+  for (const path of ['/services', '/services/']) {
+    const alias = await fetch(base + path, { redirect: 'manual' });
+    assert.equal(alias.status, 301, path);
+    assert.equal(new URL(alias.headers.get('location'), base).pathname, '/service/');
+  }
   const publicShop = async () => (await fetch(base + '/api/shop/catalogue')).json();
   const conditional = (path, etag, method = 'GET') =>
     fetch(base + path, { method, headers: { 'if-none-match': etag } });
@@ -463,13 +468,22 @@ try {
   const adminThumb = await fetch(api + '?image=' + uploadId + '&thumb', { headers });
   assert.equal(adminThumb.status, 200);
   assert.deepEqual(Buffer.from(await adminThumb.arrayBuffer()), thumbBytes);
+  const plainShop = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+  await plainShop.goto(base + '/shop/?category=Bathroom');
+  assert(await plainShop.locator('.category-strip a[href="/shop/category/bathroom/"]').isVisible());
+  await plainShop.close();
   const blocked = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
   await blocked.route('**/api/shop/catalogue?cards=1', (route) => route.abort());
   await blocked.goto(base + '/shop/?category=Bathroom');
   await assert.rejects(checkBathroomResults(blocked), /Live filters unavailable/);
   await blocked.unrouteAll();
-  await blocked.reload();
-  await checkBathroomResults(blocked);
+  for (const width of [390, 1440]) {
+    await blocked.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    await blocked.reload();
+    await checkBathroomResults(blocked);
+    assert.equal(await blocked.locator('.library-title h2').innerText(), 'Bathroom');
+    await blocked.screenshot({ path: '.astro/filtered-' + width + '.jpg' });
+  }
   await blocked.close();
   const visitor = await browser.newPage();
   visitor.setDefaultTimeout(9000);
