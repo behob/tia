@@ -62,7 +62,7 @@
     "lint": "eslint src/",
     "format": "prettier --write src/",
     "preview": "astro build && wrangler dev",
-    "verify": "node scripts/check-release.mjs && npm run build:legacy && npm run build:snapshot && npm run lint && npm run test:forms && npm run test:visual-routes && npm run test:release && npm run audit:seo:source && npm run audit:seo && npm run audit:routes && npm run audit:scripts && npm run audit:assets && npm run audit:images && npm run audit:a11y && npm run audit:content && npm run audit:links && npm run audit:jsonld && npm run audit:blog && npm run audit:interactions && npm run build && npm run check",
+    "verify": "node scripts/check-release.mjs && npm run build:legacy && npm run build:snapshot && npm run lint && npm run test:forms && npm run test:design-search && npm run test:visual-routes && npm run test:release && npm run audit:seo:source && npm run audit:seo && npm run audit:routes && npm run audit:scripts && npm run audit:assets && npm run audit:images && npm run audit:a11y && npm run audit:content && npm run audit:links && npm run audit:jsonld && npm run audit:blog && npm run audit:interactions && npm run build && npm run check",
     "visual:routes": "node scripts/visual-routes.mjs",
     "build:legacy": "node scripts/build-legacy.mjs",
     "test:forms": "node scripts/test-forms.mjs && node --test scripts/test-form-concurrency.mjs",
@@ -76,7 +76,8 @@
     "restore:check": "node scripts/shop-admin/recovery.mjs --verify",
     "test:restore": "node scripts/shop-admin/test-restore.mjs",
     "test:shop": "node scripts/shop-admin/test.mjs",
-    "smoke:release": "node scripts/check-release.mjs"
+    "smoke:release": "node scripts/check-release.mjs",
+    "test:design-search": "node scripts/test-design-search.mjs"
   },
   "type": "module",
   "overrides": {

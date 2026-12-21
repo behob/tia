@@ -32,5 +32,7 @@
       "binding": "SHOP_MEDIA",
       "bucket_name": "tia-shop-media"
     }
-  ]
+  ],
+  "ai_search": [{ "binding": "DESIGN_SEARCH", "instance_name": "tia-designs-prototype", "remote": true }],
+  "vars": { "AI_SEARCH_MONTHLY_CAP": "900" }
 }

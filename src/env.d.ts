@@ -14,6 +14,8 @@ declare namespace Cloudflare {
     CONTACT_EMAIL?: string;
     CONTACT_SENDER_EMAIL?: string;
     TURNSTILE_SECRET_KEY?: string;
+    DESIGN_SEARCH?: AiSearchInstance;
+    AI_SEARCH_MONTHLY_CAP?: string;
   }
 }
 
