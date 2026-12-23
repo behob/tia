@@ -5,6 +5,12 @@ const [prod, stage] = ['wrangler.json', 'wrangler.staging.json'].map((file) => J
 assert.equal(stage.name, 'tia-staging');
 assert.deepEqual(prod.send_email, [{ name: 'CONTACT_MAIL', destination_address: 'info@tiadecors.com' }]);
 assert(!stage.send_email?.length, 'Staging must have no email sending bindings');
+for (const item of stage.ai_search ?? []) {
+  assert(
+    !(prod.ai_search ?? []).some((p) => p.instance_name === item.instance_name),
+    'Staging must not share a production AI Search instance',
+  );
+}
 assert.equal(prod.workers_dev, false);
 for (const [group, field] of [
   ['d1_databases', 'database_id'],

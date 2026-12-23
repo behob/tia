@@ -212,3 +212,9 @@ Migration [`0020_outcomes_and_sales_desk.sql`](../migrations/0020_outcomes_and_s
 2. Apply `0020_outcomes_and_sales_desk.sql` to staging first (`wrangler d1 migrations apply SHOP_DB -c wrangler.staging.json --remote`), verify ledger entry `0020` and clean foreign-key check.
 3. Apply `0020` to production (`wrangler d1 migrations apply SHOP_DB --remote`) before publishing the Phase 21 Worker. Keep the additive tables and triggers during any Worker rollback.
 4. Run `npm run restore:check -- <SNAPSHOT_NAME>` on a fresh `0020` export to confirm table, index and trigger verification.
+
+## Phase 22 hardening notes
+
+- `wrangler.staging.json` no longer binds `DESIGN_SEARCH` and sets `AI_SEARCH_MONTHLY_CAP` to `"0"`, so staging `/api/design-search` returns `503` without consuming production AI Search quota. `scripts/check-release.mjs` rejects any staging `ai_search` binding that shares a production `instance_name`.
+- `public/_headers` now ships `Content-Security-Policy-Report-Only`, `X-Content-Type-Options: nosniff` and `Referrer-Policy: strict-origin-when-cross-origin` on static assets. Check staging browser console reports across Turnstile, Cloudflare Web Analytics, fonts and VenoBox before promoting directives to the enforcing CSP. `Strict-Transport-Security` stays at `max-age=86400` in the repo until subdomain HTTPS is confirmed (preserving the live edge setting).
+- Remaining operator gates: enrol editor MFA (with recovery test), run `npm audit` on a networked host, and confirm disposition of `/coming-soon/` and `/error-page/`.

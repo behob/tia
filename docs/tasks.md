@@ -1,5 +1,9 @@
 # Tasks and progress
 
+## Phase 22 - Security hardening, config hygiene and asset cleanup
+
+Completed locally: removed the shared production `DESIGN_SEARCH` binding from `wrangler.staging.json` (`AI_SEARCH_MONTHLY_CAP: "0"`) and added an isolation assertion in `scripts/check-release.mjs`; added `index` to `assetsInlineLimit` in `astro.config.mjs` to keep `admin/index.astro` external under `script-src 'self'`; added `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` and `Content-Security-Policy-Report-Only` to `public/_headers` (preserving current enforcing CSP and `Strict-Transport-Security: max-age=86400`); removed the unused 10.3 MB duplicate `antra-video-1.mp4` (`src/assets/images/video/` and `public/assets/img/video/`). Kept `coming-soon` and `error-page` pending owner disposition. Editor MFA enrolment, networked `npm audit`, subdomain HTTPS confirmation for HSTS, and live staging verification of the report-only CSP remain open.
+
 ## Phase 21 - Phase 20 fixes and schema formalization
 
 Fixed locally: accepted/won/closed quotation expiry labels in Studio enquiries and the CRM board, HTTP `400` vs `409` on malformed customer exports, batched closed-reason query in `Leads.astro`, and Prettier formatting in `src/lib/shop/quotation.ts`. Added idempotent [migration 0020](../migrations/0020_outcomes_and_sales_desk.sql) covering `entry_counts`, `accepted_quotes`, `lead_plan`, `lead_history`, `history_by_lead`, `lead_stage_history` and `lead_quote_history`. Extended `restore.mjs` and `test-restore.mjs` to verify `0020` while keeping `0017`–`0019` backwards compatibility. Remote migration and deployment remain pending.

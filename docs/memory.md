@@ -1,5 +1,7 @@
 # Project memory
 
+Phase 22 removes the shared production `ai_search` binding from `wrangler.staging.json` (`AI_SEARCH_MONTHLY_CAP: "0"`, enforced by `scripts/check-release.mjs`), adds `index` to `assetsInlineLimit` in `astro.config.mjs`, adds `X-Content-Type-Options`, `Referrer-Policy` and `Content-Security-Policy-Report-Only` to `public/_headers`, and deletes the unused 10.3 MB duplicate `antra-video-1.mp4` files. HSTS `includeSubDomains`, Access MFA enrolment, `npm audit` and `coming-soon`/`error-page` disposition remain owner-gated.
+
 Phases 20–21. Phase 20 (`ea0ed72`) adds lead ownership, expected close forecasting, retention review reminders, activity history, lost-opportunity summaries and controlled single-customer JSON export. Phase 21 fixes accepted/closed expiry labels, returns HTTP 400 for malformed customer exports, moves the closed-reason query into `Leads.astro`'s batch, formats `quotation.ts`, and adds local idempotent migration `0020_outcomes_and_sales_desk.sql` (not yet applied remotely) plus restore checks through `0020`. See [runbook](runbook.md#phase-21-rollout).
 
 Phases 18–19. [Search coverage](local-search.md) uses existing sector URLs. [Shop search quality](shop-admin.md#shop-search-quality) is aggregate only. Appearance cues do not certify materials. No new migration.

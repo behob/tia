@@ -32,6 +32,5 @@
       "bucket_name": "tia-shop-media-staging"
     }
   ],
-  "ai_search": [{ "binding": "DESIGN_SEARCH", "instance_name": "tia-designs-prototype", "remote": true }],
-  "vars": { "AI_SEARCH_MONTHLY_CAP": "100" }
+  "vars": { "AI_SEARCH_MONTHLY_CAP": "0" }
 }
