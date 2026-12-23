@@ -1,4 +1,4 @@
-import {ensureDesk} from './salesDesk.ts';
+import { ensureDesk } from './salesDesk.ts';
 import { dubaiDay } from '../conversions';
 
 export interface Line {

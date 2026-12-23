@@ -1,6 +1,6 @@
 import { ensureDesk, ownerName, validDate } from './salesDesk';
 import { dubaiDay } from '../conversions';
-import { statuses } from './pipeline';
+import { ensureDecisions, quoteState, statuses } from './pipeline';
 import { webpDimensions } from './store';
 
 export interface Card {
@@ -20,6 +20,7 @@ export interface Card {
   review: string | null;
   follow_up: string | null;
   lost_reason: string;
+  quote_state: string;
   cover: string | null;
   title: string | null;
   designs: string;
@@ -27,11 +28,13 @@ export interface Card {
 }
 
 export async function board(db: D1Database) {
-  await ensureDesk(db);
+  await Promise.all([ensureDesk(db), ensureDecisions(db)]);
   return (
     await db
       .prepare(
-        `SELECT plan.owner,plan.review,e.follow_up,e.lost_reason,e.reference,e.received,e.studio_path,(SELECT expires FROM studio_quotes WHERE reference=e.reference ORDER BY version DESC LIMIT 1) expires,e.source,e.status,e.revision,e.designs,
+        `SELECT plan.owner,plan.review,e.follow_up,e.lost_reason,e.reference,e.received,e.studio_path,
+ (${quoteState.replaceAll('enquiries.', 'e.').replaceAll('quotation', 'e.quotation')}) AS quote_state,
+ (SELECT expires FROM studio_quotes WHERE reference=e.reference ORDER BY version DESC LIMIT 1) expires,e.source,e.status,e.revision,e.designs,
  c.name,c.phone,c.location,c.brief,coalesce(c.design,'') design,
  p.name title,json_extract(p.details,'$.images[0]') cover,
  (SELECT json_group_array(id) FROM crm_photos WHERE reference=e.reference) photos

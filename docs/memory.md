@@ -1,5 +1,7 @@
 # Project memory
 
+Phases 20–21. Phase 20 (`ea0ed72`) adds lead ownership, expected close forecasting, retention review reminders, activity history, lost-opportunity summaries and controlled single-customer JSON export. Phase 21 fixes accepted/closed expiry labels, returns HTTP 400 for malformed customer exports, moves the closed-reason query into `Leads.astro`'s batch, formats `quotation.ts`, and adds local idempotent migration `0020_outcomes_and_sales_desk.sql` (not yet applied remotely) plus restore checks through `0020`. See [runbook](runbook.md#phase-21-rollout).
+
 Phases 18–19. [Search coverage](local-search.md) uses existing sector URLs. [Shop search quality](shop-admin.md#shop-search-quality) is aggregate only. Appearance cues do not certify materials. No new migration.
 
 Phases 16–17. [Editorial register](content-review.md) still awaits owner evidence. [Conversion reporting](shop-admin.md#conversion-and-lead-outcomes) uses anonymous entry totals and explicit lead-level acceptance. Two additive tables initialise on first use.

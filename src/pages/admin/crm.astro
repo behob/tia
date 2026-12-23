@@ -121,7 +121,13 @@ const photo = (id: string) => '/admin/crm-api?photo=' + id;
                         </a>
                       )}
                       <a class="ref" href={'/admin/quote/?reference=' + c.reference}>
-                        Quotation {c.expires && (c.expires < dubaiDay() ? 'expired ' : 'valid through ') + c.expires}
+                        Quotation{' '}
+                        {c.expires &&
+                          (c.quote_state === 'accepted'
+                            ? 'accepted · ' + c.expires
+                            : ['won', 'closed'].includes(c.status)
+                              ? 'expiry ' + c.expires
+                              : (c.expires < today ? 'expired ' : 'valid through ') + c.expires)}
                       </a>
                       <a class="ref" href={'/admin/?reference=' + c.reference + '#leads'} title={c.reference}>
                         #{c.reference}
@@ -199,8 +205,8 @@ const photo = (id: string) => '/admin/crm-api?photo=' + id;
         original = '';
       };
       const search = document.querySelector<HTMLInputElement>('[type=search]')!;
-      const owners = document.querySelector<HTMLSelectElement>('#owners')!;
-      const reminders = document.querySelector<HTMLSelectElement>('#reminders')!;
+      const owners = document.querySelector('#owners') as unknown as HTMLSelectElement;
+      const reminders = document.querySelector('#reminders') as unknown as HTMLSelectElement;
       const today = document.querySelector<HTMLElement>('.desk')!.dataset.day!;
       const exportOne = document.querySelector<HTMLButtonElement>('#export-one')!;
       const stages = document.querySelectorAll<HTMLElement>('[data-stage]');

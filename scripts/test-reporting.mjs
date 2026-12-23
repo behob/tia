@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { salesDesk, exportCustomer } from '../src/lib/shop/salesDesk.ts';
+import { salesDesk, exportCustomer, parseExportRequest } from '../src/lib/shop/salesDesk.ts';
 test('sales desk protects revisions, reports expiry and restricts customer exports', async (t) => {
   const db = await localD1(t);
   const reference = crypto.randomUUID();
@@ -32,8 +32,10 @@ test('sales desk protects revisions, reports expiry and restricts customer expor
   const data = new FormData();
   data.set('reference', reference);
   data.set('revision', '1');
+  assert.equal(parseExportRequest(data), null);
   assert.equal(await exportCustomer(db, data), null);
   data.set('confirm', 'export-one');
+  assert.deepEqual(parseExportRequest(data), { reference, revision: 1 });
   const customer = await exportCustomer(db, data);
   assert.equal(customer.name, 'Sample');
   assert.equal(customer.photo_count, 0);

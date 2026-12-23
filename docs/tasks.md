@@ -1,5 +1,13 @@
 # Tasks and progress
 
+## Phase 21 - Phase 20 fixes and schema formalization
+
+Fixed locally: accepted/won/closed quotation expiry labels in Studio enquiries and the CRM board, HTTP `400` vs `409` on malformed customer exports, batched closed-reason query in `Leads.astro`, and Prettier formatting in `src/lib/shop/quotation.ts`. Added idempotent [migration 0020](../migrations/0020_outcomes_and_sales_desk.sql) covering `entry_counts`, `accepted_quotes`, `lead_plan`, `lead_history`, `history_by_lead`, `lead_stage_history` and `lead_quote_history`. Extended `restore.mjs` and `test-restore.mjs` to verify `0020` while keeping `0017`–`0019` backwards compatibility. Remote migration and deployment remain pending.
+
+## Phase 20 - CRM and sales automation
+
+Implemented in `ea0ed72`: lead ownership, expected close date and probability forecasting, retention review reminders, quotation expiry queues, customer activity history, lost-opportunity summaries and confirmed single-customer JSON export (excluding photos, quotations and sales-desk fields). Remote verification remains pending.
+
 ## Phase 19 - Catalogue discovery
 
 Appearance filters, budget-aware alternatives, price proximity in related designs, mobile reset and [search quality](shop-admin.md#shop-search-quality). Visual cues need confirmation before quoting. The catalogue remains enquiry-only.

@@ -22,13 +22,30 @@ export function restoreDatabase(sql) {
           .get().version
       : null;
     assert(version >= '0017', 'Expected studio schema 0017 or later. Snapshot version ' + (version || 'unknown'));
-    assert(version <= '0019', 'Unsupported snapshot version ' + version);
-    const applied = new Set(db.prepare('SELECT name FROM d1_migrations').all().map((row) => row.name));
+    assert(version <= '0020', 'Unsupported snapshot version ' + version);
+    const applied = new Set(
+      db
+        .prepare('SELECT name FROM d1_migrations')
+        .all()
+        .map((row) => row.name),
+    );
     const files = readdirSync(new URL('../../migrations/', import.meta.url)).filter((file) => file.endsWith('.sql'));
     for (let n = 1; n <= Number(version); n++) {
       const id = String(n).padStart(4, '0');
       const expected = files.find((name) => name.startsWith(id + '_'));
       assert(expected && applied.has(expected), 'Incomplete migration ledger, missing ' + id);
+    }
+    if (version >= '0020') {
+      for (const query of [
+        'SELECT day,page,signal,count FROM entry_counts',
+        'SELECT reference FROM accepted_quotes',
+        'SELECT reference,owner,closing,probability,review FROM lead_plan',
+        'SELECT id,reference,occurred,event FROM lead_history',
+      ])
+        db.prepare(query + ' LIMIT 0').all();
+      assert.equal(objects.get('history_by_lead'), 'index', 'Missing index history_by_lead');
+      for (const name of ['lead_stage_history', 'lead_quote_history'])
+        assert.equal(objects.get(name), 'trigger', 'Missing trigger ' + name);
     }
     if (version >= '0019') db.prepare('SELECT month,used FROM search_budget LIMIT 0').all();
     if (version >= '0018') {

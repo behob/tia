@@ -123,6 +123,11 @@ try {
         'Missing uncertain send',
       );
       assert.equal(db.prepare('SELECT revision FROM enquiries').get().revision, 2);
+      assert.equal(
+        db.prepare("SELECT count(*) AS n FROM lead_history WHERE reference='sample'").get().n,
+        2,
+        'Lead quote history',
+      );
       for (const [table, bytes] of [
         ['crm_photos', customer],
         ['studio_files', studio],
@@ -147,10 +152,24 @@ try {
   assert.throws(() => verify('DELETE FROM accepted_forms;'), /Accepted receipt/);
   assert.throws(() => verify('DROP TRIGGER form_receipt_saved;'), /form_receipt_saved/);
   assert.throws(() => verify('DELETE FROM form_reservations;'), /Missing uncertain send/);
-  assert.throws(() => verify("UPDATE d1_migrations SET name='0019_other.sql' WHERE name LIKE '0019%';"), /missing 0019/);
-  assert.throws(() => verify("INSERT INTO d1_migrations(name) VALUES('0020_future.sql');"), /Unsupported snapshot/);
+  assert.throws(
+    () => verify("UPDATE d1_migrations SET name='0020_other.sql' WHERE name LIKE '0020%';"),
+    /missing 0020/,
+  );
+  assert.throws(() => verify("INSERT INTO d1_migrations(name) VALUES('0021_future.sql');"), /Unsupported snapshot/);
+  assert.throws(() => verify('DROP TABLE entry_counts;'), /entry_counts/);
+  assert.throws(() => verify('DROP TABLE accepted_quotes;'), /accepted_quotes/);
+  assert.throws(() => verify('DROP TABLE lead_plan;'), /lead_plan/);
+  assert.throws(() => verify('DROP TABLE lead_history;'), /lead_history/);
+  assert.throws(() => verify('DROP INDEX history_by_lead;'), /history_by_lead/);
+  assert.throws(() => verify('DROP TRIGGER lead_stage_history;'), /lead_stage_history/);
+  assert.throws(() => verify('DROP TRIGGER lead_quote_history;'), /lead_quote_history/);
   assert.throws(() => verify('DROP TABLE search_budget;'), /search_budget/);
-  const v18 = sql + "DELETE FROM d1_migrations WHERE name LIKE '0019%'; DROP TABLE search_budget;";
+  const v19 =
+    sql +
+    "\nDELETE FROM d1_migrations WHERE name LIKE '0020%'; DROP TRIGGER lead_quote_history; DROP TRIGGER lead_stage_history; DROP INDEX history_by_lead; DROP TABLE lead_history; DROP TABLE lead_plan; DROP TABLE accepted_quotes; DROP TABLE entry_counts;";
+  restoreDatabase(v19).close();
+  const v18 = v19 + "\nDELETE FROM d1_migrations WHERE name LIKE '0019%'; DROP TABLE search_budget;";
   restoreDatabase(v18).close();
   const prior =
     v18 +

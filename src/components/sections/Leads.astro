@@ -113,10 +113,14 @@ interface Total {
   outstanding: number;
   pipeline: number | null;
 }
+interface LossRow {
+  reason: string;
+  entries: number;
+}
 async function load() {
   const db = env.SHOP_DB;
   await Promise.all([ensureDecisions(db), ensureDesk(db)]);
-  const [rows, totals] = await db.batch<Lead | Total>([
+  const [rows, totals, losses] = await db.batch<Lead | Total | LossRow>([
     db
       .prepare(
         `SELECT enquiries.*,owner,closing,probability,
@@ -136,15 +140,18 @@ async function load() {
       FROM enquiries GROUP BY status`,
       )
       .bind(today),
+    db.prepare(
+      "SELECT coalesce(nullif(lost_reason,''),'unspecified') reason,count(*) entries FROM enquiries WHERE status='closed' GROUP BY 1 ORDER BY 2 DESC",
+    ),
   ]);
-  return { rows: rows.results as Lead[], totals: totals.results as Total[] };
+  return {
+    rows: rows.results as Lead[],
+    totals: totals.results as Total[],
+    losses: losses.results as LossRow[],
+  };
 }
-const losses = await env.SHOP_DB.prepare(
-  "SELECT coalesce(nullif(lost_reason,''),'unspecified') reason,count(*) entries FROM enquiries WHERE status='closed' GROUP BY 1 ORDER BY 2 DESC",
-)
-  .all<{ reason: string; entries: number }>()
-  .catch(() => null);
 const data = await load().catch(() => null);
+const losses = data?.losses ?? null;
 const desk = data ? await salesDesk(env.SHOP_DB, today).catch(() => null) : null;
 const money = new Intl.NumberFormat('en-AE', { style: 'currency', currency: 'AED' });
 const requestedPage = Number(params.get('receipts'));
@@ -311,8 +318,8 @@ const periods = reportingPeriods(today).map(({ key, start, end }) => {
           ).toLocaleString('en-AE', { minimumFractionDigits: 2 })}{' '}
           in recorded estimates
         </p>
-        {losses && losses.results.length > 0 && (
-          <p>Lost opportunities · {losses.results.map((l) => l.reason + ' ' + l.entries).join(' · ')}</p>
+        {losses && losses.length > 0 && (
+          <p>Lost opportunities · {losses.map((l) => l.reason + ' ' + l.entries).join(' · ')}</p>
         )}
         <dl>
           {statuses.map((name) => (
@@ -427,7 +434,12 @@ const periods = reportingPeriods(today).map(({ key, start, end }) => {
             <span>{row.source === 'whatsapp' ? 'WhatsApp' : row.source === 'crm' ? 'CRM' : 'Form'}</span>
             {row.expires && (
               <span>
-                {row.expires < today ? 'Expired' : 'Valid through'} {row.expires}
+                {row.quote_state === 'accepted' || ['won', 'closed'].includes(row.status)
+                  ? 'Quote expiry'
+                  : row.expires < today
+                    ? 'Expired'
+                    : 'Valid through'}{' '}
+                {row.expires}
               </span>
             )}
             <span>{row.owner || 'Unassigned'}</span>

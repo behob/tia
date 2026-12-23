@@ -125,7 +125,7 @@ export async function salesDesk(db: D1Database, today = dubaiDay()) {
   return { summary, months: months.results };
 }
 
-export async function exportCustomer(db: D1Database, data: FormData) {
+export function parseExportRequest(data: FormData) {
   const reference = data.get('reference'),
     revision = data.get('revision');
   if (
@@ -136,6 +136,12 @@ export async function exportCustomer(db: D1Database, data: FormData) {
     !/^\d{1,10}$/.test(revision)
   )
     return null;
+  return { reference, revision: Number(revision) };
+}
+
+export async function exportCustomer(db: D1Database, data: FormData) {
+  const parsed = parseExportRequest(data);
+  if (!parsed) return null;
   await ensureDesk(db);
   const [result] = await db.batch([
     db
@@ -144,12 +150,12 @@ export async function exportCustomer(db: D1Database, data: FormData) {
  (SELECT count(*) FROM crm_photos WHERE reference=e.reference) photo_count
  FROM enquiries e JOIN crm_details c USING(reference) WHERE e.reference=? AND e.revision=?`,
       )
-      .bind(reference, Number(revision)),
+      .bind(parsed.reference, parsed.revision),
     db
       .prepare(
         `INSERT INTO lead_history(reference,event) SELECT reference,'Customer export requested' FROM enquiries JOIN crm_details USING(reference) WHERE reference=? AND revision=?`,
       )
-      .bind(reference, Number(revision)),
+      .bind(parsed.reference, parsed.revision),
   ]);
   return result.results[0] ?? null;
 }

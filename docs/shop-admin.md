@@ -162,6 +162,12 @@ Open Sales activity, then Conversion and lead outcomes. Today and the preceding 
 - Set Quotation to accepted only after the customer agrees. It is separate from won and records the current lead decision, not a signature or acceptance of a specific revision. Sent, negotiating and accepted comprise quoted leads. Accepted divided by quoted gives acceptance rate. Quoted wins count won leads among those same quoted leads. Older decisions were not backfilled. Update the stage if a quote is reopened.
 - Source counts each lead once. Studio results use saved enquiry context and exclude missing paths. Each selected design receives credit once per lead. A joint enquiry can appear under several designs. Use source totals for overall value. Won values exclude missing estimates and do not represent payments.
 
+## Sales desk and customer export
+
+Phase 20 adds lead ownership, expected close dates, win probabilities, retention review dates, quotation expiry queues, lost-opportunity summaries and per-lead activity history (`lead_history`). Open pipeline forecasting sums recorded open estimates with an upcoming expected close date and probability. Accepted quotations and won/closed enquiries display their expiry date without an `Expired` warning.
+
+In the CRM board, **Export** downloads a confirmed private JSON snapshot of one customer's saved contact and project fields (`reference`, `received`, `source`, `status`, `name`, `phone`, `location`, `brief`, `design` and `photo_count`) and logs `Customer export requested` in `lead_history`. Photos, quotations, follow-up dates, lost reasons and sales-desk fields (`owner`, `closing`, `probability`, `review`) are excluded. Malformed export requests return HTTP `400`; missing records or stale revisions return HTTP `409`.
+
 ## Shop search quality
 
 Open Sales activity → Conversion and lead outcomes. The search block covers today and the previous 29 Dubai dates. Submitting a term or following a result with a term records the current match state once for that search. An edit allows a new count. Typing alone does not count. A semantic result arriving later does not revise the original observation.

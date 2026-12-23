@@ -203,3 +203,12 @@ The live homepage returned CSP restrictions on base URI, objects, framing and fo
 3. Apply `0019_search_budget.sql` to staging first. Verify receipt pagination, unresolved delivery alerts, and token search fallback. After backup verification, apply to production before publishing the new Worker. Use a fresh release build. Leave the additive table in place on code rollback.
 4. Check search_budget.used against the previous monthly KV count after the first uncached request. The starting number is approximate. Avoid overlapping old and new writers. A provider failure consumes its reservation. Missing accounting or invalid configuration disables uncached AI calls. A cap of zero disables new calls. Cache hits remain available.
 5. Run production smoke and check the protected dashboard. One unconfirmed send triggers review and three trigger urgent review. Inspect Worker errors if the dashboard reports unavailable delivery checks.
+
+## Phase 21 rollout
+
+Migration [`0020_outcomes_and_sales_desk.sql`](../migrations/0020_outcomes_and_sales_desk.sql) is idempotent (`IF NOT EXISTS`) and safe on databases that already created `entry_counts`, `accepted_quotes`, `lead_plan` or `lead_history` lazily at runtime. It has **not** been applied remotely in this session.
+
+1. Back up production D1 and verify the snapshot before applying `0020`.
+2. Apply `0020_outcomes_and_sales_desk.sql` to staging first (`wrangler d1 migrations apply SHOP_DB -c wrangler.staging.json --remote`), verify ledger entry `0020` and clean foreign-key check.
+3. Apply `0020` to production (`wrangler d1 migrations apply SHOP_DB --remote`) before publishing the Phase 21 Worker. Keep the additive tables and triggers during any Worker rollback.
+4. Run `npm run restore:check -- <SNAPSHOT_NAME>` on a fresh `0020` export to confirm table, index and trigger verification.
