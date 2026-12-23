@@ -218,3 +218,15 @@ Migration [`0020_outcomes_and_sales_desk.sql`](../migrations/0020_outcomes_and_s
 - `wrangler.staging.json` no longer binds `DESIGN_SEARCH` and sets `AI_SEARCH_MONTHLY_CAP` to `"0"`, so staging `/api/design-search` returns `503` without consuming production AI Search quota. `scripts/check-release.mjs` rejects any staging `ai_search` binding that shares a production `instance_name`.
 - `public/_headers` now ships `Content-Security-Policy-Report-Only`, `X-Content-Type-Options: nosniff` and `Referrer-Policy: strict-origin-when-cross-origin` on static assets. Check staging browser console reports across Turnstile, Cloudflare Web Analytics, fonts and VenoBox before promoting directives to the enforcing CSP. `Strict-Transport-Security` stays at `max-age=86400` in the repo until subdomain HTTPS is confirmed (preserving the live edge setting).
 - Remaining operator gates: enrol editor MFA (with recovery test), run `npm audit` on a networked host, and confirm disposition of `/coming-soon/` and `/error-page/`.
+
+## AI Search index hygiene
+
+- Production `DESIGN_SEARCH` targets the point-in-time AI Search instance `tia-designs-prototype` (1,404 published designs indexed 21 Dec 2026). New, unpublished or renamed designs do not sync automatically; stale IDs are dropped client-side.
+- After significant catalogue batches, re-export published design metadata and re-index `tia-designs-prototype` (or plan migration to a D1/R2-backed data source). Staging deliberately omits `DESIGN_SEARCH` and sets `AI_SEARCH_MONTHLY_CAP` to `"0"`.
+- Periodically review D1 `search_budget` (`SELECT month, used FROM search_budget ORDER BY month DESC LIMIT 6;`) against `AI_SEARCH_MONTHLY_CAP` (`900`) and the 1,000 included monthly semantic queries.
+
+## Phase 23 blog teaser image notes
+
+- `HomeBlog.astro` and the four sector article components now render the actual top `getBlogPosts()` covers with responsive WebP `srcset`/`sizes` matching `src/worker.ts`'s `ORDER BY published_on DESC, order, slug LIMIT 4`.
+- `src/worker.ts` checks the compiled `/_astro/<stem>.` URL against `src/lib/blog/originals.json` (or the raw source path) and leaves `src`, `srcset`, `sizes` and `alt` intact whenever the card already matches the D1 post's cover. Only changed or newly uploaded covers trigger dynamic rewriting to `/api/blog-media/...`.
+- After deploying, run `npm run audit:performance` on a networked machine with Chromium to capture a fresh mobile baseline against the 2.5 s LCP target.

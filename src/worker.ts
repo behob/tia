@@ -1,5 +1,13 @@
 import astro from '@astrojs/cloudflare/entrypoints/server';
 import type { Article } from './lib/blog/store';
+import originals from './lib/blog/originals.json';
+
+const builtStem = (src: string | null) => src?.match(/^\/_astro\/([^./]+)\./)?.[1] ?? null;
+const sourceStem = (src: string) => {
+  const file = src.startsWith('/api/blog-media/') ? src.slice('/api/blog-media/'.length) : null;
+  const resolved = file ? (originals as Record<string, string>)[file] : src;
+  return resolved?.match(/\/([^/]+)\.\w+$/)?.[1] ?? null;
+};
 
 // Keep Astro's compiled hero images and static page shells. Only the article teasers
 // on Home and Spaces depend on editorial data.
@@ -42,6 +50,8 @@ export default {
       el.setInnerContent(p.title);
     });
     update('.post-thumb img', (el, p) => {
+      const target = sourceStem(p.image);
+      if (target && builtStem(el.getAttribute('src')) === target) return;
       el.removeAttribute('srcset');
       el.removeAttribute('sizes');
       el.setAttribute('src', p.image);

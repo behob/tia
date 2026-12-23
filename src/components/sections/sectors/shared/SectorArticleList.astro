@@ -38,7 +38,14 @@ interface Props {}
         <div class="swiper-slide">
           <div class="post-card">
             <div class="post-thumb">
-              <OptimizedImage src="/assets/img/blog/post-1.webp" alt="" loading="lazy" />
+              <OptimizedImage
+                src={posts[0].image}
+                alt=""
+                loading="lazy"
+                width={450}
+                height={320}
+                sizes="(max-width: 767px) calc(100vw - 32px), (max-width: 991px) 50vw, 450px"
+              />
               <span class="category">{posts[0].category}</span>
             </div>
             <SectorArticle post={posts[0]} />
@@ -47,7 +54,14 @@ interface Props {}
         <div class="swiper-slide">
           <div class="post-card">
             <div class="post-thumb">
-              <OptimizedImage src="/assets/img/blog/post-2.webp" alt="" loading="lazy" />
+              <OptimizedImage
+                src={posts[1].image}
+                alt=""
+                loading="lazy"
+                width={450}
+                height={320}
+                sizes="(max-width: 767px) calc(100vw - 32px), (max-width: 991px) 50vw, 450px"
+              />
               <span class="category">{posts[1].category}</span>
             </div>
             <SectorArticle post={posts[1]} />
@@ -56,7 +70,14 @@ interface Props {}
         <div class="swiper-slide">
           <div class="post-card">
             <div class="post-thumb">
-              <OptimizedImage src="/assets/img/blog/post-3.webp" alt="" loading="lazy" />
+              <OptimizedImage
+                src={posts[2].image}
+                alt=""
+                loading="lazy"
+                width={450}
+                height={320}
+                sizes="(max-width: 767px) calc(100vw - 32px), (max-width: 991px) 50vw, 450px"
+              />
               <span class="category">{posts[2].category}</span>
             </div>
             <SectorArticle post={posts[2]} />

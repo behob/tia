@@ -1,5 +1,9 @@
 # Tasks and progress
 
+## Phase 23 - Responsive blog teasers and AI Search hygiene
+
+Completed locally: updated `HomeBlog.astro`, `BlogPostCard.astro`, `SectorArticleGrid.astro`, `SectorArticleCarousel.astro`, `SectorArticleList.astro` and `offices-workspaces-blog-section-11.astro` to render the top `getBlogPosts()` covers with explicit `width`, `height` and responsive `sizes`. Updated `src/worker.ts` to preserve matching compiled `/_astro/` `src`, `srcset`, `sizes` and `alt` instead of unconditionally falling back to full-size `/api/blog-media/seed-*.webp` hero files (~923 KiB source imagery across the top four posts). New or changed D1 blog covers still rewrite dynamically. Documented `DESIGN_SEARCH` point-in-time re-export hygiene in `runbook.md`. Live mobile `npm run audit:performance` measurement requires network access and remains pending after deployment.
+
 ## Phase 22 - Security hardening, config hygiene and asset cleanup
 
 Completed locally: removed the shared production `DESIGN_SEARCH` binding from `wrangler.staging.json` (`AI_SEARCH_MONTHLY_CAP: "0"`) and added an isolation assertion in `scripts/check-release.mjs`; added `index` to `assetsInlineLimit` in `astro.config.mjs` to keep `admin/index.astro` external under `script-src 'self'`; added `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` and `Content-Security-Policy-Report-Only` to `public/_headers` (preserving current enforcing CSP and `Strict-Transport-Security: max-age=86400`); removed the unused 10.3 MB duplicate `antra-video-1.mp4` (`src/assets/images/video/` and `public/assets/img/video/`). Kept `coming-soon` and `error-page` pending owner disposition. Editor MFA enrolment, networked `npm audit`, subdomain HTTPS confirmation for HSTS, and live staging verification of the report-only CSP remain open.

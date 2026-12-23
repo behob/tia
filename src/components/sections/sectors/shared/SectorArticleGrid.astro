@@ -42,7 +42,14 @@ const { compact = false } = Astro.props;
       <div class="col-lg-6 col-md-6 fade-top">
         <div class="post-card post-card-2 pr-10">
           <div class="post-thumb">
-            <OptimizedImage src="/assets/img/blog/post-4.webp" alt="" loading="lazy" />
+            <OptimizedImage
+              src={posts[0].image}
+              alt=""
+              loading="lazy"
+              width={660}
+              height={500}
+              sizes="(max-width: 767px) calc(100vw - 32px), (max-width: 991px) 50vw, 680px"
+            />
             <span class="category">{posts[0].category}</span>
           </div>
           <SectorArticle post={posts[0]} />
@@ -52,21 +59,42 @@ const { compact = false } = Astro.props;
         <div class="post-card-wrap">
           <div class="post-card">
             <div class="post-thumb">
-              <OptimizedImage src="/assets/img/blog/post-5.webp" alt="" loading="lazy" />
+              <OptimizedImage
+                src={posts[1].image}
+                alt=""
+                loading="lazy"
+                width={450}
+                height={320}
+                sizes="(max-width: 767px) calc(100vw - 32px), (max-width: 991px) 50vw, 450px"
+              />
               <span class="category">{posts[1].category}</span>
             </div>
             <SectorArticle post={posts[1]} />
           </div>
           <div class="post-card">
             <div class="post-thumb">
-              <OptimizedImage src="/assets/img/blog/post-6.webp" alt="" loading="lazy" />
+              <OptimizedImage
+                src={posts[2].image}
+                alt=""
+                loading="lazy"
+                width={450}
+                height={320}
+                sizes="(max-width: 767px) calc(100vw - 32px), (max-width: 991px) 50vw, 450px"
+              />
               <span class="category">{posts[2].category}</span>
             </div>
             <SectorArticle post={posts[2]} />
           </div>
           <div class="post-card">
             <div class="post-thumb">
-              <OptimizedImage src="/assets/img/blog/post-7.webp" alt="" loading="lazy" />
+              <OptimizedImage
+                src={posts[3].image}
+                alt=""
+                loading="lazy"
+                width={450}
+                height={320}
+                sizes="(max-width: 767px) calc(100vw - 32px), (max-width: 991px) 50vw, 450px"
+              />
               <span class="category">{posts[3].category}</span>
             </div>
             <SectorArticle post={posts[3]} />

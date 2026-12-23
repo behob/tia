@@ -3,26 +3,7 @@ import OptimizedImage from '../../ui/OptimizedImage.astro';
 import BlogPostCard from '../../cards/BlogPostCard.astro';
 import { getBlogPosts } from '../../../data/blog';
 const posts = await getBlogPosts();
-const featured = [
-  {
-    slug: 'contemporary-living-room-ideas-for-modern-homes',
-    image: '/assets/img/blog/post-1.webp',
-    alt: 'Contemporary living room with refined finishes',
-  },
-  {
-    slug: 'minimalist-interior-design-for-calm-modern-living',
-    image: '/assets/img/blog/post-2.webp',
-    alt: 'Minimalist interior designed for calm modern living',
-  },
-  {
-    slug: 'elegant-open-plan-interiors-for-modern-apartments',
-    image: '/assets/img/blog/post-3.webp',
-    alt: 'Elegant open-plan apartment interior',
-  },
-].flatMap(({ slug, image, alt }) => {
-  const post = posts.find((item) => item.slug === slug);
-  return post ? [{ ...post, image, alt }] : [];
-});
+const featured = posts.slice(0, 3);
 
 interface Props {}
 ---
