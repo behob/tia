@@ -1,3 +1,4 @@
+import { checkSectors } from './sector-check.mjs';
 import assert from 'node:assert/strict';
 import { createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -443,6 +444,7 @@ try {
   );
   await page.keyboard.press('Escape');
   await page.locator('.vbox-container').waitFor({ state: 'hidden' });
+  await checkSectors(browser, base);
   const reduced = await browser.newContext({ reducedMotion: 'reduce' });
   await reduced.route('**/*', (route) =>
     new URL(route.request().url()).origin === base ? route.continue() : route.abort(),
@@ -550,10 +552,15 @@ try {
     return gallery.realIndex === 1 && !gallery.animating;
   });
   assert((await villaGallery.locator('.swiper-slide[inert]').count()) > 0);
-  const villaQuestion = reducedPage.locator('.accordion-button').nth(1);
+  const villaAnswer = reducedPage.locator('.planning details p').nth(1);
+  assert(await villaAnswer.isHidden());
+  await reducedPage.locator('.planning summary').nth(1).press('Enter');
+  assert(await villaAnswer.isVisible());
+  await reducedPage.goto(base + '/spaces/restaurants-cafes/');
+  const restaurantQuestion = reducedPage.locator('.accordion-button').nth(1);
   const panel = reducedPage.locator('.accordion-collapse').nth(1);
   assert(await panel.isHidden());
-  await villaQuestion.press('Enter');
+  await restaurantQuestion.press('Enter');
   assert(await panel.isVisible());
   assert(await reducedPage.locator('.accordion-collapse').first().isHidden());
   await reducedPage.goto(base + '/spaces/retail-spaces/');

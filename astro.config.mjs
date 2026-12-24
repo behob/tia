@@ -17,6 +17,8 @@ export default defineConfig({
   site: 'https://tiadecors.com',
   // Private editors require external scripts under the Access dashboard CSP.
   vite: {
+    // Prerender runs in workerd, outside the build process environment.
+    define: { 'import.meta.env.TIA_REVISION': JSON.stringify(process.env.WORKERS_CI_COMMIT_SHA ?? '') },
     build: {
       assetsInlineLimit: (file) =>
         /(?:^|\/)(?:StudioEditor|media|studio|crm|quote|blog|index)\.astro[^/]*\.js$/.test(file) ? false : undefined,

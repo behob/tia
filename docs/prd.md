@@ -131,3 +131,7 @@ Measure landing-page entries, form starts, exits, confirmations and WhatsApp cli
 Preserve the existing sector routes and link them to service details. Use the same source for visible questions and structured answers. Keep Search Console exports local. Report absent data separately from zero clicks.
 
 Support combinable material look, finish or tone, and style filters. They are visual cues rather than confirmed specifications. Preserve URL state, category browsing without scripts, AED limits and the enquiry-only model. Offer alternatives inside active constraints. Distinguish searches without results from form confirmations after search. No raw search terms or personal information in reporting.
+
+## Phase 25 sector enquiries
+
+Across all eight existing sector URLs, show a short scope, a sector quote link and a published project on the first screen. Preserve the sector title as the contact topic and prefill the enquiry message. Both links must be keyboard accessible, with a touch target at least 44 px high. Preserve the planning FAQs and matching structured data.

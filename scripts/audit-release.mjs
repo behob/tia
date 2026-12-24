@@ -16,6 +16,11 @@ export function auditRelease({ environment, root = process.cwd(), built = false 
 
   const client = join(root, 'dist/client');
   if (!existsSync(client)) return [...failures, 'Missing dist/client; build the website first.'];
+  const sha = environment.WORKERS_CI_COMMIT_SHA;
+  const marker = join(client, 'revision.txt');
+  if (sha && (!/^[a-f0-9]{40}$/.test(sha) || !existsSync(marker) || readFileSync(marker, 'utf8').trim() !== sha)) {
+    failures.push('Build revision does not match the Workers Builds commit.');
+  }
   const walk = (directory) =>
     readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
       const path = join(directory, entry.name);

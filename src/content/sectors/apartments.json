@@ -17,7 +17,6 @@
   "description": "Apartment interior design and renovation in Dubai. Ask the building manager about delivery times, lift dimensions and fit-out rules. Explore designs and request a quote.",
   "legacyPath": "/index-2",
   "sections": [
-    "apartments-slider-section-1",
     "apartments-about-section-2-2",
     "apartments-service-section-2-3",
     "apartments-video-area-wrap-4",
@@ -30,5 +29,10 @@
     "apartments-testimonial-section-2-11",
     "apartments-request-section-12",
     "apartments-blog-section-13"
-  ]
+  ],
+  "intro": {
+    "kind": "apartment",
+    "scope": "Plan storage, lighting and finishes around your floor plan, lift access and building rules.",
+    "project": "luxury-skyline-residential"
+  }
 }

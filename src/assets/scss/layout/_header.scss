@@ -26,6 +26,12 @@ START: Header CSS
     @include breakpoint(md) {
       padding: 20px 0;
     }
+    @media (max-width: 360px) {
+      flex-wrap: nowrap;
+      .header-left-wrap, .header-right-wrap {
+        column-gap: 8px;
+      }
+    }
     .header-left-wrap {
       @include flex-vertical-center;
       column-gap: 56px;

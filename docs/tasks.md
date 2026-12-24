@@ -1,8 +1,14 @@
 # Tasks and progress
 
+## Phases 24 and 25
+
+Both D1 environments verified through 0020. The scoped SVGO dependency update cleared the npm findings. [Release checks](runbook.md#phase-24-release-checks) cover the candidate and deployed revision. Application promotion remains separate.
+
+All eight sector pages lead with scope, quote and a published portfolio link. Tests cover keyboard focus, touch, overflow and prefilled messages at 320, 390, 768 and 1440 px. Retail's local quote starts at 318 px on a 390 px screen and 517 px at 1440 px. Hotels starts at 285 and 517 px respectively. Phase 26 still needs owner review of project classifications and claims.
+
 ## Phase 23 follow-up
 
-[Audit and recommended Phases 24–27](audit-phase-23.md). Corrected shared-image hero checks, teaser source matching, article headings and editorial title handling. Migration 0020 remains pending on both ledgers.
+[Audit and recommended Phases 24–27](audit-phase-23.md). Corrected shared-image hero checks, teaser source matching, article headings and editorial title handling. Phase 24 resolved both pending ledgers.
 
 ## Phase 23 - Responsive blog teasers and AI Search hygiene
 
@@ -14,7 +20,7 @@ Completed locally: removed the shared production `DESIGN_SEARCH` binding from `w
 
 ## Phase 21 - Phase 20 fixes and schema formalization
 
-Fixed locally: accepted/won/closed quotation expiry labels in Studio enquiries and the CRM board, HTTP `400` vs `409` on malformed customer exports, batched closed-reason query in `Leads.astro`, and Prettier formatting in `src/lib/shop/quotation.ts`. Added idempotent [migration 0020](../migrations/0020_outcomes_and_sales_desk.sql) covering `entry_counts`, `accepted_quotes`, `lead_plan`, `lead_history`, `history_by_lead`, `lead_stage_history` and `lead_quote_history`. Extended `restore.mjs` and `test-restore.mjs` to verify `0020` while keeping `0017`–`0019` backwards compatibility. Remote migration and deployment remain pending.
+Fixed locally: accepted/won/closed quotation expiry labels in Studio enquiries and the CRM board, HTTP `400` vs `409` on malformed customer exports, batched closed-reason query in `Leads.astro`, and Prettier formatting in `src/lib/shop/quotation.ts`. Added idempotent [migration 0020](../migrations/0020_outcomes_and_sales_desk.sql) covering `entry_counts`, `accepted_quotes`, `lead_plan`, `lead_history`, `history_by_lead`, `lead_stage_history` and `lead_quote_history`. Extended `restore.mjs` and `test-restore.mjs` to verify `0020` while keeping `0017`–`0019` backwards compatibility. See Phase 24 for remote migration status.
 
 ## Phase 20 - CRM and sales automation
 

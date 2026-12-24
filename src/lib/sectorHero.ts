@@ -1,17 +1,9 @@
-import { getImage } from 'astro:assets';
+import apartment from '../assets/images/bg-img/slider-img-1.webp';
+import joinery from '../assets/images/bg-img/slider-img-2.webp';
+import hotel from '../assets/images/bg-img/hero-bg-2.webp';
+import office from '../assets/images/images/hero-img-2.webp';
+import renovation from '../assets/images/images/hero-img-3.webp';
 import restaurant from '../assets/images/bg-img/hero-bg-1.webp';
+import retail from '../assets/images/images/hero-img-1.webp';
 import villa from '../assets/images/bg-img/slider-img-3.webp';
-
-export const phoneMedia = '(max-width: 480px)';
-
-export function sectorPhone(hero: 'restaurants' | 'villas') {
-  return getImage({
-    src: hero === 'restaurants' ? restaurant : villa,
-    width: hero === 'restaurants' ? 720 : 600,
-    height: 720,
-    fit: 'cover',
-    position: 'center',
-    format: 'avif',
-    quality: 55,
-  });
-}
+export const artwork = { apartment, joinery, hotel, office, renovation, restaurant, retail, villa };

@@ -1,5 +1,7 @@
 ---
-import { sectorPhone, phoneMedia } from '../lib/sectorHero';
+import { getImage } from 'astro:assets';
+import SectorHero from '../components/sections/SectorHero.astro';
+import { artwork } from '../lib/sectorHero';
 import Layout from './Layout.astro';
 import EnquirySection from '../components/sections/EnquirySection.astro';
 import SectorPlanning from '../components/sections/SectorPlanning.astro';
@@ -32,13 +34,8 @@ const schema = [
   },
 ];
 const enquiryHref = `/contact/?topic=${encodeURIComponent(sector.title)}#enquiry`;
-const first = sector.sections[0];
-const phone =
-  first === 'restaurants-cafes-hero-section-6-1'
-    ? await sectorPhone('restaurants')
-    : first === 'villas-slider-section-1'
-      ? await sectorPhone('villas')
-      : null;
+const src = artwork[sector.intro.kind];
+const phone = await getImage({ src, width: Math.min(src.width, 720), format: 'avif', quality: 55 });
 type Section = typeof import('../components/sections/sectors/shared/SectorContactPanel.astro').default;
 const modules = import.meta.glob<{ default: Section }>('../components/sections/sectors/*.astro', { eager: true });
 // Contextual design-library categories per sector (names must match shop categories).
@@ -62,13 +59,16 @@ const sections = sector.sections.map((name) => {
 ---
 
 <Layout title={planning.seoTitle + ' - TIA Interior'} description={sector.description} jsonLd={schema}>
-  <Fragment slot="hero-preload">
-    {
-      phone && (
-        <link rel="preload" as="image" type="image/avif" media={phoneMedia} href={phone.src} fetchpriority="high" />
-      )
-    }
-  </Fragment>
+  <link
+    slot="hero-preload"
+    rel="preload"
+    as="image"
+    type="image/avif"
+    media="(max-width: 480px)"
+    href={phone.src}
+    fetchpriority="high"
+  />
+  <SectorHero sector={sector} phone={phone.src} enquiryHref={enquiryHref} />
   {sections.map((Section) => <Section enquiryHref={enquiryHref} />)}
   <SectorPlanning planning={planning} enquiryHref={enquiryHref} />
   {categories.length > 0 && <SectorDesigns sectorTitle={sector.title} categories={categories} />}

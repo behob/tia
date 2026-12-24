@@ -1,9 +1,16 @@
+import { optimize } from 'svgo';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 import { auditRelease } from './audit-release.mjs';
 import { checkStudioRelease } from './studio-release.mjs';
+
+// Exercise SVGO's selector engine after dependency overrides.
+const svg = optimize(
+  '<svg xmlns="http://www.w3.org/2000/svg"><style>.accent{fill:red}</style><path class="accent" d="M0 0h2v2Z"/></svg>',
+).data;
+assert.match(svg, /<path[^>]*fill[:=]"?red/);
 
 const environment = {
   PUBLIC_TURNSTILE_SITE_KEY: '0x4AAAA-valid-public-fixture',
@@ -28,6 +35,13 @@ try {
   const form = (key) => `<form action="/api/mail" data-enhanced-form><div data-turnstile-key="${key}"></div></form>`;
   writeFileSync(page, form(environment.PUBLIC_TURNSTILE_SITE_KEY));
   assert.deepEqual(auditRelease({ environment, root, built: true }), []);
+  const ci = { ...environment, WORKERS_CI_COMMIT_SHA: 'a'.repeat(40) };
+  const checkRevision = () => auditRelease({ environment: ci, root, built: true });
+  assert.match(checkRevision()[0], /revision/);
+  writeFileSync(join(client, 'revision.txt'), 'b'.repeat(40));
+  assert.match(checkRevision()[0], /revision/);
+  writeFileSync(join(client, 'revision.txt'), ci.WORKERS_CI_COMMIT_SHA);
+  assert.deepEqual(checkRevision(), []);
   writeFileSync(page, form(environment.PUBLIC_TURNSTILE_SITE_KEY).replace('/api/mail', '/api/obsolete'));
   assert(auditRelease({ environment, root, built: true }).some((error) => error.includes('unexpected form action')));
   writeFileSync(page, form('previous-build-site-key'));

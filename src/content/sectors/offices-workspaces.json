@@ -17,7 +17,6 @@
   "description": "Office interior design and fit-out in Dubai. Record peak attendance by team and the busiest meeting times. Explore designs and request a quote.",
   "legacyPath": "/index-5",
   "sections": [
-    "offices-workspaces-hero-section-2-1",
     "offices-workspaces-about-section-5-2",
     "offices-workspaces-feature-section-2-3",
     "offices-workspaces-counter-section-4",
@@ -28,5 +27,10 @@
     "offices-workspaces-process-section-5-9",
     "offices-workspaces-testimonial-section-5-10",
     "offices-workspaces-blog-section-11"
-  ]
+  ],
+  "intro": {
+    "kind": "office",
+    "scope": "Balance desks, quiet rooms and meeting areas around peak attendance and team routines.",
+    "project": "coastal-harmony-home-commercial"
+  }
 }

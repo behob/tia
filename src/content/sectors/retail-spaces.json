@@ -17,7 +17,6 @@
   "description": "Retail interior design and shop fit-out in Dubai. Include the storefront dimensions, landlord guidelines, stock sizes and the number of displays you expect to change each season. Explore designs and request a quote.",
   "legacyPath": "/index-4",
   "sections": [
-    "retail-spaces-hero-section-1",
     "retail-spaces-sponsor-section-2",
     "retail-spaces-about-section-4-3",
     "retail-spaces-counter-section-4",
@@ -27,8 +26,12 @@
     "retail-spaces-before-after-area-8",
     "retail-spaces-pricing-section-9",
     "retail-spaces-testimonial-section-4-10",
-    "retail-spaces-faq-section-11",
     "retail-spaces-cta-section-3-12",
     "retail-spaces-blog-section-13"
-  ]
+  ],
+  "intro": {
+    "kind": "retail",
+    "scope": "Plan window displays, shelving and checkout around the route shoppers take through your store.",
+    "project": "coastal-harmony-home-commercial"
+  }
 }

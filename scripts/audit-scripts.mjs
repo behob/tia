@@ -3,7 +3,7 @@ import { join, relative, sep } from 'node:path';
 
 const distDir = join(process.cwd(), 'dist', 'client');
 const expectedScriptRoutes = {
-  '/assets/js/slider.js': ['/', '/spaces/apartments', '/spaces/villas', '/spaces/fit-out-custom-joinery'],
+  '/assets/js/slider.js': ['/'],
   '/assets/js/banner-process.js': ['/spaces/apartments', '/spaces/villas'],
   '/assets/js/carousels.js': [
     '/',

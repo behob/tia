@@ -95,6 +95,11 @@ const sectors = defineCollection({
     title: z.string(),
     description: z.string(),
     legacyPath: z.string(),
+    intro: z.object({
+      kind: z.enum(['apartment', 'joinery', 'hotel', 'office', 'renovation', 'restaurant', 'retail', 'villa']),
+      scope: z.string().min(1),
+      project: z.string().min(1),
+    }),
     planning: z.object({
       seoTitle: z.string().min(1),
       service: z.string().regex(/^[a-z0-9-]+$/),

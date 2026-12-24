@@ -206,12 +206,20 @@ The live homepage returned CSP restrictions on base URI, objects, framing and fo
 
 ## Phase 21 rollout
 
-Migration [`0020_outcomes_and_sales_desk.sql`](../migrations/0020_outcomes_and_sales_desk.sql) is idempotent (`IF NOT EXISTS`) and safe on databases that already created `entry_counts`, `accepted_quotes`, `lead_plan` or `lead_history` lazily at runtime. It has **not** been applied remotely in this session.
+Migration [`0020_outcomes_and_sales_desk.sql`](../migrations/0020_outcomes_and_sales_desk.sql) is idempotent (`IF NOT EXISTS`) and safe on databases that already created `entry_counts`, `accepted_quotes`, `lead_plan` or `lead_history` lazily at runtime. Both remote ledgers were reconciled in Phase 24.
 
 1. Back up production D1 and verify the snapshot before applying `0020`.
 2. Apply `0020_outcomes_and_sales_desk.sql` to staging first (`wrangler d1 migrations apply SHOP_DB -c wrangler.staging.json --remote`), verify ledger entry `0020` and clean foreign-key check.
 3. Apply `0020` to production (`wrangler d1 migrations apply SHOP_DB --remote`) before publishing the Phase 21 Worker. Keep the additive tables and triggers during any Worker rollback.
 4. Run `npm run restore:check -- <SNAPSHOT_NAME>` on a fresh `0020` export to confirm table, index and trigger verification.
+
+## Phase 24 release checks
+
+Private D1 exports were restored before and after 0020 on 24 December 2026. Staging had zero objects and production had seven matching definitions. Both final ledgers had no pending migrations. Use `node scripts/shop-admin/check-0020.mjs /private/path/export.sql applied` for a trusted D1-only SQL export. For a 0019 export use `pending` to rehearse in memory. The check compares all seven definitions and exercises synthetic lead planning, stage history and quotation history in memory. Keep exports out of Git. The separate full media recovery drill still uses `restore:check`.
+
+1. Push a candidate branch and wait for the Verify website push workflow. Use `node scripts/release-revision.mjs <full-sha>` to check the successful run and fast-forward eligibility. GitHub main requires the verify check.
+2. Only for an authorized release, run the same command with `--promote` from a clean checkout of that exact SHA. This pushes to main and starts production deployment.
+3. After the main workflow and Workers Build finish, run the command with `--live`. It compares main, its successful workflow and the public revision marker generated using [Cloudflare Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/) `WORKERS_CI_COMMIT_SHA`. Missing values yield `local` and fail confirmation. Older deployments lack this marker. Continue the normal production smoke checks.
 
 ## Phase 22 hardening notes
 

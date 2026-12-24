@@ -210,9 +210,11 @@ The editorial register is generated offline and checked by npm run verify. Sourc
 
 SiteControls stores only a predefined entry label in sessionStorage and sends independent entry events to the existing same-origin conversion endpoint. The endpoint rejects extra fields and unrecognised labels. The entry_counts key is Dubai day, page label and signal. No lead reference joins the anonymous events. Outcomes group existing enquiry metadata by receipt date.
 
-Two additive tables from Phase 17 (`entry_counts`, `accepted_quotes`) and two Phase 20 sales-desk tables (`lead_plan`, `lead_history`, plus `history_by_lead`, `lead_stage_history` and `lead_quote_history`) are now formalized in idempotent migration `0020_outcomes_and_sales_desk.sql`. The runtime `CREATE TABLE IF NOT EXISTS` guards remain as transitional bootstrap fallbacks for databases still at `0019`. `accepted_quotes` stores one reference per accepted enquiry with cascading deletion; the underlying quotation remains `sent` for compatibility. `restore.mjs` validates schema ledgers from `0017` through `0020`. Include all four tables in private exports.
+Both D1 ledgers include 0020 as of Phase 24. Two additive tables from Phase 17 (`entry_counts`, `accepted_quotes`) and two Phase 20 sales-desk tables (`lead_plan`, `lead_history`, plus `history_by_lead`, `lead_stage_history` and `lead_quote_history`) are now formalized in idempotent migration `0020_outcomes_and_sales_desk.sql`. The runtime `CREATE TABLE IF NOT EXISTS` guards remain as transitional bootstrap fallbacks for databases still at `0019`. `accepted_quotes` stores one reference per accepted enquiry with cascading deletion; the underlying quotation remains `sent` for compatibility. `restore.mjs` validates schema ledgers from `0017` through `0020`. Include all four tables in private exports.
 
 ## Planning and catalogue discovery
+
+SectorLayout renders SectorHero from the sector intro fields and resolves its project through the published portfolio detail list. The phone preload matches the picture source through 480 px. The home slider initializer is now exclusive to the homepage.
 
 The sectors collection validates the title, service slug and questions. SectorPlanning checks service resolution at build time. SectorLayout supplies the matching Dubai Service and FAQPage entities. Existing service pages derive links from the same collection. Search Console reporting uses local English CSV exports. See [search coverage](local-search.md).
 

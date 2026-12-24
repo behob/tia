@@ -32,7 +32,7 @@ export const legacyScriptAssets = [
   { src: '/assets/js/vendor/scroll-trigger.min.js' },
   {
     src: '/assets/js/slider.js',
-    routes: ['/', '/spaces/apartments', '/spaces/villas', '/spaces/fit-out-custom-joinery'],
+    routes: ['/'],
   },
   { src: '/assets/js/banner-process.js', routes: ['/spaces/apartments', '/spaces/villas'] },
   { src: '/assets/js/main.min.js' },
