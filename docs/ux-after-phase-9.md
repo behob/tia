@@ -120,3 +120,11 @@ Both homepage actions and specialty links passed at widths 320, 390, 768, 1366 a
 Local Chromium at 390 × 844 and 1440 × 900 used temporary Access credentials and synthetic D1 records. Direct navigation and keyboard reopening focused the reconciliation summary. Two current and one prior form leads lacked receipts. The missing-receipt filter returned all three, in both layouts. The return link retained the query. A mobile overdue/status filter preserved all eight measures and both periods. The fixed-clock test crossed midnight in Dubai and included a receipt without a form lead as well as a form lead without a receipt. Unauthenticated requests to the filtered dashboard returned 403.
 
 The focused axe scan of the open reconciliation disclosure found no WCAG 2.0/2.1 A or AA violations at either width. Overdue navigation showed the first 25 of 26 synthetic overdue leads. Recovery and keyboard return passed at both sizes.
+
+## Phase 14 production verification
+
+[Release verification](https://github.com/behob/tia/actions/runs/50853042623) passed before promotion of `7487695`. Cloudflare main build `5a6b5517-89b5-42ad-b6a8-d3533622f4c2` deployed Worker `7280d060-113c-4c5e-97cb-d794566ef3d8` to 100% of traffic. [Main verification](https://github.com/behob/tia/actions/runs/50854157528) and both analysis jobs passed.
+
+Signed-in checks at 390 × 844 and 1440 × 900 confirmed keyboard navigation and return focus, no horizontal page overflow and unchanged date headers and eight measures after filtering. New narrowed two enquiries to one. Both unmatched counts were zero for 22 November–21 December and 23 October–21 November 2026 Dubai time. Limited coverage was correctly shown. The missing-receipt list was empty. Nonzero cases used synthetic records locally. The unfiltered view and original viewport were restored.
+
+Production smoke passed for the 1,404-design catalogue, sampled media, cache revalidation and signed-out Access protection. The 34 studio routes, homepage shortcuts, two-design quote and draft checks passed. No customer records were edited or live enquiries sent.

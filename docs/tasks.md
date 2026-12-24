@@ -1,8 +1,12 @@
 # Tasks and progress
 
+## Phase 23 follow-up
+
+[Audit and recommended Phases 24–27](audit-phase-23.md). Corrected shared-image hero checks, teaser source matching, article headings and editorial title handling. Migration 0020 remains pending on both ledgers.
+
 ## Phase 23 - Responsive blog teasers and AI Search hygiene
 
-Completed locally: updated `HomeBlog.astro`, `BlogPostCard.astro`, `SectorArticleGrid.astro`, `SectorArticleCarousel.astro`, `SectorArticleList.astro` and `offices-workspaces-blog-section-11.astro` to render the top `getBlogPosts()` covers with explicit `width`, `height` and responsive `sizes`. Updated `src/worker.ts` to preserve matching compiled `/_astro/` `src`, `srcset`, `sizes` and `alt` instead of unconditionally falling back to full-size `/api/blog-media/seed-*.webp` hero files (~923 KiB source imagery across the top four posts). New or changed D1 blog covers still rewrite dynamically. Documented `DESIGN_SEARCH` point-in-time re-export hygiene in `runbook.md`. Live mobile `npm run audit:performance` measurement requires network access and remains pending after deployment.
+Completed locally: updated `HomeBlog.astro`, `BlogPostCard.astro`, `SectorArticleGrid.astro`, `SectorArticleCarousel.astro`, `SectorArticleList.astro` and `offices-workspaces-blog-section-11.astro` to render the top `getBlogPosts()` covers with explicit `width`, `height` and responsive `sizes`. Updated `src/worker.ts` to preserve matching compiled `/_astro/` `src`, `srcset`, `sizes` and `alt` instead of unconditionally falling back to full-size `/api/blog-media/seed-*.webp` hero files (~923 KiB source imagery across the top four posts). New or changed D1 blog covers still rewrite dynamically. Documented `DESIGN_SEARCH` point-in-time re-export hygiene in `runbook.md`. See the [live mobile baseline](audit-phase-23.md#live-baseline).
 
 ## Phase 22 - Security hardening, config hygiene and asset cleanup
 
@@ -40,7 +44,7 @@ Local validation passed for the dynamic Worker build, shop browser suite, restor
 
 ## Phase 14 — Studio follow-up
 
-Cloudflare build for `7487695` succeeded on 21 December. Public production smoke passed. Direct report navigation, Dubai date headers, coverage notes, receipt exceptions, overdue ordering and return links are covered by [dashboard checks](ux-after-phase-9.md#phase-14-local-verification).
+[Phase 14 production verification](ux-after-phase-9.md#phase-14-production-verification) passed at `7487695` on 21 December. Public production smoke passed. Direct report navigation, Dubai date headers, coverage notes, receipt exceptions, overdue ordering and return links are covered by [dashboard checks](ux-after-phase-9.md#phase-14-local-verification).
 
 ## Phase 13 — Studio work and service scope
 

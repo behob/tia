@@ -30,18 +30,36 @@ const base = `http://127.0.0.1:${server.address().port}`;
 mkdirSync('.astro/site-verification', { recursive: true });
 const browser = await chromium.launch();
 
+// Blog thumbnails can use a different crop of the same source. Keep every
+// preload and hero candidate in the check, excluding only distinct card images.
+async function heroRequests(page, artwork) {
+  return page.evaluate((name) => {
+    const covers = new Set(
+      [...document.querySelectorAll('.blog-section .post-thumb img')].map((img) => img.currentSrc),
+    );
+    const candidates = new Set();
+    for (const el of document.querySelectorAll('img, picture source')) {
+      if (el.closest('.blog-section')) continue;
+      if (el.src) candidates.add(el.src);
+      for (const item of el.srcset.split(',')) {
+        if (item.trim()) candidates.add(new URL(item.trim().split(/\s+/)[0], document.baseURI).href);
+      }
+    }
+    return performance
+      .getEntriesByType('resource')
+      .filter((entry) => entry.name.includes('/' + name + '.'))
+      .filter((entry) => entry.initiatorType !== 'img' || candidates.has(entry.name) || !covers.has(entry.name))
+      .map((entry) => [entry.name, entry.initiatorType]);
+  }, artwork);
+}
+
 async function checkHeroDelivery(page, format) {
   const image = await page
     .locator('.antra-slider .hero-background img')
     .first()
     .evaluate((img) => img.currentSrc);
+  const requests = await heroRequests(page, 'slider-img-1');
   assert(image.endsWith(format), image);
-  const requests = await page.evaluate(() =>
-    performance
-      .getEntriesByType('resource')
-      .filter((entry) => entry.name.includes('/slider-img-1.'))
-      .map((entry) => [entry.name, entry.initiatorType]),
-  );
   assert.deepEqual(requests, [[image, 'link']], 'Preload only the displayed first slide');
   assert.equal(await page.locator('link[rel="preload"][as="font"]').count(), 0, 'Reserve early loading for the hero');
   return image;
@@ -156,6 +174,7 @@ try {
       await page.getByRole('button', { name: 'Open navigation menu' }).click();
       await nav.locator('.mobile-quote').click();
       await page.waitForURL('**/contact/#enquiry');
+      await page.waitForSelector('#mobile-navigation[aria-hidden="true"]', { state: 'attached' });
       assert.equal(await page.locator('#mobile-navigation').getAttribute('aria-hidden'), 'true');
     }
     await page.goto(base + '/search?q=lighting', { waitUntil: 'networkidle' });
@@ -438,14 +457,7 @@ try {
     ['/blog/tag/design/', 'page-header-bg'],
   ]) {
     await reducedPage.goto(base + route);
-    const images = await reducedPage.evaluate(
-      (name) =>
-        performance
-          .getEntriesByType('resource')
-          .filter((entry) => entry.name.includes('/' + name + '.'))
-          .map((entry) => [entry.name, entry.initiatorType]),
-      artwork,
-    );
+    const images = await heroRequests(reducedPage, artwork);
     assert.equal(images.length, 1, route + ': only download the selected hero');
     assert(images[0][0].endsWith(artwork === 'page-header-bg' ? '.webp' : '.avif'), route);
     if (artwork !== 'hero-img-3') assert.equal(images[0][1], 'link', route + ': use matching preload');

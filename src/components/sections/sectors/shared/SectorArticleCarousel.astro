@@ -22,11 +22,10 @@ const { animateCarousel = false } = Astro.props;
               data-duration="0.9"
               data-stagger="0.03"
             >
-              straight from the newsroom
+              Studio journal
             </h4>
             <h2 class="section-title cursor-effect title-2">
-              Take a look at <span>our latest blog</span>
-              <br />& articles.
+              Interior design <span>ideas and guides</span>
             </h2>
             <p>
               Check out our latest blog posts and industry insights to stay informed about the latest trends,
@@ -47,6 +46,7 @@ const { animateCarousel = false } = Astro.props;
               <div class="post-card">
                 <div class="post-thumb">
                   <OptimizedImage
+                    data-cover={posts[0].image}
                     src={posts[0].image}
                     alt=""
                     loading="lazy"
@@ -63,6 +63,7 @@ const { animateCarousel = false } = Astro.props;
               <div class="post-card">
                 <div class="post-thumb">
                   <OptimizedImage
+                    data-cover={posts[1].image}
                     src={posts[1].image}
                     alt=""
                     loading="lazy"

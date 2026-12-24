@@ -228,5 +228,5 @@ Migration [`0020_outcomes_and_sales_desk.sql`](../migrations/0020_outcomes_and_s
 ## Phase 23 blog teaser image notes
 
 - `HomeBlog.astro` and the four sector article components now render the actual top `getBlogPosts()` covers with responsive WebP `srcset`/`sizes` matching `src/worker.ts`'s `ORDER BY published_on DESC, order, slug LIMIT 4`.
-- `src/worker.ts` checks the compiled `/_astro/<stem>.` URL against `src/lib/blog/originals.json` (or the raw source path) and leaves `src`, `srcset`, `sizes` and `alt` intact whenever the card already matches the D1 post's cover. Only changed or newly uploaded covers trigger dynamic rewriting to `/api/blog-media/...`.
+- `src/worker.ts` compares the full build-time `data-cover` path with the published cover via `src/lib/blog/originals.json`, then removes the marker. Matching covers retain responsive candidates. Title-based alt text follows editorial changes. Only changed or newly uploaded covers trigger dynamic rewriting to `/api/blog-media/...`.
 - After deploying, run `npm run audit:performance` on a networked machine with Chromium to capture a fresh mobile baseline against the 2.5 s LCP target.

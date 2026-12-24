@@ -1,8 +1,10 @@
 # Project memory
 
+[Phase 23 audit and roadmap](audit-phase-23.md) covers the hero test fix, live measurements and outstanding migration 0020.
+
 Phase 23 keeps Astro's compiled responsive WebP `srcset`/`sizes` on `/` and `/spaces/*` blog teaser cards by rendering the top `getBlogPosts()` covers in `HomeBlog` and the four sector article components and guarding `src/worker.ts` against stripping matching `/_astro/` assets. Non-matching D1 updates (new uploads or reordered covers) still rewrite to `p.image`. `tia-designs-prototype` re-export hygiene is documented in [runbook](runbook.md#ai-search-index-hygiene).
 
-Phase 22 removes the shared production `ai_search` binding from `wrangler.staging.json` (`AI_SEARCH_MONTHLY_CAP: "0"`, enforced by `scripts/check-release.mjs`), adds `index` to `assetsInlineLimit` in `astro.config.mjs`, adds `X-Content-Type-Options`, `Referrer-Policy` and `Content-Security-Policy-Report-Only` to `public/_headers`, and deletes the unused 10.3 MB duplicate `antra-video-1.mp4` files. HSTS `includeSubDomains`, Access MFA enrolment, `npm audit` and `coming-soon`/`error-page` disposition remain owner-gated.
+Phase 22 removes the shared production `ai_search` binding from `wrangler.staging.json` (`AI_SEARCH_MONTHLY_CAP: "0"`, enforced by `scripts/check-release.mjs`), adds `index` to `assetsInlineLimit` in `astro.config.mjs`, adds `X-Content-Type-Options`, `Referrer-Policy` and `Content-Security-Policy-Report-Only` to `public/_headers`, and deletes the unused 10.3 MB duplicate `antra-video-1.mp4` files. HSTS `includeSubDomains`, Access MFA enrolment and `coming-soon`/`error-page` disposition remain owner-gated.
 
 Phases 20–21. Phase 20 (`ea0ed72`) adds lead ownership, expected close forecasting, retention review reminders, activity history, lost-opportunity summaries and controlled single-customer JSON export. Phase 21 fixes accepted/closed expiry labels, returns HTTP 400 for malformed customer exports, moves the closed-reason query into `Leads.astro`'s batch, formats `quotation.ts`, and adds local idempotent migration `0020_outcomes_and_sales_desk.sql` (not yet applied remotely) plus restore checks through `0020`. See [runbook](runbook.md#phase-21-rollout).
 
@@ -10,9 +12,9 @@ Phases 18–19. [Search coverage](local-search.md) uses existing sector URLs. [S
 
 Phases 16–17. [Editorial register](content-review.md) still awaits owner evidence. [Conversion reporting](shop-admin.md#conversion-and-lead-outcomes) uses anonymous entry totals and explicit lead-level acceptance. Two additive tables initialise on first use.
 
-Phase 15 deployed directly via Wrangler on 21 December 2026. Both databases have migration 0019. See [release steps](runbook.md#phase-15-release). The Phase 14 production build passed. [Reconcile enquiries](shop-admin.md#reconcile-enquiries) opens directly in the protected dashboard. Receipt filtering covers both Dubai periods.
+Phase 15 deployed directly via Wrangler on 21 December 2026. Both databases have migration 0019. See [release steps](runbook.md#phase-15-release). [Phase 14](ux-after-phase-9.md#phase-14-production-verification) shipped at `7487695`. [Reconcile enquiries](shop-admin.md#reconcile-enquiries) opens directly in the protected dashboard. Receipt filtering covers both Dubai periods.
 
-[Phase 13](ux-after-phase-9.md#phase-13-production-verification) is live at `1efe70c`. Selected projects follow the home hero, all nine service links remain, mobile service scope precedes alternatives, and project pages use existing photography. All 17 portfolio records still await owner review.
+[Phase 13](ux-after-phase-9.md#phase-13-production-verification) shipped at `1efe70c`. Selected projects follow the home hero, all nine service links remain, mobile service scope precedes alternatives, and project pages use existing photography. All 17 portfolio records still await owner review.
 
 [Phase 12](ux-after-phase-9.md#phase-12-production-verification) shipped at `31bdaef`. Product summaries precede the gallery and Contact opens with direct actions and required fields. Shop cache version 12 requires no migration.
 

@@ -37,6 +37,7 @@ const resolvedHref = href;
         <>
           <OptimizedImage
             sizes="(max-width: 767px) calc(100vw - 32px), (max-width: 991px) 50vw, (max-width: 1440px) 33vw, 460px"
+            data-cover={image}
             src={image}
             alt={alt ?? title}
             width={450}

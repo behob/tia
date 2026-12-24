@@ -2,11 +2,9 @@ import astro from '@astrojs/cloudflare/entrypoints/server';
 import type { Article } from './lib/blog/store';
 import originals from './lib/blog/originals.json';
 
-const builtStem = (src: string | null) => src?.match(/^\/_astro\/([^./]+)\./)?.[1] ?? null;
-const sourceStem = (src: string) => {
-  const file = src.startsWith('/api/blog-media/') ? src.slice('/api/blog-media/'.length) : null;
-  const resolved = file ? (originals as Record<string, string>)[file] : src;
-  return resolved?.match(/\/([^/]+)\.\w+$/)?.[1] ?? null;
+const coverSource = (src: string) => {
+  const prefix = '/api/blog-media/';
+  return src.startsWith(prefix) ? (originals as Record<string, string>)[src.slice(prefix.length)] : src;
 };
 
 // Keep Astro's compiled hero images and static page shells. Only the article teasers
@@ -50,12 +48,14 @@ export default {
       el.setInnerContent(p.title);
     });
     update('.post-thumb img', (el, p) => {
-      const target = sourceStem(p.image);
-      if (target && builtStem(el.getAttribute('src')) === target) return;
+      // Match the exact source path, even when different folders share a filename.
+      const compiled = el.getAttribute('data-cover');
+      el.removeAttribute('data-cover');
+      if (el.getAttribute('alt')) el.setAttribute('alt', p.title);
+      if (compiled && compiled === coverSource(p.image)) return;
       el.removeAttribute('srcset');
       el.removeAttribute('sizes');
       el.setAttribute('src', p.image);
-      el.setAttribute('alt', p.title);
     });
     update('.category', (el, p) => el.setInnerContent(p.category));
     update('.post-content p', (el, p) => el.setInnerContent(p.excerpt));

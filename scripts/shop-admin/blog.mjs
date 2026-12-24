@@ -37,12 +37,48 @@ export async function checkBlog(browser, base, headers) {
   const admin = await browser.newPage({ extraHTTPHeaders: headers });
   admin.setDefaultTimeout(7000);
   admin.on('pageerror', (e) => console.error(e.message));
+  // The Worker must preserve Astro candidates only while the compiled cover matches.
+  const teasers = await browser.newPage({ javaScriptEnabled: false });
+  const checkCovers = async (route, upload) => {
+    await teasers.goto(base + route, { waitUntil: 'domcontentloaded' });
+    const cards = teasers.locator('.blog-section .post-card');
+    const first = cards.first().locator('.post-thumb img');
+    assert(await cards.count(), route);
+    if (upload) {
+      assert.equal(await first.getAttribute('src'), upload, route);
+      assert.equal(await first.getAttribute('srcset'), null, route);
+      assert.equal(await first.getAttribute('sizes'), null, route);
+    } else {
+      assert(
+        await cards.evaluateAll((nodes) =>
+          nodes.every((node) => {
+            const img = node.querySelector('.post-thumb img');
+            return img?.srcset.includes('320w') && img.sizes && !img.hasAttribute('data-cover');
+          }),
+        ),
+        route,
+      );
+    }
+    await first.scrollIntoViewIfNeeded();
+    await first.evaluate((img) => img.decode());
+  };
+  for (const route of [
+    '/',
+    '/spaces/apartments/',
+    '/spaces/villas/',
+    '/spaces/offices-workspaces/',
+    '/spaces/hotels-resorts/',
+  ]) {
+    await checkCovers(route);
+  }
   await admin.goto(base + '/admin/blog/');
   await admin.locator('#articles button').first().click();
   await admin.locator('[name=title]').fill('Edited original');
   await admin.getByText('Save article').click();
   await admin.getByText('Article published.').waitFor();
   assert.equal((await post(entries[0])).status, 409);
+  await checkCovers('/');
+  assert.equal(await teasers.locator('.blog-section .post-thumb img').first().getAttribute('alt'), 'Edited original');
   await admin.click('#new');
   await admin.fill('[name=title]', 'Local journal test');
   await admin.fill('[name=category]', 'Test rooms');
@@ -70,6 +106,9 @@ export async function checkBlog(browser, base, headers) {
   await admin.click('[type=submit]');
   await admin.getByText('Article published.').waitFor();
   assert.equal((await fetch(base + draft.data.image)).status, 200);
+  await checkCovers('/', draft.data.image);
+  await checkCovers('/spaces/apartments/', draft.data.image);
+  await teasers.close();
   for (const url of [
     path,
     '/blog-grid/',
