@@ -1,5 +1,9 @@
 # Tasks and progress
 
+## Phase 26
+
+Implemented the project shortcuts, design category links, approval checks and service referrals. [Owner worksheet](phase-26.md) covers all 17 records. All remain pending by owner direction. Await title, classification, delivery and rights decisions before publishing case studies. Local checks covered all 17 URLs at 320, 390, 768 and 1440 px. See the runbook for production revision verification.
+
 ## Phases 24 and 25
 
 Both D1 environments verified through 0020. The scoped SVGO dependency update cleared the npm findings. [Release checks](runbook.md#phase-24-release-checks) cover the candidate and deployed revision. Application promotion remains separate.

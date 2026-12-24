@@ -1,4 +1,5 @@
 ---
+import { projectGuide } from '../lib/studio/projectGuide';
 import StudioDetails from '../components/sections/StudioDetails.astro';
 import StudioEnquiry from '../components/sections/StudioEnquiry.astro';
 import OptimizedImage from '../components/ui/StudioImage.astro';
@@ -32,11 +33,20 @@ const portfolios: Record<string, string> = {
   'interior-design-and-planning': '/portfolio-3/',
 };
 const portfolio = service && portfolios[service.detailSlug];
+const studyPaths = (await getCollection('portfolio'))
+  .filter(
+    ({ data }) =>
+      data.reviewStatus === 'approved' && data.caseStudy && projectGuide(data.listingGroup).service === path,
+  )
+  .map(({ id, data }) => (data.listingGroup === 'legacy' ? '/portfolio-details/' : '/portfolio/' + id + '/'));
 const pages = await readPages(Astro.isPrerendered, [
   ...servicePaths,
+  ...studyPaths,
   '/service-details/',
   ...(portfolio ? [portfolio] : []),
 ]);
+// A Studio edit has its own publication process and is outside the source approval.
+const studies = studyPaths.filter((href) => pages.get(href)?.revision === 0);
 const fields = pages.get(path)!.fields;
 const title = fields.title;
 const contact = enquiryHref(title, path);
@@ -138,6 +148,20 @@ const otherServices = serviceDetails.map(({ detailSlug }) => ({
                     {spaces.map(({ id, data }) => (
                       <li>
                         <a href={'/spaces/' + id + '/'}>{data.planning.seoTitle}</a>
+                      </li>
+                    ))}
+                  </ul>
+                </nav>
+              )
+            }
+            {
+              studies.length > 0 && (
+                <nav aria-label="Project case studies">
+                  <h2 class="details-title">Project case studies</h2>
+                  <ul>
+                    {studies.map((href) => (
+                      <li>
+                        <a href={href}>{pages.get(href)!.fields.title} ↗</a>
                       </li>
                     ))}
                   </ul>

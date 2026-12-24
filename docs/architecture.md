@@ -221,3 +221,7 @@ The sectors collection validates the title, service slug and questions. SectorPl
 The catalogue card response includes nonempty material and finish fields. Version 13 invalidates previous shop ETags. Appearance filters run against design names and recorded fields before lexical and semantic ranking. Related product selection stays in the published category and prefers the same group, then the smallest AED difference, then catalogue order. Missing prices rank last when a comparison is possible.
 
 Search reporting uses the existing entry_counts table. Three allowed search signals use the fixed /shop label and are excluded from landing results. A tab flag expires on the first form confirmation, external entry or tab closure. The analytics endpoint receives no query or result IDs. No numbered database migration.
+
+## Phase 26 portfolio evidence
+
+ProjectDetails uses projectGuide to resolve the existing service and three catalogue categories by listing group. ProjectIntro accepts optional navigation after the cover. The original URL goes into the studio enquiry parameter, including /portfolio-details/. Approved caseStudy values populate existing Studio story fields in pages.ts. Studio edits override those defaults. ServiceDetails reads matching approved project paths in the existing batch and omits automatically generated referrals for edited records. The release build runs audit:review before compiling. The source digest covers the story, result, listing and primary images. See [owner review](phase-26.md).

@@ -75,7 +75,7 @@
     "audit:images": "node scripts/audit-image-output.mjs",
     "audit:release": "node scripts/audit-release.mjs",
     "test:release": "node scripts/test-release.mjs",
-    "build:release": "npm run audit:release && npm run build:legacy && npm run build && npm run audit:release -- --built",
+    "build:release": "npm run audit:review && npm run audit:release && npm run build:legacy && npm run build && npm run audit:release -- --built",
     "backup:studio": "node scripts/shop-admin/recovery.mjs",
     "restore:check": "node scripts/shop-admin/recovery.mjs --verify",
     "test:restore": "node scripts/shop-admin/test-restore.mjs",

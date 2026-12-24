@@ -24,6 +24,14 @@ const portfolio = defineCollection({
     order: z.number().int(),
     listingGroup: z.enum(['residential', 'commercial', 'hospitality', 'legacy']),
     reviewStatus: z.enum(['pending', 'approved']),
+    caseStudy: z
+      .object({
+        brief: z.string().trim().min(1),
+        scope: z.string().trim().min(1),
+        solution: z.string().trim().min(1),
+        completion: z.enum(['Built', 'Concept']),
+      })
+      .optional(),
     architect: z.string(),
     projectType: z.string(),
     client: z.string(),

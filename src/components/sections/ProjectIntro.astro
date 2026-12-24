@@ -22,6 +22,7 @@ const facts = [
 <header class="container container-2">
   <h1>{fields.title}</h1>
   <div class="cover"><StudioImage src={fields.heroImage} alt={fields.heroAlt} loading="eager" sizes="100vw" /></div>
+  <slot />
   {
     facts.length > 0 && (
       <dl class="project-details-meta">

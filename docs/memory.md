@@ -1,5 +1,7 @@
 # Project memory
 
+Phase 26. The owner requested that all projects remain pending. Use the [owner worksheet](phase-26.md) and [approval process](editorial-review.md) before publishing case studies. Confirm each release with the revision check in the runbook.
+
 Phases 24–25. Staging and production D1 now record 0020. See [release checks](runbook.md#phase-24-release-checks) before promoting. All eight sectors share a quote and project opening. Project approvals remain pending.
 
 Phase 23 keeps Astro's compiled responsive WebP `srcset`/`sizes` on `/` and `/spaces/*` blog teaser cards by rendering the top `getBlogPosts()` covers in `HomeBlog` and the four sector article components and guarding `src/worker.ts` against stripping matching `/_astro/` assets. Non-matching D1 updates (new uploads or reordered covers) still rewrite to `p.image`. `tia-designs-prototype` re-export hygiene is documented in [runbook](runbook.md#ai-search-index-hygiene).

@@ -135,3 +135,7 @@ Support combinable material look, finish or tone, and style filters. They are vi
 ## Phase 25 sector enquiries
 
 Across all eight existing sector URLs, show a short scope, a sector quote link and a published project on the first screen. Preserve the sector title as the contact topic and prefill the enquiry message. Both links must be keyboard accessible, with a touch target at least 44 px high. Preserve the planning FAQs and matching structured data.
+
+## Phase 26 portfolio evidence
+
+Keep all existing project URLs and pending records visible. Each of the 17 original pages offers an attributed enquiry, a jump to the outcome and links to design categories. Require documented scope, solution, completion, outcome, reviewer and permissions for new source case studies. Preserve the owner’s separate Studio publication flow. Review at least one candidate per main listing before highlighting approved work.

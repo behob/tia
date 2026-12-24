@@ -18,6 +18,12 @@ Keep all pending material visible under the existing product decision. No owner 
 3. Run `npm run review:content`, inspect the register diff and run `npm run audit:review`. Changed approved copy or primary collection assets require renewed sign-off or removal of the entry and a return to pending. CI checks the record and fingerprint. It cannot verify external evidence, editor overrides or nested media.
 4. Publish approved edits through Studio preview and confirmation. Verify the detail page, cards, search, metadata and image captions. Never attach proof files to public media.
 
+## Phase 26 case study fields
+
+Start with the [owner review](phase-26.md). Preserve the filename and slug. In the portfolio source, add a caseStudy object with brief, scope, solution and completion (Built or Concept). Place the documented outcome in resultDescription. Confirm the title, listingGroup, category, client attribution and image rights. Leave reviewStatus pending while preparing the record. Pending changes to existing public fields remain visible, so work in a private draft until those edits are cleared. Keep private material out of all collection data.
+
+Run npm run review:content to obtain the updated digest, then follow the approval procedure above. Only approved source stories supply the Studio story defaults. Existing Studio edits take precedence and require separate review. The service page automatically links an approved source story only if there is no Studio revision. Use Studio’s related projects field for separately reviewed live edits. A change to the story, outcome, assignment or source imagery invalidates the registered digest.
+
 ## Five case-study drafts for owner review
 
 These working angles use existing strategy labels. They are unpublished. For each, confirm the location, delivery scope, completion status, material schedule and rights to a matching before and after view. Keep client names private. Replace open questions with sourced outcomes in the Studio case study fields.

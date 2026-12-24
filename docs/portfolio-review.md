@@ -2,6 +2,8 @@
 
 All 17 entries are pending owner review. IDs below are shorthand for this review only. R, C and H correspond to the residential, commercial and hospitality listings. L1 is the separate original detail page. Links open the public pages. Photos refer to the local originals.
 
+[Phase 26 owner worksheet and priority questions](phase-26.md) · [CSV template](owner-review.csv)
+
 ## Decisions for the studio
 
 1. **C1–C6 and H1–H4** all say “Coastal Harmony Home”. Group IDs that describe the same job. For each distinct job supply the approved public name and category. If a record is a concept or sample, identify it as such. No URLs have been merged or redirected.

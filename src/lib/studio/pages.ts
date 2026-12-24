@@ -170,6 +170,7 @@ for (const p of [...portfolioDetailPages, portfolioDetail]) {
   const edition = p.title === 'Coastal Harmony Home' ? ' · ' + p.date : '';
   const fields: Fields = {
     ...extraFields(true),
+    ...(p.reviewStatus === 'approved' ? p.caseStudy : {}),
     title: p.title,
     category: p.category,
     location: 'Dubai, UAE',

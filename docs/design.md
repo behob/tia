@@ -147,3 +147,7 @@ Group reconciliation, enquiries, sales, conversions and CRM in the admin sidebar
 ## Planning and catalogue filters
 
 Sector pages pair a warm neutral planning block with two native disclosures and links to the service and enquiry. Small screens stack the columns. The catalogue uses labelled native selects with 44px minimum height. URL-backed removable chips show active appearance choices. The mobile drawer keeps its result count and reset action at the top. When no term matches, a separate link clears just the query and retains the budget and other filters.
+
+## Phase 26 project actions
+
+Place the primary enquiry immediately below the cover, full width on small phones. Keep the outcome and design ideas links keyboard accessible with room above anchor targets for the sticky header. Present category links as browsing suggestions, separate from project facts and installed materials. Preserve the existing service, related work and enquiry options at the end.

@@ -1,3 +1,4 @@
+import { checkProjects } from './project-check.mjs';
 import { checkSectors } from './sector-check.mjs';
 import assert from 'node:assert/strict';
 import { createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs';
@@ -445,6 +446,7 @@ try {
   await page.keyboard.press('Escape');
   await page.locator('.vbox-container').waitFor({ state: 'hidden' });
   await checkSectors(browser, base);
+  await checkProjects(browser, base);
   const reduced = await browser.newContext({ reducedMotion: 'reduce' });
   await reduced.route('**/*', (route) =>
     new URL(route.request().url()).origin === base ? route.continue() : route.abort(),
