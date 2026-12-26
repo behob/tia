@@ -79,7 +79,7 @@ Review one candidate per main listing first. See the [owner worksheet](portfolio
 | [Sarah Mitchell](../src/content/team/sarah-mitchell.json) | Design Director | Pending | `6aad3e91d68551d1f1ffc6ea2c80286dfba18bc68aec17c015ea3337f2391bdf` |
 | [Valeria Novikova](../src/content/team/valeria-novikova.json) | Interior Designer | Pending | `16857142bf544ba6f364d7b2662f85a99c44f6028a57c5f59621cc856659a321` |
 | [Testimonial and rating](../src/data/testimonials.ts) | Consent, review source and count | Pending | `445d1f109a87b47d1b5821fc253461d60d44ee976b88f0956cf4bc6ab0e98a84` |
-| [Awards and statistics](../src/pages/about.astro) | Award register, dates and totals | Pending | `041b05703941a31f551c3ac206ae7cffb3ce14e6e4e5df1330d79823212479ab` |
+| [Awards and statistics](../src/pages/about.astro) | Award register, dates and totals | Pending | `e9eec067394dbb4499f40cf6979428a2267443e71918bcebabd87ac4f6279119` |
 | [Homepage claims](../src/pages/index.astro) | Figures and featured work | Pending | `3adb928406b8f0f1157617c3356d90f1141197302554d8db5ace6d2ea1e969ff` |
 | [TestimonialSection.astro](../src/components/sections/TestimonialSection.astro) | Check figures, permissions and attribution | Pending | `91bd454b96c1b95d757cc4c44b15a62dae8942b9a54856e03993c64952efa444` |
 | [home/HomeCounters.astro](../src/components/sections/home/HomeCounters.astro) | Check figures, permissions and attribution | Pending | `bf2b59499bf39ebc73908f4c75fbeb7b188c19dc05155a7ac0c04d7ccf3a5cd9` |

@@ -10,11 +10,15 @@ Updated 20 December 2026. **Confirmed direction:** preserve the purchased Antra-
 
 ## Enquiry paths
 
+Pricing and About pair a short prompt with a direct enquiry link below the compact banner. Portfolio overviews repeat their category-specific quote link beside the introduction. The services overview offers text shortcuts to the featured services above the image cards. These are standard links and remain usable by keyboard.
+
 The first homepage slide leads to a quote and the second to the design catalogue. The mobile menu puts the quote link first. A comparison of two or three designs has a second quote action below the table, using the same selection and quantities as the mood board. WhatsApp links open drafts for review.
 
 Project details group the design approach, room sizes and outcome under separate headings. The project group and associated design service are linked before the enquiry actions.
 
 ## Shop workspace
+
+The shop and collection pages use a compact image banner with one heading and breadcrumb trail. Room shortcuts precede shop results and featured collections follow them. On collection pages, keep indicative pricing and group links above the grid and place extended guidance after pagination. In site search, “Search designs” sits beside the result count and carries a nonblank query into the shop.
 
 Product photos keep their aspect ratio and determine the gallery height. Below 992px, product details follow the gallery with a 32px gap. Wider screens show the photo and details side by side.
 

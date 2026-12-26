@@ -12,6 +12,10 @@ import sitemap from '@astrojs/sitemap';
 import { buildHomeStyles } from './scripts/home-styles.mjs';
 import cloudflare from '@astrojs/cloudflare';
 
+// These routes belong to the publication-aware studio, blog and shop feeds.
+const liveSitemapRoute =
+  /^\/(?:shop(?:-details)?|blog(?:-grid)?|services|(?:service|portfolio)(?:-[23]|-details)?)(?:\/|$)/;
+
 // https://astro.build/config
 export default defineConfig({
   site: 'https://tiadecors.com',
@@ -44,7 +48,7 @@ export default defineConfig({
     sitemap({
       filter: (url) =>
         !redirects.has(new URL(url).pathname) &&
-        new URL(url).pathname.replace(/\/$/, '') !== '/shop/directory' &&
+        !liveSitemapRoute.test(new URL(url).pathname) &&
         !/^\/(?:admin|gallery-2|index-[2-9]|blog-(?:list|standard|single|details)|search|404|error-page|coming-soon)(?:\/|$)/.test(
           new URL(url).pathname,
         ),

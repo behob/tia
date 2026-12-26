@@ -11,18 +11,21 @@ const categories = [
   ['Commercial', '/portfolio-2/'],
   ['Hospitality', '/portfolio-3/'],
 ];
+const currentPath = Astro.url.pathname.replace(/\/?$/, '/');
+const category = categories.find(([, path]) => currentPath === path)?.[0] ?? 'Residential';
+const quote = '/contact/?topic=' + encodeURIComponent(category + ' interior design') + '#enquiry';
 ---
 
 <section class="work container container-2" id="projects">
   <div class="overview">
-    <p>{intro}</p>
+    <div>
+      <p>{intro}</p>
+      <a data-opening-action href={quote}>Request a quote <span aria-hidden="true">↗</span></a>
+    </div>
     <nav aria-label="Project categories">
       {
         categories.map(([label, path]) => (
-          <a
-            href={path + '#projects'}
-            aria-current={Astro.url.pathname.replace(/\/?$/, '/') === path ? 'page' : undefined}
-          >
+          <a href={path + '#projects'} aria-current={currentPath === path ? 'page' : undefined}>
             {label}
           </a>
         ))
@@ -55,13 +58,7 @@ const categories = [
     }
   </div>
   <div class="next">
-    <h2>Planning your own space?</h2><a href="/service/">Explore services ↗</a><a
-      href={'/contact/?topic=' +
-        encodeURIComponent(
-          categories.find(([, path]) => Astro.url.pathname.replace(/\/?$/, '/') === path)?.[0] + ' interior design',
-        ) +
-        '#enquiry'}>Request a quote ↗</a
-    >
+    <h2>Planning your own space?</h2><a href="/service/">Explore services ↗</a><a href={quote}>Request a quote ↗</a>
   </div>
 </section>
 <style>
@@ -87,6 +84,14 @@ const categories = [
     max-width: 620px;
     font-size: clamp(17px, 1.4vw, 22px);
     line-height: 1.55;
+  }
+  [data-opening-action] {
+    display: inline-block;
+    padding: 12px 0;
+    color: #76522d;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 4px;
   }
   nav a,
   .next a {

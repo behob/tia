@@ -18,7 +18,10 @@ const { entries } = Astro.props;
       /><button type="submit" class="tl-primary-btn">Search</button>
     </div>
   </form>
-  <p data-search-count role="status" aria-live="polite">{entries.length} pages to explore</p>
+  <div class="search-summary">
+    <p data-search-count role="status" aria-live="polite">{entries.length} pages to explore</p>
+    <a data-search-designs hidden>Search designs <span aria-hidden="true">→</span></a>
+  </div>
   <ul class="search-results">
     {
       entries.map((entry) => (
@@ -42,9 +45,14 @@ const { entries } = Astro.props;
   const root = document.querySelector('[data-site-search]');
   if (root) {
     const input = root.querySelector<HTMLInputElement>('input[name="q"]')!;
+    const designs = root.querySelector<HTMLAnchorElement>('[data-search-designs]')!;
     const entries = [...root.querySelectorAll<HTMLElement>('[data-search-item]')];
     function filter() {
-      const words = input.value.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
+      const query = input.value.trim();
+      designs.hidden = !query;
+      if (query) designs.href = '/shop/?' + new URLSearchParams({ q: query });
+      else designs.removeAttribute('href');
+      const words = query.toLocaleLowerCase().split(/\s+/).filter(Boolean);
       let count = 0;
       entries.forEach((entry) => {
         entry.hidden = !words.every((word) => entry.textContent?.toLocaleLowerCase().includes(word));
@@ -56,17 +64,36 @@ const { entries } = Astro.props;
     input.value = new URLSearchParams(location.search).get('q')?.slice(0, 150) ?? '';
     filter();
     input.addEventListener('input', filter);
-    root.querySelector('form')!.addEventListener('submit', (event) => {
-      event.preventDefault();
-      filter();
+    function rememberQuery() {
       const url = new URL(location.href);
       if (input.value.trim()) url.searchParams.set('q', input.value.trim());
       else url.searchParams.delete('q');
       history.replaceState(null, '', url);
+    }
+    designs.addEventListener('click', rememberQuery);
+    root.querySelector('form')!.addEventListener('submit', (event) => {
+      event.preventDefault();
+      filter();
+      rememberQuery();
     });
   }
 </script>
 <style>
+  .search-summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 24px;
+  }
+  .search-summary p {
+    margin: 0;
+  }
+  .search-summary a {
+    padding: 10px 0;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    font-weight: 600;
+  }
   .site-search-form {
     margin-bottom: 30px;
   }

@@ -7,12 +7,13 @@ import ServiceCard from '../components/cards/ServiceCard.astro';
 import { featureServices, iconServices } from '../data/services';
 import { listing } from '../lib/studio/pages';
 const { fields, meta, cards } = await listing('/service/', Astro.isPrerendered);
+const featured = cards(featureServices);
 ---
 
 <Layout {...meta}>
-  <PageHeader title={fields.title} currentPage="Services" />
+  <PageHeader compact title={fields.title} currentPage="Services" />
 
-  <section class="feature-section pt-150 pb-110 overflow-hidden">
+  <section class="feature-section pt-50 pb-110 overflow-hidden">
     <div class="container container-2">
       <div class="row section-heading-wrap feature-top">
         <div class="shape">
@@ -33,18 +34,25 @@ const { fields, meta, cards } = await listing('/service/', Astro.isPrerendered);
         </div>
         <div class="col-lg-8 col-md-12">
           <div class="section-heading section-heading-2 mb-0">
-            <h2 class="section-title title-2">
-              {fields.title}
-            </h2>
+            <h2 class="section-title title-2">Choose a service</h2>
             <p class="mb-0">
               {fields.summary}
             </p>
+            <nav aria-label="Featured services">
+              {
+                featured.map((service) => (
+                  <a data-opening-action href={serviceHref(service.detailSlug)}>
+                    {service.title} <span aria-hidden="true">↗</span>
+                  </a>
+                ))
+              }
+            </nav>
           </div>
         </div>
       </div>
       <div class="row">
         {
-          cards(featureServices).map((service) => (
+          featured.map((service) => (
             <div class="col-lg-6">
               <div class="feature-item-imgs">
                 <div class="feature-img">
@@ -81,3 +89,23 @@ const { fields, meta, cards } = await listing('/service/', Astro.isPrerendered);
     </div>
   </section>
 </Layout>
+
+<style>
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 20px;
+  }
+  nav a {
+    padding: 10px 16px;
+    border: 1px solid #ab8655;
+    border-radius: 26px;
+    color: #65421f;
+    font-weight: 500;
+  }
+  nav a:is(:hover, :focus-visible) {
+    background: #76522d;
+    color: white;
+  }
+</style>

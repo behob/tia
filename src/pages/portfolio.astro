@@ -10,7 +10,7 @@ const { fields, meta, projects } = await listing('/portfolio/', Astro.isPrerende
 ---
 
 <Layout {...meta}>
-  <PageHeader title={fields.title} currentPage="Projects" />
+  <PageHeader compact title={fields.title} currentPage="Projects" />
   <PortfolioGrid projects={projects} intro={fields.summary} />
 
   <EnquirySection />

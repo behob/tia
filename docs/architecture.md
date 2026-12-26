@@ -1,5 +1,7 @@
 # Project architecture
 
+Phase 36 assigns service and portfolio URLs to the studio sitemap, published shop URLs to the shop sitemap, and articles, taxonomy and grid archives to the blog sitemap. The [Astro filter](../astro.config.mjs) omits these namespaces from the static feed. The four feeds remain discoverable through robots.txt. [Feed checks](../scripts/shop-admin/openings.mjs) reject duplicate locations and check that the 19 previously shared routes stay in the appropriate feed. Shop cache version 17 covers the updated category titles.
+
 Phase 32 uses the existing accepted_forms and enquiries reference keys for a single parameterized lookup in [receiptView](../src/lib/shop/recovery.ts). An exact search replaces the paginated read. The existing recovery write still checks receipt existence and rejects duplicate references. No migration or new endpoint.
 
 The [follow-up rehearsal](phase-31.md) runs the built Worker with a temporary Wrangler configuration, local D1/R2/KV bindings and ephemeral Access keys. It uses a separate browser context restricted to loopback. It omits mail and remote search bindings. The runner imports a synthetic D1 export into in-memory SQLite and runs the existing sales report queries to compare against the rendered dashboard. No production schema changes are required.

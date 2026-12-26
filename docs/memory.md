@@ -1,5 +1,9 @@
 # Project memory
 
+[Phase 37](phase-37.md) adds `npm run audit:outcomes -- <full-sha>` for post-release checks. First reporting review due 26 January 2027 if coverage starts on 27 December.
+
+Production verified through Phase 32 at `142ace8` on 26 December 2026. [Phases 33–36](tasks.md#production-and-next-phases) implemented locally with compact shop entrances, site-to-shop search, early enquiry links, distinct titles and disjoint sitemaps. Shop cache version 17. No migration. Commercial terms unchanged pending verification. Staff acceptance remains pending. Use the [live baseline](audit-phase-32.md) for Phase 37 after release.
+
 Phase 32 adds [accepted form lookup](shop-admin.md#delivery-review) at `/admin/#accepted-forms` locally. No migration. Staff acceptance remains pending.
 
 Phase 31 [follow-up rehearsal](phase-31.md) passed locally in automated mode. The observed session was incomplete. Leave staff acceptance pending by owner direction.

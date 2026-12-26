@@ -52,6 +52,7 @@
     "audit:jsonld": "node scripts/audit-jsonld.mjs",
     "audit:links": "node scripts/audit-links.mjs",
     "audit:performance": "node scripts/audit-performance.mjs",
+    "audit:outcomes": "node scripts/audit-outcomes.mjs",
     "audit:paints": "node scripts/audit-paints.mjs",
     "audit:routes": "node scripts/audit-routes.mjs",
     "audit:seo": "node scripts/audit-seo.mjs",

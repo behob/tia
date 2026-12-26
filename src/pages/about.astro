@@ -5,6 +5,7 @@ import Layout from '../layouts/Layout.astro';
 import { mobileHeader } from '../lib/pageHeader';
 import AboutBackdrop from '../components/ui/AboutBackdrop.astro';
 import PageHeader from '../components/ui/PageHeader.astro';
+import ProjectEnquiry from '../components/sections/ProjectEnquiry.astro';
 import EnquirySection from '../components/sections/EnquirySection.astro';
 const header = mobileHeader();
 ---
@@ -21,7 +22,10 @@ const header = mobileHeader();
     media="(max-width: 767px)"
     fetchpriority="high"
   />
-  <PageHeader title="About Us" currentPage="About Us" />
+  <PageHeader compact title="About Us" currentPage="About Us" />
+  <ProjectEnquiry topic="a project with the TIA design studio" label="Discuss your project">
+    Tell our Dubai studio where your project is, what you want to change and when you hope to start.
+  </ProjectEnquiry>
 
   <section class="about-section-2 pt-130 pb-130">
     <div class="shape-1"><OptimizedImage src="/assets/img/shapes/about-shape-1.webp" alt="shape" loading="lazy" /></div>
@@ -66,8 +70,8 @@ const header = mobileHeader();
                 them.
               </p>
               <div class="about-btn">
-                <a href="/about/" class="tl-primary-btn"
-                  >More About Us <span class="icon"><i class="fa-regular fa-arrow-right"></i></span></a
+                <a href="/service/" class="tl-primary-btn"
+                  >Explore services <span class="icon"><i class="fa-regular fa-arrow-right"></i></span></a
                 >
               </div>
             </div>

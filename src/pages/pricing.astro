@@ -2,6 +2,7 @@
 import OptimizedImage from '../components/ui/OptimizedImage.astro';
 import Layout from '../layouts/Layout.astro';
 import PageHeader from '../components/ui/PageHeader.astro';
+import ProjectEnquiry from '../components/sections/ProjectEnquiry.astro';
 import TestimonialSection from '../components/sections/TestimonialSection.astro';
 import { pricingPlans, pricingFeatures } from '../data/pricing';
 ---
@@ -10,7 +11,11 @@ import { pricingPlans, pricingFeatures } from '../data/pricing';
   title="Pricing Plans - TIA Interior"
   description="Explore our interior design pricing plans tailored to your project needs."
 >
-  <PageHeader title="Our Pricing" currentPage="Pricing" />
+  <PageHeader compact title="Our Pricing" currentPage="Pricing" />
+  <ProjectEnquiry topic="plan inclusions and a project quote" label="Ask about pricing">
+    The plans below show monthly prices. The design library shows indicative project estimates in AED. Ask us which
+    applies to your space and what the price includes.
+  </ProjectEnquiry>
 
   <section class="pricing-section pt-130 pb-130">
     <div class="shape-1">
@@ -70,7 +75,7 @@ import { pricingPlans, pricingFeatures } from '../data/pricing';
                   ))}
                 </ul>
                 <div class="pricing-btn">
-                  <a href={"/contact/?topic=" + encodeURIComponent(plan.name) + "#enquiry"} class="tl-primary-btn">
+                  <a href={'/contact/?topic=' + encodeURIComponent(plan.name) + '#enquiry'} class="tl-primary-btn">
                     Enquire Now{' '}
                     <span class="icon">
                       <i class="fa-regular fa-arrow-right" />

@@ -130,7 +130,7 @@ export async function loadCategoryPage(
       : null;
   const title = meta?.title
     ? meta.title + (page > 1 ? ' – page ' + page : '')
-    : (group ? group + ' designs' : category + ' designs') +
+    : (group === category ? group + ' collection' : (group ?? category) + ' designs') +
       ' in Dubai' +
       (page > 1 ? ' – page ' + page : '') +
       ' | TIA Interior';

@@ -1,5 +1,21 @@
 # Product requirements
 
+## Phase 37
+
+Repeat release checks against a known revision and retain dated results for discovery, enquiry navigation, sitemap coverage and mobile performance. Document missing reporting coverage and the next review date. Compare only fully covered Dubai periods.
+
+## Phases 35 and 36
+
+Visitors can reach a relevant service or a prefilled enquiry from the opening viewport of Services, About, Pricing and each portfolio overview at 390 × 844 and 1440 × 900. Preserve the topic on keyboard activation. Keep monthly plan pricing distinct from indicative AED design estimates. Commercial changes require verified terms.
+
+Each eligible canonical URL belongs to one sitemap. Distinguish the full category from a narrower same-name collection in generated browser titles, retaining editorial overrides, pagination and separate canonical URLs.
+
+## Phases 33 and 34
+
+Show at least 120 px of the first loaded design on the shop, filtered Bathroom and the Bathroom, Bedroom and Walls landing pages at 390 × 844 and 1440 × 900. Keep category links, prices, filters and the saved-design board accessible. All indexable collections must expose their heading, design links and applicable pagination without JavaScript.
+
+Give every nonblank site search a one-action route to matching catalogue results, including when no editorial pages match. Preserve the query on return, keep the full fallback index and avoid loading the catalogue on site search.
+
 ## Phase 32
 
 Give staff a direct keyboard route from reconciliation to accepted forms. Find an exact inbox reference across all receipt dates without changing the lead filters. Distinguish an unknown receipt from a linked enquiry or a recoverable receipt. Only an unmatched accepted receipt can offer recovery. Preserve the confirmation step and never resend.

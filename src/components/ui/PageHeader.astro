@@ -3,6 +3,8 @@ import { desktop, mobileHeader } from '../../lib/pageHeader';
 const mobile = mobileHeader();
 interface Props {
   title: string;
+  compact?: boolean;
+  breadcrumb?: { name: string; href: string }[];
   headingTag?: 'h1' | 'p';
   currentPage: string;
   parentLabel?: string;
@@ -13,7 +15,7 @@ interface Props {
 const { headingTag: Heading = 'h1', title, currentPage, parentLabel = 'Home', parentHref = '/' } = Astro.props;
 ---
 
-<section class="page-header">
+<section class:list={['page-header', { compact: Astro.props.compact }]}>
   <div
     class="bg-img"
     data-background={desktop}
@@ -30,9 +32,31 @@ const { headingTag: Heading = 'h1', title, currentPage, parentLabel = 'Home', pa
     <div class="page-header-content">
       <Heading class="title">{title}</Heading>
       <nav class="sub-title" aria-label="Breadcrumb">
-        <a class="home" href={parentHref}>{parentLabel}</a>
-        <span class="icon" aria-hidden="true">-</span>
-        <span class="inner-page" aria-current="page">{currentPage}</span>
+        {
+          (
+            Astro.props.breadcrumb ?? [
+              { name: parentLabel, href: parentHref },
+              { name: currentPage, href: '' },
+            ]
+          ).map((crumb, i, crumbs) => (
+            <>
+              {i > 0 && (
+                <span class="icon" aria-hidden="true">
+                  -
+                </span>
+              )}
+              {i === crumbs.length - 1 ? (
+                <span class="inner-page" aria-current="page">
+                  {crumb.name}
+                </span>
+              ) : (
+                <a class="home" href={crumb.href}>
+                  {crumb.name}
+                </a>
+              )}
+            </>
+          ))
+        }
       </nav>
     </div>
   </div>
@@ -40,4 +64,17 @@ const { headingTag: Heading = 'h1', title, currentPage, parentLabel = 'Home', pa
 
 <style lang="scss">
   @use '../../assets/scss/layout/page-header';
+  .page-header.compact {
+    padding: 0;
+    .page-header-content {
+      padding: 112px 0 18px;
+      .title {
+        font-size: clamp(28px, 5vw, 36px);
+        margin-bottom: 10px;
+      }
+      @media (max-width: 850px) {
+        padding: 90px 0 12px;
+      }
+    }
+  }
 </style>

@@ -1,5 +1,37 @@
 # Tasks and progress
 
+## Production and next phases
+
+Verified through Phase 32 at `142ace8` on 26 December 2026. Earlier local and deployment notes describe the individual implementation sessions. Phase 31 staff acceptance remains pending.
+
+[Live audit and acceptance criteria](audit-phase-32.md) · Phases 33–37 release
+
+- [x] 33 — Show designs earlier on shop and category entry pages.
+- [x] 34 — Carry site searches into the design catalogue.
+- [x] 35 — Shorten enquiry paths and distinguish monthly plans from indicative design estimates.
+- [ ] Confirm plan availability, billing currency, scope and differences with the studio before changing commercial terms.
+- [x] 36 — Distinguish category titles and remove duplicate sitemap listings.
+- [x] 37 — Implement [repeatable release measurements and evidence review](phase-37.md).
+- [ ] Review the first complete reporting window on 26 January 2027 and two consecutive windows on 25 February 2027, subject to coverage.
+
+## Phases 35 and 36
+
+Added opening actions to About, Pricing, all three portfolio overviews and Services. The existing monthly prices, billing labels and feature lists remain unchanged pending studio verification. The About introduction now links to Services instead of reloading About.
+
+The local Worker matched all 1,543 distinct URLs in the 26 December production baseline. The static feed fell from 43 to 24 locations. Studio, shop and blog contributed 34, 1,460 and 25 respectively, with no overlap. All 149 sampled paths returned 200, retained self-canonicals and had distinct titles. Kids Bedroom and Staircase collections now use “collection” in the generated title. Repeat on production after deployment.
+
+[Regression checks](../scripts/shop-admin/openings.mjs) exercise feed ownership, category titles, visible actions, keyboard activation and prefilled topics at 390 × 844 and 1440 × 900. No live enquiry, migration or deployment.
+
+At 390 px wide the first action ended at 331 px on About, 356 px on Pricing, 421 px on Residential Portfolio and 478 px on Services. All four featured services and both plan links reached the expected destinations by keyboard. Build, lint, diagnostics, Wrangler dry run and the isolated shop suite passed, including publication and withdrawal checks.
+
+## Phases 33 and 34
+
+The shop and category templates share a compact banner. Featured collections and extended category guidance follow products. Shop cache version 16 invalidates old markup. Nonblank site searches offer a keyboard-accessible catalogue link that preserves the query on Back.
+
+On 26 December 2026 the first decoded photo started at 545 / 516 px on the local shop, 487 / 434 px on Bathroom, 487 / 486 px on Walls and Bedroom, and 542 / 518 px on filtered Bathroom (390 × 844 / 1440 × 900). All met the 120 px visibility threshold. Following room links showed 221 px on mobile and at least 414 px on desktop. No document overflow at 320, 390, 768 or 1440 px.
+
+[Discovery checks](../scripts/shop-admin/discovery.mjs) run in the isolated shop suite. They exercise the 54 collection pages without scripting, first-photo visibility, four viewport widths, the six audited queries, blank and unmatched searches, Unicode, punctuation and keyboard return. Build, lint, diagnostics, Wrangler dry run, shop suite and six-route local performance audit passed. Local R2 uses test fixtures. No migration or deployment.
+
 ## Phase 32
 
 Implemented [direct inbox reference lookup](shop-admin.md#delivery-review) locally. The reconciliation link and receipt pagination focus the accepted forms panel. Exact lookup spans all dates and preserves lead filters. Linked or missing receipts offer no recovery action. The existing confirmation and duplicate protections remain. Local build, diagnostics, lint, form, studio and shop checks passed. No migration or deployment.

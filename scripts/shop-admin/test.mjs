@@ -1,4 +1,6 @@
 import { checkBathroomResults } from '../filter-readiness.mjs';
+import { checkDiscovery } from './discovery.mjs';
+import { checkFeeds, checkOpenings } from './openings.mjs';
 import { checkCrm } from './crm.mjs';
 import { checkStudio } from './studio.mjs';
 import { checkBlog } from './blog.mjs';
@@ -132,6 +134,7 @@ try {
     });
   assert.equal((await post({}, 'https://example.test')).status, 403);
   const initial = await read();
+  await checkFeeds(base);
   const total = initial.products.length;
   for (const path of [
     '/shop/',
@@ -353,6 +356,7 @@ try {
   assert(!directoryHtml.includes('/assets/js/'));
   assert(!directoryHtml.includes('venobox.min.css') && !directoryHtml.includes('/assets/css/animation.css'));
   browser = await chromium.launch();
+  await checkOpenings(browser, base);
   await checkSearchRecovery(browser, base, cards);
   await checkBlog(browser, base, headers);
   const page = await browser.newPage({ extraHTTPHeaders: headers, viewport: { width: 1440, height: 1070 } });
@@ -488,6 +492,7 @@ try {
   await plainShop.locator('.contact-options a[href="#enquiry-name"]').click();
   assert(await plainShop.locator('#enquiry-name').evaluate((el) => el === document.activeElement));
   await plainShop.close();
+  await checkDiscovery(browser, base, sitemap);
   const blocked = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
   await blocked.route('**/api/shop/catalogue?cards=1', (route) => route.abort());
   await blocked.goto(base + '/shop/?category=Bathroom');

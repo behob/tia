@@ -44,34 +44,13 @@ const lastShown = firstShown + data.products.length - 1;
     media="(max-width: 767px)"
     fetchpriority="high"
   />
-  <PageHeader
-    title={data.heading}
-    headingTag="p"
-    currentPage={data.group ?? data.category}
-    parentLabel="Designs"
-    parentHref="/shop/"
-  />
+  <PageHeader title={data.heading} compact currentPage={data.group ?? data.category} breadcrumb={data.breadcrumb} />
   <section class="category-landing">
     <div class="container container-2">
-      <nav class="crumbs" aria-label="Breadcrumb">
-        {
-          data.breadcrumb.map((crumb, index) => (
-            <>
-              {index > 0 && <span aria-hidden="true">/</span>}
-              {index === data.breadcrumb.length - 1 ? (
-                <span aria-current="page">{crumb.name}</span>
-              ) : (
-                <a href={crumb.href}>{crumb.name}</a>
-              )}
-            </>
-          ))
-        }
-      </nav>
-      <h1>{data.heading}</h1><DesignBoard category={data.group ?? data.category} />
-      <p class="intro">{data.intro}</p>
+      <DesignBoard category={data.group ?? data.category} />
       <p class="meta">
-        {data.total} designs{data.rangeLabel && <> · {data.rangeLabel}</>} · Estimates are indicative; final pricing is confirmed
-        after measurements and material selection.
+        {data.total} designs{data.rangeLabel && <> · {data.rangeLabel}</>}. We confirm pricing after measurements and
+        material selection.
       </p>
       {
         data.subcategories.length > 0 && (
@@ -96,9 +75,9 @@ const lastShown = firstShown + data.products.length - 1;
       <p class="showing" role="status">Showing {firstShown}–{lastShown} of {data.total} designs</p>
       <div class="collection-grid">
         {
-          data.products.map((product) => (
+          data.products.map((product, index) => (
             <div data-category={product.category}>
-              <ProductCard item={product} />
+              <ProductCard item={product} eager={index === 0} />
             </div>
           ))
         }
@@ -149,6 +128,7 @@ const lastShown = firstShown + data.products.length - 1;
           </nav>
         )
       }
+      <p class="intro">{data.intro}</p>
       <p class="browse-all">
         <a href="/shop/">Browse the full design library</a> · <a href="/contact/#enquiry">Request a quote</a>
       </p>
@@ -157,44 +137,25 @@ const lastShown = firstShown + data.products.length - 1;
 </Layout>
 <style>
   .category-landing {
-    padding: 56px 0 110px;
+    padding: 18px 0 110px;
     --line: #dcd8d0;
     --bronze: #80572c;
-  }
-  .crumbs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    font-size: 14px;
-    color: #716a61;
-    margin-bottom: 18px;
-  }
-  .crumbs a {
-    color: var(--bronze);
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-  .category-landing h1 {
-    font-size: clamp(36px, 5vw, 64px);
-    line-height: 1.1;
-    font-weight: 500;
-    margin: 0 0 16px;
   }
   .intro {
     max-width: 760px;
     line-height: 1.65;
-    margin: 0 0 14px;
+    margin: 32px 0 14px;
   }
   .meta {
     color: #574a3c;
-    margin: 0 0 28px;
+    margin: 8px 0 14px;
   }
   .subcategories ul {
     display: flex;
     flex-wrap: wrap;
     gap: 10px;
     list-style: none;
-    margin: 0 0 30px;
+    margin: 0 0 12px;
     padding: 0;
   }
   .subcategories a {
@@ -297,7 +258,7 @@ const lastShown = firstShown + data.products.length - 1;
   }
   @media (max-width: 850px) {
     .category-landing {
-      padding: 40px 0 70px;
+      padding: 16px 0 70px;
     }
     .collection-grid {
       gap: 24px 12px;
