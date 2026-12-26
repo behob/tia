@@ -562,14 +562,17 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && !get('#shade').hidden) menu(false);
 });
 function updateNavigation() {
-  const active = reportTarget() === '#lead-filters' ? '#leads' : reportTarget() || '#' + page;
+  const target = reportTarget();
+  const active = ['#lead-filters', '#accepted-forms'].includes(target) ? '#leads' : target || '#' + page;
   document.querySelectorAll('nav a').forEach((a) => {
     if (a.getAttribute('href') === active) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   });
 }
 function reportTarget() {
-  return ['#sales', '#leads', '#conversions', '#enquiry-reconciliation', '#lead-filters'].includes(location.hash)
+  return ['#sales', '#leads', '#conversions', '#enquiry-reconciliation', '#lead-filters', '#accepted-forms'].includes(
+    location.hash,
+  )
     ? location.hash
     : '';
 }

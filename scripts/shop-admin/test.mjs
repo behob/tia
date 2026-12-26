@@ -2,6 +2,7 @@ import { checkBathroomResults } from '../filter-readiness.mjs';
 import { checkCrm } from './crm.mjs';
 import { checkStudio } from './studio.mjs';
 import { checkBlog } from './blog.mjs';
+import { checkSearchRecovery } from './search-recovery.mjs';
 import assert from 'node:assert/strict';
 import { spawn, execFileSync } from 'node:child_process';
 import { globSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -53,6 +54,12 @@ try {
       db,
       '--command',
       `INSERT INTO enquiries(reference,received,designs) VALUES('${leadId}',date('now','+4 hours','-90 days'),'[]');
+    INSERT INTO entry_counts VALUES
+      (date('now','+4 hours','-1 day'),'/shop','search_submitted_empty',4),
+      (date('now','+4 hours','-1 day'),'/shop','search_recovered',2),
+      (date('now','+4 hours','-1 day'),'/shop','search_alternative',2),
+      (date('now','+4 hours','-1 day'),'/spaces/villas','visit',7),
+      (date('now','+4 hours','-31 days'),'/spaces/*','visit',3);
        INSERT INTO accepted_forms(reference,received) VALUES('${leadId}',date('now')),('${missingId}','2024-01-02');
       UPDATE enquiries SET studio_path='/services/residential-interior-design/' WHERE reference='${leadId}';
       INSERT INTO enquiries(reference,received,designs,status,follow_up) VALUES
@@ -290,6 +297,7 @@ try {
   assert(!wallsHtml.includes('noindex'));
   const wallsEtag = walls.headers.get('etag');
   assert.match(wallsEtag, /^W\/"shop-cat-walls-p1-r\d+-v\d+"$/);
+  assert.equal((await conditional('/shop/category/walls/', wallsEtag.replace(/-v\d+"/, '-v14"'))).status, 200);
   assert.equal((await conditional('/shop/category/walls/', wallsEtag)).status, 304);
   assert.equal((await conditional('/shop/category/walls/', '*')).status, 304);
   const wallsPage2 = await fetch(base + '/shop/category/walls/?page=2');
@@ -345,6 +353,7 @@ try {
   assert(!directoryHtml.includes('/assets/js/'));
   assert(!directoryHtml.includes('venobox.min.css') && !directoryHtml.includes('/assets/css/animation.css'));
   browser = await chromium.launch();
+  await checkSearchRecovery(browser, base, cards);
   await checkBlog(browser, base, headers);
   const page = await browser.newPage({ extraHTTPHeaders: headers, viewport: { width: 1440, height: 1070 } });
   page.setDefaultTimeout(8000);
@@ -516,6 +525,30 @@ try {
     { entry: '/services/architectural-design', signal: 'visit' },
     { entry: '/services/architectural-design', signal: 'enquiry_start' },
   ]);
+  const journey = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, reducedMotion: 'reduce' });
+  journey.setDefaultTimeout(9000);
+  await journey.route('**/api/mail', (route) => route.abort());
+  await journey.goto(base + '/portfolio-details/?ref=ignored');
+  await journey.locator('a[href="#project-ideas"]').tap();
+  const bathroom = journey.locator('#project-ideas a[href="/shop/category/bathroom/"]');
+  await bathroom.tap();
+  await journey.waitForURL(base + '/shop/category/bathroom/');
+  const card = journey.locator('.shop-item[data-shop-id]').first();
+  const design = await card.getAttribute('data-shop-id');
+  await card.locator('.title a').tap();
+  await journey.waitForURL(base + '/shop/p/' + design + '/');
+  assert.equal(await journey.locator('#item-enquiry [name=ref]').inputValue(), 'TIA-' + design);
+  await journey.locator('#item-enquiry [name=quantity]').fill('2');
+  await journey.locator('.sticky-enquire').tap();
+  await journey.locator('#quote:visible').waitFor();
+  assert.equal(await journey.locator('#quote [name=designs]').inputValue(), design);
+  assert.match(await journey.locator('#quote-message').inputValue(), /Quantity: 2/);
+  assert.equal(await journey.evaluate(() => sessionStorage.getItem('tia-entry-page')), '/portfolio-details');
+  await journey.keyboard.press('Escape');
+  await journey.goBack();
+  assert.equal(journey.url(), base + '/shop/category/bathroom/');
+  assert.equal(await card.getAttribute('data-shop-id'), design);
+  await journey.close();
   const visitor = await browser.newPage();
   visitor.setDefaultTimeout(9000);
   await visitor.addInitScript(() => {
@@ -689,6 +722,8 @@ try {
   assert.equal(sent.get('area'), 'Sample area');
   await quote.locator('.form-feedback.error').waitFor();
   assert.equal(await quote.locator('[name=email]').inputValue(), 'visitor@example.test');
+  assert.equal(await quote.locator('[name=designs]').inputValue(), cardId);
+  assert.equal(await quote.locator('[name=area]').inputValue(), 'Sample area');
   assert(await visitor.locator('#quick-quote').evaluate((el) => el.scrollWidth <= el.clientWidth));
   await visitor.screenshot({ path: '.astro/quick-quote.jpg' });
   const wa = quote.locator('[data-chat=quote]');
@@ -1198,6 +1233,14 @@ try {
   await page.locator('#sales details').filter({ hasText: 'Most saved' }).locator('summary').click();
   assert((await page.locator('#sales').innerText()).includes(imported[0].name));
   await page.locator('#conversion-report > summary').click();
+  const discoveryReport = page.locator('#completed-discovery');
+  await discoveryReport.locator('summary').press('Enter');
+  const periods = discoveryReport.locator('section');
+  assert.equal(await periods.count(), 2);
+  assert((await periods.first().innerText()).includes('4 empty submissions · 2 later matches (50.0%) · 2 alternative openings'));
+  assert.match(await periods.first().innerText(), /\/spaces\/villas\s+7 entries/);
+  assert.match(await periods.last().innerText(), /\/spaces\/\*\s+3 entries/);
+  assert(await discoveryReport.evaluate((el) => el.scrollWidth <= el.clientWidth));
   await page
     .locator('#conversion-report')
     .getByText('/services/architectural-design', { exact: true })
@@ -1220,9 +1263,9 @@ try {
   assert.match(await leads.locator('.periods').innerText(), /0 won of 1 received .0.0%/);
   assert(await leads.evaluate((el) => el.scrollWidth <= el.clientWidth));
   const apply = async (reference, status, follow) => {
-    await leads.locator('[name=reference]').fill(reference);
+    await leads.locator('.filters [name=reference]').fill(reference);
     await leads.locator('.filters [name=status]').selectOption(status);
-    await leads.locator('[name=follow]').selectOption(follow);
+    await leads.locator('.filters [name=follow]').selectOption(follow);
     await leads.getByText('Apply filters').click();
     await page.waitForURL(
       (url) =>
@@ -1384,6 +1427,7 @@ try {
   assert.equal(await leads.locator('[data-recover]').getAttribute('data-reference'), 'receipt-100');
   await leads.getByText('Previous receipts').click();
   await leads.getByText('Next receipts').waitFor();
+  assert.equal(new URL(page.url()).hash, '#accepted-forms');
   console.log('Recovery pagination and urgent delivery alert passed.');
   await checkCrm(page, base, headers);
   await checkStudio(page, base, headers);

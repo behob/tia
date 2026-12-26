@@ -1,5 +1,25 @@
 # Product requirements
 
+## Phase 32
+
+Give staff a direct keyboard route from reconciliation to accepted forms. Find an exact inbox reference across all receipt dates without changing the lead filters. Distinguish an unknown receipt from a linked enquiry or a recoverable receipt. Only an unmatched accepted receipt can offer recovery. Preserve the confirmation step and never resend.
+
+## Phase 31
+
+Use an isolated synthetic sales desk to verify recovery without a resend, resolution of a competing quotation edit, recording a WhatsApp conversation and locating overdue work. Check both Dubai reporting periods and every quotation revision against a restored export. Record observed completion, time, mistakes and assistance for each task. Staff acceptance requires all four tasks completed unaided and a successful recovery drill.
+
+## Phases 29 and 30
+
+Let visitors remove one filter from empty results while retaining the other constraints. Preserve the initial match measure. Separately count empty submissions, later matches under the same constraints and alternative openings without storing queries or identifiers. Use empty submissions as the recovery denominator in live and completed reports.
+
+Protect article destinations, alt text, crop and responsive sizes when the leading covers move on Home and sector pages. Measure changed and unchanged slots on phones and desktop and compare the six-route mobile baseline before adding new upload processing.
+
+## Phases 27 and 28
+
+In the private dashboard compare two consecutive 30-day periods ending yesterday in Dubai, alongside the existing live report. Show aggregate landing and search counts, individual entries for eight sectors and 17 original projects, historical groups and the first observed detail date. Keep lead outcomes independent. Distinguish absent data from a measured zero.
+
+Protect sector and project enquiries at 320, 390, 768 and 1440 px. Verify touch, keyboard, long titles, back navigation, project context and design quantities through the quote journey. Preserve input after a mocked provider failure and prevent duplicate sends for same-reference retries with healthy D1.
+
 ## Phase 14 — Studio follow-up
 
 Authorized staff can open reconciliation by keyboard or direct URL, identify unmatched records and review overdue work. Show exact inclusive Dubai periods with accessible headers, explain tracking limits and separate staff conversations from clicks. Applying lead filters and returning to the report must preserve the selected filters and leave aggregate counts independent of the list.

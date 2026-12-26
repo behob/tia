@@ -149,6 +149,30 @@ test('overlapping submissions with one reference send and record only one enquir
   assert.equal(outageSends, 2);
 });
 
+test('inbox lookup spans pages and never offers recovery for unknown or linked references', async (t) => {
+  const { receiptView, receiptLimit } = await import('../src/lib/shop/recovery.ts');
+  const { writeLead } = await import('../src/lib/shop/pipeline.ts');
+  const db = await localD1(t);
+  const ref = crypto.randomUUID();
+  await db.prepare("INSERT INTO accepted_forms VALUES (?, '2025-01-01')").bind(ref).run();
+  await db.batch(
+    Array.from({ length: receiptLimit }, () =>
+      db.prepare("INSERT INTO accepted_forms VALUES (?, '2026-01-01')").bind(crypto.randomUUID()),
+    ),
+  );
+  assert.equal((await receiptView(db, 2, null)).results[0].reference, ref);
+  for (const invalid of ['', ref.slice(0, 8), ref + 'x', 'not a reference'])
+    assert.equal((await receiptView(db, 1, invalid)).state, 'invalid');
+  assert.equal((await receiptView(db, 1, crypto.randomUUID())).state, 'absent');
+  const result = await receiptView(db, 1, ref.toUpperCase());
+  assert.equal(result.state, 'recoverable');
+  assert.deepEqual(result.results, [{ reference: ref, received: '2025-01-01', source: null }]);
+  assert.equal(await writeLead(db, { recover: true, reference: ref }), 200);
+  assert.deepEqual(await receiptView(db, 1, ref), { state: 'existing', reference: ref, source: 'form', results: [] });
+  assert.equal(await writeLead(db, { recover: true, reference: ref }), 409);
+  assert.equal((await db.prepare("SELECT sum(count) AS n FROM design_demand WHERE event='sent'").first()).n, 1);
+});
+
 test('recovery pages and uncertain deliveries stay separate', async (t) => {
   const { unmatchedReceipts, unresolvedSends } = await import('../src/lib/shop/recovery.ts');
   const db = await localD1(t);

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { coverAudit } from './cover-audit.mjs';
 
 export async function checkBlog(browser, base, headers) {
   const api = base + '/admin/blog-api';
@@ -34,6 +35,7 @@ export async function checkBlog(browser, base, headers) {
     assert(Buffer.from(await res.arrayBuffer()).equals(readFileSync('public' + source)), file);
   }
   assert.equal((await post(entries[0], 'https://other.test')).status, 403);
+  const finishAudit = process.env.COVER_AUDIT && (await coverAudit(browser, base, read, post, process.env.COVER_AUDIT));
   const admin = await browser.newPage({ extraHTTPHeaders: headers });
   admin.setDefaultTimeout(7000);
   admin.on('pageerror', (e) => console.error(e.message));
@@ -48,6 +50,10 @@ export async function checkBlog(browser, base, headers) {
       assert.equal(await first.getAttribute('src'), upload, route);
       assert.equal(await first.getAttribute('srcset'), null, route);
       assert.equal(await first.getAttribute('sizes'), null, route);
+      const moved = cards.nth(1).locator('.post-thumb img');
+      assert.match(await moved.getAttribute('srcset'), /320w/);
+      assert.match(await moved.getAttribute('sizes'), /767px/);
+      assert.equal(await cards.nth(1).locator('.title a').getAttribute('href'), '/blog/' + entries[0].slug + '/');
     } else {
       assert(
         await cards.evaluateAll((nodes) =>
@@ -108,6 +114,7 @@ export async function checkBlog(browser, base, headers) {
   assert.equal((await fetch(base + draft.data.image)).status, 200);
   await checkCovers('/', draft.data.image);
   await checkCovers('/spaces/apartments/', draft.data.image);
+  if (finishAudit) await finishAudit();
   await teasers.close();
   for (const url of [
     path,

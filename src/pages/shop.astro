@@ -125,7 +125,8 @@ const pages = shop ? Math.ceil(shop.total / PAGE_SIZE) : 0;
       <dialog id="filter-drawer" aria-label="Design filters">
         <div>
           <strong>Filters</strong><button type="button">Show results</button><button type="button" id="mobile-reset"
-            >Reset</button>
+            >Reset</button
+          >
         </div>
       </dialog>
       <div id="active-filters"></div>
@@ -207,8 +208,11 @@ const pages = shop ? Math.ceil(shop.total / PAGE_SIZE) : 0;
           </div>
           <div hidden id="empty-products">
             <p>Try a room name or design number, or browse the full collection.</p>
-            <button type="button">Reset search and filters</button><a id="drop-query" hidden href="/shop/"
-              >Remove search</a
+            <div id="remove-filter"></div>
+            <button type="button" id="reset-search">Reset search and filters</button><a
+              id="drop-query"
+              hidden
+              href="/shop/">Remove search</a
             ><div id="alternatives"></div>
           </div>
           <div class="collection-grid" data-revision={shop?.revision} data-server-rendered={shop ? '1' : undefined}>
@@ -303,7 +307,12 @@ const pages = shop ? Math.ceil(shop.total / PAGE_SIZE) : 0;
     min-width: 0;
     color: #222;
   }
-  #empty-products button,
+  #remove-filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 16px;
+  }
+  #empty-products :global(button),
   #quick-board {
     text-decoration: underline;
     min-height: 44px;

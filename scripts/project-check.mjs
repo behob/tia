@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 
-export async function checkProjects(browser, base, widths = [390, 1440]) {
+export async function checkProjects(browser, base, widths = [320, 390, 768, 1440]) {
   const dir = 'src/content/portfolio/';
   const projects = readdirSync(dir)
     .filter((file) => file.endsWith('.json'))
     .map((file) => JSON.parse(readFileSync(dir + file, 'utf8')));
+  assert.equal(projects.length, 17);
   for (const width of widths) {
     const page = await browser.newPage({
       viewport: { width, height: width === 320 ? 568 : width === 390 ? 844 : width === 768 ? 1024 : 900 },
@@ -23,6 +24,11 @@ export async function checkProjects(browser, base, widths = [390, 1440]) {
       const actions = page.getByRole('navigation', { name: 'Project actions' });
       const links = actions.locator('a');
       assert.equal(await links.count(), 3, path);
+      if (project.listingGroup === 'legacy') {
+        await page.locator('main h1').evaluate((heading) => {
+          heading.textContent = 'Long project title ' + 'W'.repeat(90);
+        });
+      }
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), path + ' overflow');
       assert(
         await links.evaluateAll((items) => items.every((item) => item.getBoundingClientRect().height >= 44)),
@@ -50,6 +56,11 @@ export async function checkProjects(browser, base, widths = [390, 1440]) {
         timeout: 5000,
       });
       assert((await page.locator('#enquiry-message').inputValue()).includes(project.title), path);
+      if (project.listingGroup === 'legacy') {
+        await page.goBack();
+        assert.equal(page.url(), base + path + '#project-ideas');
+        assert(await ideas.first().isVisible());
+      }
     }
     await page.close();
     console.log(projects.length, 'project pages passed at', width);

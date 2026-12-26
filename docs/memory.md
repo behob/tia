@@ -1,5 +1,11 @@
 # Project memory
 
+Phase 32 adds [accepted form lookup](shop-admin.md#delivery-review) at `/admin/#accepted-forms` locally. No migration. Staff acceptance remains pending.
+
+Phase 31 [follow-up rehearsal](phase-31.md) passed locally in automated mode. The observed session was incomplete. Leave staff acceptance pending by owner direction.
+
+Phases 27–30 implemented locally. [Completed periods and search recovery](shop-admin.md#shop-search-quality) use existing D1 rows and shop cache version 15. Compare only fully covered Dubai periods. [Editorial image measurements](phase-30.md) support reusing compiled covers. Phase 31 staff acceptance remains open.
+
 Phase 26. The owner requested that all projects remain pending. Use the [owner worksheet](phase-26.md) and [approval process](editorial-review.md) before publishing case studies. Confirm each release with the revision check in the runbook.
 
 Phases 24–25. Staging and production D1 now record 0020. See [release checks](runbook.md#phase-24-release-checks) before promoting. All eight sectors share a quote and project opening. Project approvals remain pending.

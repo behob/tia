@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { readFileSync, readdirSync } from 'node:fs';
 import { salesDesk, exportCustomer, parseExportRequest } from '../src/lib/shop/salesDesk.ts';
 test('sales desk protects revisions, reports expiry and restricts customer exports', async (t) => {
   const db = await localD1(t);
@@ -217,13 +218,130 @@ test('accepted quotations are explicit and protected by the lead revision', asyn
   assert.equal((await monthlyReport(db))[0].outstanding, 1);
 });
 
+test('only known sector and original project paths get individual entry keys', async () => {
+  const { entryPage, detailPages, validEntry } = await import('../src/lib/entryPages.ts');
+  const expected = ['sectors', 'portfolio'].flatMap((group) => {
+    const dir = 'src/content/' + group + '/';
+    return readdirSync(dir)
+      .filter((file) => file.endsWith('.json'))
+      .map((file) => {
+        if (group === 'sectors') return '/spaces/' + file.slice(0, -5);
+        const project = JSON.parse(readFileSync(dir + file, 'utf8'));
+        return project.listingGroup === 'legacy' ? '/portfolio-details' : '/portfolio/' + project.slug;
+      });
+  });
+  assert.deepEqual([...detailPages].sort(), expected.sort());
+  for (const page of expected) {
+    assert.equal(entryPage(page + '/'), page);
+    assert(validEntry(page, 'visit'));
+    assert(!validEntry(page + '?email=private', 'visit'));
+    assert(!validEntry(page + '/visitor-id', 'enquiry'));
+  }
+  assert.equal(entryPage('/spaces/private'), '/spaces/*');
+  assert.equal(entryPage('/portfolio/new-project'), '/portfolio/*');
+});
+
+test('completed discovery reconciles daily totals at Dubai midnight and preserves grouped history', async (t) => {
+  const db = await localD1(t);
+  const { completedDiscovery, recordEntry } = await import('../src/lib/shop/outcomes.ts');
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-31T19:59:59Z') });
+  const initial = await completedDiscovery(db, dubaiDay());
+  assert.equal(initial.firstDay, null);
+  assert(initial.periods.every((p) => !p.entries.length && p.totals === null && p.quality === null));
+  for (const [day, page, signal, count] of [
+    ['2026-11-01', '/', 'visit', 99],
+    ['2026-11-02', '/spaces/*', 'visit', 2],
+    ['2026-12-01', '/spaces/*', 'visit', 3],
+    ['2026-12-01', '/shop', 'search_empty', 4],
+    ['2026-12-01', '/shop', 'search_submitted_empty', 3],
+    ['2026-12-01', '/shop', 'search_recovered', 2],
+    ['2026-12-01', '/shop', 'search_alternative', 1],
+    ['2026-12-02', '/portfolio/*', 'visit', 6],
+    ['2026-12-12', '/spaces/villas', 'visit', 7],
+    ['2026-12-30', '/spaces/villas', 'visit', 8],
+    ['2026-12-30', '/shop', 'search_hit', 9],
+  ])
+    await db.prepare('INSERT INTO entry_counts VALUES(?,?,?,?)').bind(day, page, signal, count).run();
+  for (const signal of ['visit', 'enquiry_start', 'enquiry_exit', 'enquiry', 'whatsapp'])
+    assert(await recordEntry(db, '/portfolio-details', signal));
+  assert(await recordEntry(db, '/shop', 'search_enquiry'));
+  assert(!(await completedDiscovery(db, dubaiDay())).periods[0].entries.some((r) => r.page === '/portfolio-details'));
+  t.mock.timers.tick(1000);
+  assert(await recordEntry(db, '/shop', 'search_empty'));
+  assert(await recordEntry(db, '/', 'visit'));
+  const {
+    firstDay,
+    periods: [recent, previous],
+  } = await completedDiscovery(db, dubaiDay());
+  assert.equal(firstDay, '2026-12-12');
+  assert.deepEqual(
+    [recent.start, recent.end, previous.start, previous.end],
+    ['2026-12-02', '2026-12-31', '2026-11-02', '2026-12-01'],
+  );
+  assert.deepEqual(
+    previous.entries.map((r) => [r.page, r.visits]),
+    [['/spaces/*', 5]],
+  );
+  assert.deepEqual(
+    recent.entries.map((r) => [r.page, r.visits]),
+    [
+      ['/portfolio-details', 1],
+      ['/spaces/villas', 15],
+      ['/portfolio/*', 6],
+    ],
+  );
+  assert.deepEqual(recent.entries[0], {
+    page: '/portfolio-details',
+    visits: 1,
+    starts: 1,
+    exits: 1,
+    sent: 1,
+    chats: 1,
+  });
+  assert.deepEqual(recent.totals, { visits: 22, starts: 1, exits: 1, sent: 1, chats: 1 });
+  assert.deepEqual(previous.totals, { visits: 5, starts: 0, exits: 0, sent: 0, chats: 0 });
+  assert.deepEqual(recent.quality, {
+    searches: 9,
+    empty: 0,
+    enquiries: 1,
+    submittedEmpty: 0,
+    recovered: 0,
+    alternatives: 0,
+  });
+  assert.deepEqual(previous.quality, {
+    searches: 4,
+    empty: 4,
+    enquiries: 0,
+    submittedEmpty: 3,
+    recovered: 2,
+    alternatives: 1,
+  });
+});
+
 test('shop search counts stay separate from landing totals', async (t) => {
   const db = await localD1(t);
   const { recordEntry, entryReport, searchQuality } = await import('../src/lib/shop/outcomes.ts');
-  for (const signal of ['search_hit', 'search_empty', 'search_enquiry']) assert(await recordEntry(db, '/shop', signal));
+  for (const signal of [
+    'search_hit',
+    'search_empty',
+    'search_enquiry',
+    'search_submitted_empty',
+    'search_recovered',
+    'search_alternative',
+  ]) {
+    assert(await recordEntry(db, '/shop', signal));
+    assert.equal(await recordEntry(db, '/contact', signal), false);
+  }
   assert.equal(await recordEntry(db, '/contact', 'search_hit'), false);
   assert.equal(await recordEntry(db, '/shop', 'search_walnut'), false);
-  assert.deepEqual(await searchQuality(db, dubaiDay()), { searches: 2, empty: 1, enquiries: 1 });
+  assert.deepEqual(await searchQuality(db, dubaiDay()), {
+    searches: 2,
+    empty: 1,
+    enquiries: 1,
+    submittedEmpty: 1,
+    recovered: 1,
+    alternatives: 1,
+  });
   assert.deepEqual(await entryReport(db, dubaiDay()), []);
 });
 test('visual filters intersect, ignore unknown values and rank partial matches', async () => {

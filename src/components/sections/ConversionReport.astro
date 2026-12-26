@@ -1,23 +1,100 @@
 ---
 import { env } from 'cloudflare:workers';
-import { entryReport, outcomeReport, rate, searchQuality } from '../../lib/shop/outcomes';
+import { completedDiscovery, entryReport, outcomeReport, rate, searchQuality } from '../../lib/shop/outcomes';
 import { shiftDay } from '../../lib/conversions';
 interface Props {
   today: string;
 }
 const { today } = Astro.props;
-const [entries, results, quality] = await Promise.all([
+const [entries, results, quality, comparison] = await Promise.all([
   entryReport(env.SHOP_DB, today).catch(() => null),
   outcomeReport(env.SHOP_DB, today).catch(() => null),
   searchQuality(env.SHOP_DB, today).catch(() => null),
+  completedDiscovery(env.SHOP_DB, today).catch(() => null),
 ]);
 const labels = { channel: 'Lead sources', studio: 'Services and projects', design: 'Designs requested' };
 const sourceNames: Record<string, string> = { form: 'Website form', whatsapp: 'WhatsApp', crm: 'CRM' };
 const money = new Intl.NumberFormat('en-AE', { style: 'currency', currency: 'AED' });
+function recoverySummary({
+  submittedEmpty,
+  recovered,
+  alternatives,
+}: NonNullable<Awaited<ReturnType<typeof searchQuality>>>) {
+  if (!submittedEmpty && !recovered && !alternatives) return 'No search recovery events recorded.';
+  return `${submittedEmpty} empty submissions · ${recovered} later matches (${rate(recovered, submittedEmpty)}) · ${alternatives} alternative openings`;
+}
 ---
 
 <details id="conversion-report">
   <summary>Conversion and lead outcomes</summary>
+  <details id="completed-discovery">
+    <summary>Compare two completed 30-day periods</summary>
+    <p>
+      Dubai dates, excluding today. The first page in a tab receives credit for subsequent actions. External referrals
+      can start a new entry.
+    </p>
+    {
+      comparison ? (
+        <>
+          <p>
+            {comparison.firstDay
+              ? 'First individual sector or project event on ' + comparison.firstDay + '.'
+              : 'No individual sector or project events recorded yet.'}{' '}
+            Earlier grouped counts stay under /spaces/*, /portfolio/* or Other. Missing days may reflect no activity or
+            gaps in tracking.
+          </p>
+          <p>
+            Recovery counts later matches for an empty submission with the same filters. Alternative openings include
+            searches without a submission. Counts use event dates, so a late result may fall in the next period. Check
+            sample sizes and tracking coverage before comparing rates.
+          </p>
+          <div class="periods">
+            {comparison.periods.map(({ start, end, entries, totals, quality }) => (
+              <section>
+                <h4>
+                  {start} to {end}
+                </h4>
+                {totals && (
+                  <p>
+                    <strong>
+                      {totals.visits} entries · {totals.starts} starts · {totals.exits} exits
+                    </strong>
+                    {totals.sent} form confirmations · {totals.chats} WhatsApp clicks
+                  </p>
+                )}
+                <p>
+                  {quality
+                    ? `${quality.searches} searches · ${quality.empty} without matches (${rate(quality.empty, quality.searches)}) · ${quality.enquiries} subsequent form confirmations`
+                    : 'No search activity recorded.'}
+                </p>
+                {quality && <p>{recoverySummary(quality)}</p>}
+                {entries.length ? (
+                  <ul>
+                    {entries.map((row) => (
+                      <li>
+                        <strong>{row.page}</strong>
+                        <span>
+                          {row.visits} entries · {row.starts} starts · {row.exits} exits
+                        </span>
+                        <span>
+                          {row.sent} form confirmations · {row.chats} WhatsApp clicks
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p>No landing activity recorded.</p>
+                )}
+              </section>
+            ))}
+          </div>
+        </>
+      ) : (
+        <p>Completed periods unavailable.</p>
+      )
+    }
+  </details>
+  <h4>Live activity and lead outcomes</h4>
   <p>{shiftDay(today, -29)} to {today} · Dubai · Today is in progress.</p>
   <h4>Shop search quality</h4>
   {
@@ -31,6 +108,7 @@ const money = new Intl.NumberFormat('en-AE', { style: 'currency', currency: 'AED
         <p>
           {quality.enquiries} form confirmations after search ({rate(quality.enquiries, quality.searches)} per search)
         </p>
+        <p>{recoverySummary(quality)}</p>
         <p>
           Counts a submitted search or a design opened from search results. Matches reflect that moment. Later
           suggestions can change the list. Only the first form confirmation after a search in the same tab counts. This
@@ -130,6 +208,14 @@ const money = new Intl.NumberFormat('en-AE', { style: 'currency', currency: 'AED
   summary:focus-visible {
     outline: 2px solid #905b1a;
     outline-offset: 3px;
+  }
+  .periods {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+    gap: 16px;
+  }
+  .periods ul {
+    grid-template-columns: minmax(0, 1fr);
   }
   h4 {
     font-size: 17px;

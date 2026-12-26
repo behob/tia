@@ -2,6 +2,14 @@ import astro from '@astrojs/cloudflare/entrypoints/server';
 import type { Article } from './lib/blog/store';
 import originals from './lib/blog/originals.json';
 
+interface TeaserCover {
+  image: string;
+  width: number;
+  height: number;
+  src: string;
+  srcset: string;
+}
+
 const coverSource = (src: string) => {
   const prefix = '/api/blog-media/';
   return src.startsWith(prefix) ? (originals as Record<string, string>)[src.slice(prefix.length)] : src;
@@ -36,10 +44,10 @@ export default {
         if (!posts[++i]) el.remove();
       },
     });
-    function update(selector: string, callback: (el: Element, p: Article & { slug: string }) => void) {
+    function update(selector: string, callback: (el: Element, p: Article & { slug: string }) => void | Promise<void>) {
       rewrite.on(root + ' ' + selector, {
         element(el) {
-          if (posts[i]) callback(el, posts[i]);
+          if (posts[i]) return callback(el, posts[i]);
         },
       });
     }
@@ -47,22 +55,42 @@ export default {
       el.setAttribute('href', '/blog/' + p.slug + '/');
       el.setInnerContent(p.title);
     });
-    update('.post-thumb img', (el, p) => {
+    let covers: Promise<TeaserCover[]> | undefined;
+    update('.post-thumb img', async (el, p) => {
       // Match the exact source path, even when different folders share a filename.
       const compiled = el.getAttribute('data-cover');
       el.removeAttribute('data-cover');
       if (el.getAttribute('alt')) el.setAttribute('alt', p.title);
-      if (compiled && compiled === coverSource(p.image)) return;
+      const image = coverSource(p.image);
+      if (compiled && compiled === image) return;
+      if (image) {
+        covers ??= env.ASSETS.fetch(new URL('/teaser-covers.json', request.url))
+          .then((res) => (res.ok ? res.json<TeaserCover[]>() : []))
+          .catch(() => []);
+        const variant = (await covers).find(
+          (v) =>
+            v.image === image &&
+            v.width === Number(el.getAttribute('width')) &&
+            v.height === Number(el.getAttribute('height')),
+        );
+        if (variant?.srcset) {
+          el.setAttribute('src', variant.src);
+          el.setAttribute('srcset', variant.srcset);
+          return;
+        }
+      }
       el.removeAttribute('srcset');
       el.removeAttribute('sizes');
       el.setAttribute('src', p.image);
     });
-    update('.category', (el, p) => el.setInnerContent(p.category));
-    update('.post-content p', (el, p) => el.setInnerContent(p.excerpt));
-    update(
-      '.post-meta li',
-      (el, p) =>
-        meta++ === 0 &&
+    update('.category', (el, p) => {
+      el.setInnerContent(p.category);
+    });
+    update('.post-content p', (el, p) => {
+      el.setInnerContent(p.excerpt);
+    });
+    update('.post-meta li', (el, p) => {
+      if (meta++ === 0)
         el.setInnerContent(
           new Date(p.date + 'T00:00:00Z').toLocaleDateString('en-US', {
             month: 'short',
@@ -70,9 +98,11 @@ export default {
             year: 'numeric',
             timeZone: 'UTC',
           }),
-        ),
-    );
-    update('.post-meta li span', (el, p) => el.setInnerContent(p.author));
+        );
+    });
+    update('.post-meta li span', (el, p) => {
+      el.setInnerContent(p.author);
+    });
     const page = new Response(response.body, response);
     page.headers.delete('ETag');
     page.headers.delete('Last-Modified');

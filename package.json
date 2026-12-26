@@ -80,6 +80,7 @@
     "restore:check": "node scripts/shop-admin/recovery.mjs --verify",
     "test:restore": "node scripts/shop-admin/test-restore.mjs",
     "test:shop": "node scripts/shop-admin/test.mjs",
+    "test:studio": "node scripts/shop-admin/rehearsal.mjs",
     "smoke:release": "node scripts/check-release.mjs",
     "test:design-search": "node scripts/test-design-search.mjs"
   },

@@ -6,7 +6,7 @@ interface Props {}
   ><span id="scroll-percentage-value" aria-hidden="true"></span></button
 >
 <script>
-  import { entryPage, validEntry } from '../../lib/entryPages';
+  import { entryPage, recoverySignals, validEntry } from '../../lib/entryPages';
 
   function track(body: string) {
     try {
@@ -24,6 +24,10 @@ interface Props {}
   }
 
   const pendingSearch = 'tia-shop-search-pending';
+  window.addEventListener('tia:shop-recovery', (event) => {
+    const signal = recoverySignals.find((key) => key === (event as CustomEvent).detail);
+    if (signal) track(JSON.stringify({ entry: '/shop', signal }));
+  });
   window.addEventListener('tia:shop-search', (event) => {
     const hit = (event as CustomEvent).detail;
     if (typeof hit !== 'boolean') return;

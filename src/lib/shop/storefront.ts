@@ -6,6 +6,7 @@ import { matchesSearch, type Product, type ShopCard } from './catalogue';
 import { categoryUrl } from './taxonomy';
 import { details, updateCard } from './product-display';
 import { isNaturalLanguageQuery, normaliseQuery } from './design-search';
+import type { recoverySignals } from '../entryPages';
 
 // Category attribution for the first-party counter: filtering /shop/ by a
 // category or group counts as a category view of that landing-page path,
@@ -72,7 +73,15 @@ function browse(grid: HTMLElement) {
   function scheduleAiSearch(retrying = false) {
     const query = field.value.trim();
     const cats = checked();
-    const key = [normaliseQuery(query), cats.join(','), search.low.value, search.high.value, sort.value].join('|');
+    const key = JSON.stringify([
+      normaliseQuery(query),
+      cats,
+      search.low.value,
+      search.high.value,
+      sort.value,
+      type.value,
+      ...facets.map(({ control }) => control.value),
+    ]);
     if (key === aiKey) return;
     aiKey = key;
     aiIds = null;
@@ -124,6 +133,12 @@ function browse(grid: HTMLElement) {
   sort.value = params.get('sort') || '';
   let resultCount = 0;
   let counted = '';
+  const recovery = new Set<(typeof recoverySignals)[number]>();
+  function recordOnce(signal: (typeof recoverySignals)[number]) {
+    if (recovery.has(signal)) return;
+    recovery.add(signal);
+    window.dispatchEvent(new CustomEvent('tia:shop-recovery', { detail: signal }));
+  }
   function recordSearch() {
     if (!products.length || !field.value.trim()) return;
     if (counted === location.search) return;
@@ -134,6 +149,7 @@ function browse(grid: HTMLElement) {
     'click',
     (e) => {
       if ((e.target as Element).closest('.collection-grid a,#suggestions a,#alternatives a')) recordSearch();
+      if ((e.target as Element).closest('#alternatives a')) recordOnce('search_alternative');
     },
     true,
   );
@@ -210,7 +226,7 @@ function browse(grid: HTMLElement) {
     list.querySelectorAll<HTMLInputElement>('input:checked').forEach((box) =>
       chip(box.value, () => {
         box.checked = false;
-        types('');
+        types(type.value);
       }),
     );
     if (type.value) chip(type.value, () => types(''));
@@ -282,6 +298,7 @@ function browse(grid: HTMLElement) {
             : (a.price - b.price) * (sort.value === 'low' ? 1 : -1),
       );
     resultCount = filtered.length;
+    if (resultCount && recovery.has('search_submitted_empty')) recordOnce('search_recovered');
     search.update(filtered, !filtered.length && query ? alternatives(candidates, query) : []);
     const count = filtered.length,
       pages = Math.ceil(count / size);
@@ -295,6 +312,18 @@ function browse(grid: HTMLElement) {
     page = Math.max(1, Math.min(page, pages));
     const offset = (page - 1) * size;
     empty.hidden = count > 0;
+    const removals = empty.querySelector<HTMLElement>('#remove-filter')!;
+    removals.replaceChildren();
+    if (!count) {
+      const filters = [...chips.querySelectorAll('button')].slice(query ? 1 : 0);
+      for (const chip of filters) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = chip.getAttribute('aria-label');
+        button.onclick = () => chip.click();
+        removals.appendChild(button);
+      }
+    }
     const relax = empty.querySelector<HTMLAnchorElement>('#drop-query')!;
     relax.hidden = !query || !candidates.length;
     relax.textContent = 'Keep filters and show all ' + candidates.length + ' matches';
@@ -350,6 +379,7 @@ function browse(grid: HTMLElement) {
   }
   function filter() {
     counted = '';
+    recovery.clear();
     page = 1;
     render();
   }
@@ -359,6 +389,7 @@ function browse(grid: HTMLElement) {
     page = 1;
     render();
     recordSearch();
+    if (products.length && field.value.trim() && !resultCount) recordOnce('search_submitted_empty');
     flushSearch();
     search.hide();
   };
@@ -367,7 +398,9 @@ function browse(grid: HTMLElement) {
     types('');
     filter();
   });
-  empty.querySelector('button')!.onclick = grid.querySelector<HTMLButtonElement>('#clear-products')!.onclick = () => {
+  empty.querySelector<HTMLButtonElement>('#reset-search')!.onclick = grid.querySelector<HTMLButtonElement>(
+    '#clear-products',
+  )!.onclick = () => {
     selected.clear();
     for (const { control } of facets) control.value = '';
     params.delete('type');

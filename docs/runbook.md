@@ -70,6 +70,8 @@ To suspend shop/blog editing without touching data, revoke the Cloudflare Access
 
 ## Release and recovery checks
 
+After the normal Worker build, run `npm run test:studio` for the [Phase 31 rehearsal](phase-31.md). It checks the dashboard against the restored synthetic export for both Dubai periods. Keep the automated result separate from observed staff acceptance. The test creates no remote resources and requires no production backup.
+
 Local reliability verification on 20 December 2026 used the working tree based on `2a15893`. The [execution record](tasks.md#studio-reliability) covers the local checks. That batch required 0017. The later [form reservation change](#retry-reconciliation) requires 0018. Before releasing, verify the candidate commit on staging, run the targeted smoke suite and check both staff workflows with authorized test data. Confirm the production Worker version separately after release and repeat the signed-out checks. The database ledger alone does not confirm either deployment.
 
 Run npm run verify, npm run test:shop with the complete design fixtures, then npm run audit:release -- --built. Use npm run smoke:release -- staging after deploying with the isolated config. After the owner pushes, verify the actual production version, then run npm run smoke:release -- production. CI verification and the Workers build are independent. Wait for both, including when an administrator can bypass branch checks.

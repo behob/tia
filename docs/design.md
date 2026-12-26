@@ -1,5 +1,11 @@
 # UI and UX direction
 
+In the private dashboard, **Check accepted forms** moves focus directly to the inbox lookup and receipt list. The lookup uses a labelled search field, with actions to restore the unmatched list and return to reconciliation. Keep linked references and absent receipts free of recovery buttons.
+
+Empty shop results offer a labelled removal button for each active constraint beside the existing reset, query removal and alternative choices. Buttons wrap on narrow screens and have a minimum height of 44 px. Alternatives continue to respect active filters.
+
+The private conversion dashboard keeps live activity visible inside the report. A keyboard-accessible disclosure compares completed Dubai periods in two columns that stack on narrow screens. Dates and totals precede independently ranked landing pages. Long route labels wrap inside their cards.
+
 Updated 20 December 2026. **Confirmed direction:** preserve the purchased Antra-based architecture/interior design appearance. This is documentation of the current system, not a redesign approval. See [requirements](prd.md) and [coding rules](rules.md).
 
 ## Enquiry paths

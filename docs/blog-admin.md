@@ -18,4 +18,6 @@ Back up both tables and the blog/ objects together. Rolling back the Worker leav
 
 ## Design recommendations and media
 
+Home and sector teasers reuse responsive images when the top four bundled covers move. Other images, including uploads, use the published file directly. Check the crop on mobile and desktop after changing a cover. See the [editorial image measurements](phase-30.md).
+
 Use automatic taxonomy matching, turn off recommendations, or curate up to four design references. Review the preview before publishing. Public articles only show published designs. The shop dashboard lists up to 100 unused blog uploads across all saved posts, including scheduled articles and drafts. Original images are excluded. This is a review list only. Check outstanding edits before considering any removal.

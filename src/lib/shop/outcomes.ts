@@ -1,6 +1,6 @@
 import { ensureDecisions, quoteState } from './pipeline.ts';
 import { dubaiDay, shiftDay } from '../conversions.ts';
-import { validEntry } from '../entryPages.ts';
+import { detailPages, validEntry } from '../entryPages.ts';
 
 // Independent of the original conversion totals. Old installations bootstrap
 // this optional aggregate on first use, just like conversion_counts.
@@ -42,20 +42,60 @@ interface Entry {
   sent: number;
   chats: number;
 }
-export async function entryReport(db: D1Database, today: string) {
-  await ensureEntries(db);
-  return (
-    await db
-      .prepare(
-        `SELECT page,
+function landingQuery(db: D1Database, end: string) {
+  return db
+    .prepare(
+      `SELECT page,
     sum(iif(signal='visit',count,0)) visits,sum(iif(signal='enquiry_start',count,0)) starts,
     sum(iif(signal='enquiry_exit',count,0)) exits,sum(iif(signal='enquiry',count,0)) sent,
     sum(iif(signal='whatsapp',count,0)) chats FROM entry_counts
     WHERE day BETWEEN ? AND ? AND signal NOT LIKE 'search_%' GROUP BY page ORDER BY sent DESC,starts DESC,visits DESC,page`,
-      )
-      .bind(shiftDay(today, -29), today)
-      .all<Entry>()
-  ).results;
+    )
+    .bind(shiftDay(end, -29), end);
+}
+export async function entryReport(db: D1Database, today: string) {
+  await ensureEntries(db);
+  return (await landingQuery(db, today).all<Entry>()).results;
+}
+
+// Use the same inclusive ranges for searches and landings. Never infer a
+// tracking start from the deployment date or redistribute wildcard counts.
+export async function completedDiscovery(db: D1Database, today: string) {
+  await ensureEntries(db);
+  const ends = [shiftDay(today, -1), shiftDay(today, -31)];
+  type Coverage = { firstDay: string | null };
+  const [coverage, ...reports] = await db.batch<Coverage | Entry | SearchQuality>([
+    db
+      .prepare(`SELECT min(day) AS firstDay FROM entry_counts WHERE page IN (${detailPages.map(() => '?').join(',')})`)
+      .bind(...detailPages),
+    ...ends.flatMap((end) => [landingQuery(db, end), searchQuery(db, end)]),
+  ]);
+  return {
+    firstDay: (coverage.results[0] as Coverage).firstDay,
+    periods: ends.map((end, i) => {
+      const entries = reports[2 * i].results as Entry[];
+      const quality = reports[2 * i + 1].results[0] as SearchQuality;
+      const totals = entries.length
+        ? entries.reduce(
+            (sum, row) => ({
+              visits: sum.visits + row.visits,
+              starts: sum.starts + row.starts,
+              exits: sum.exits + row.exits,
+              sent: sum.sent + row.sent,
+              chats: sum.chats + row.chats,
+            }),
+            { visits: 0, starts: 0, exits: 0, sent: 0, chats: 0 },
+          )
+        : null;
+      return {
+        start: shiftDay(end, -29),
+        end,
+        entries,
+        totals,
+        quality: Object.values(quality).some(Boolean) ? quality : null,
+      };
+    }),
+  };
 }
 
 interface Outcome {
@@ -100,15 +140,28 @@ export async function outcomeReport(db: D1Database, today: string) {
   ).results;
 }
 
-export async function searchQuality(db: D1Database, today: string) {
-  await ensureEntries(db);
+interface SearchQuality {
+  searches: number;
+  empty: number;
+  enquiries: number;
+  submittedEmpty: number;
+  recovered: number;
+  alternatives: number;
+}
+function searchQuery(db: D1Database, today: string) {
   return db
     .prepare(
       `SELECT coalesce(sum(iif(signal IN ('search_hit','search_empty'),count,0)),0) searches,
     coalesce(sum(iif(signal='search_empty',count,0)),0) empty,
+    coalesce(sum(iif(signal='search_submitted_empty',count,0)),0) submittedEmpty,
+    coalesce(sum(iif(signal='search_recovered',count,0)),0) recovered,
+    coalesce(sum(iif(signal='search_alternative',count,0)),0) alternatives,
     coalesce(sum(iif(signal='search_enquiry',count,0)),0) enquiries
     FROM entry_counts WHERE day BETWEEN ? AND ? AND page='/shop'`,
     )
-    .bind(shiftDay(today, -29), today)
-    .first<{ searches: number; empty: number; enquiries: number }>();
+    .bind(shiftDay(today, -29), today);
+}
+export async function searchQuality(db: D1Database, today: string) {
+  await ensureEntries(db);
+  return searchQuery(db, today).first<SearchQuality>();
 }

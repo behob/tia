@@ -1,5 +1,7 @@
 # TIA shop administration
 
+Use the [local staff rehearsal](phase-31.md) to practise follow-up with synthetic records. Keep training data out of the hosted editor.
+
 The hosted editor lives at `/admin/` on the TIA Worker. Only identities allowed by the dedicated Cloudflare Access application should receive its signed assertion. The admin page, uploads, private previews and editing API require that assertion. Use one application for this path and its children, with a dedicated audience. Keep existing bot protection, Turnstile and all public form settings in place.
 
 ## Production storage
@@ -149,15 +151,25 @@ For a review, record the Dubai date range, totals by source, unmatched counts an
 
 ## Delivery review
 
+Open **Check accepted forms** or `/admin/#accepted-forms`. Paste only the full 36-character inbox reference, including hyphens, and select **Find receipt**. The search accepts uppercase and lowercase letters and checks all dates. It keeps the current enquiry filters. **Show all unmatched receipts** returns to page one.
+
+- An unmatched accepted receipt offers **Recover form**. Confirm the inbox match first. The action restores the reference and original date without resending mail.
+- A linked receipt offers **View existing enquiry**. Check the source if a different channel uses the reference.
+- If there is no receipt, review unconfirmed deliveries and the inbox. Missing evidence does not establish that delivery failed.
+
 Studio enquiries flags any uncertain send immediately and any pending send after 60 seconds if neither a receipt nor a form lead exists. Three or more unresolved deliveries trigger urgent review. Expand the references and match them against the studio inbox. Do not resend or clear reservations automatically. These are dashboard alerts on page load, with no outbound notifications. A confirmed receipt removes a reservation. If the inbox confirms delivery without a stored receipt, follow the [retry reconciliation procedure](runbook.md#retry-reconciliation).
 
 Unmatched accepted receipts have separate Previous receipts and Next receipts links, with 25 per page ordered by newest Dubai date and descending reference. These controls retain enquiry filters. Recovery still requires matching the original reference in the inbox.
 
 ## Conversion and lead outcomes
 
-Open Sales activity, then Conversion and lead outcomes. Today and the preceding 29 Dubai dates are included.
+Open Sales activity, then Conversion and lead outcomes. The live view includes today and the preceding 29 Dubai dates.
 
-- Landing pages group activity by the first recognised page in a tab. External referrals can begin a new entry. Product, category, portfolio detail, space and article paths are grouped. Direct returns in an existing tab can retain the earlier page. Tabs without usable storage are excluded. Exits divided by starts and browser confirmations divided by entries are event ratios, not unique visitor rates. A dash means no denominator. A click does not establish a conversation.
+Choose **Compare two completed 30-day periods** for landing activity and shop searches. The recent period ends yesterday in Dubai. The preceding period ends 31 days before today. Both include their displayed endpoints. Compare raw totals first, then find the same path in each list. The lists rank independently by confirmations, starts and entries. Search confirmations include general enquiries.
+
+The first individual sector or project event is the earliest observed event across the 25 paths. It cannot establish continuous coverage. For a first full baseline, use 30 completed days after that date and check for reporting gaps. Record the dates and aggregate counts only. No recorded activity means no rows were observed. Zero on an active row means the signal had no recorded events. Unavailable means the report could not load.
+
+- Landing pages group activity by the first recognised page in a tab. External referrals can begin a new entry. The eight sector and 17 original project paths, including `/portfolio-details`, have individual labels. Historical groups remain intact. Other project and sector paths stay grouped, as do product, category and article paths. Direct returns in an existing tab can retain the earlier page. Tabs without usable storage are excluded. Ratios measure events and a dash means no denominator. Keep clicks separate from staff conversations and lead outcomes.
 - Working qualification rule. Mark Confirmed after checking that a genuine project fits the studio's scope and the customer can be reached. Qualified means currently confirmed or won. Closed leads leave that count. The denominator is all enquiries received in the period for that group.
 - Set Quotation to accepted only after the customer agrees. It is separate from won and records the current lead decision, not a signature or acceptance of a specific revision. Sent, negotiating and accepted comprise quoted leads. Accepted divided by quoted gives acceptance rate. Quoted wins count won leads among those same quoted leads. Older decisions were not backfilled. Update the stage if a quote is reopened.
 - Source counts each lead once. Studio results use saved enquiry context and exclude missing paths. Each selected design receives credit once per lead. A joint enquiry can appear under several designs. Use source totals for overall value. Won values exclude missing estimates and do not represent payments.
@@ -169,6 +181,10 @@ Phase 20 adds lead ownership, expected close dates, win probabilities, retention
 In the CRM board, **Export** downloads a confirmed private JSON snapshot of one customer's saved contact and project fields (`reference`, `received`, `source`, `status`, `name`, `phone`, `location`, `brief`, `design` and `photo_count`) and logs `Customer export requested` in `lead_history`. Photos, quotations, follow-up dates, lost reasons and sales-desk fields (`owner`, `closing`, `probability`, `review`) are excluded. Malformed export requests return HTTP `400`; missing records or stale revisions return HTTP `409`.
 
 ## Shop search quality
+
+The live report and both completed periods include three additional aggregate counts. **Empty submissions** count explicit searches with zero results at submission. **Later matches** count those that subsequently show a result under unchanged filters. The percentage divides later matches by empty submissions. **Alternative openings** count the first alternative opened for an unchanged search, including searches without a submission. These actions can overlap. Do not add them to estimate recovered visitors.
+
+Repeated submissions and redraws do not increment those counters until the search or filters change. Removing one constraint keeps the remaining selections. Search text and design identifiers stay out of the recovery counters. Compare two completed Dubai periods only after both have coverage. Show sample sizes alongside rates and defer conclusions with sparse data. Older searches have no recovery history. Events near midnight can fall in different periods.
 
 Open Sales activity → Conversion and lead outcomes. The search block covers today and the previous 29 Dubai dates. Submitting a term or following a result with a term records the current match state once for that search. An edit allows a new count. Typing alone does not count. A semantic result arriving later does not revise the original observation.
 

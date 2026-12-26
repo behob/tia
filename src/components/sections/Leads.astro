@@ -1,7 +1,7 @@
 ---
 import { ensureDesk, activeLead, unanswered, latestExpiry, deadlines, salesDesk } from '../../lib/shop/salesDesk';
 import { env } from 'cloudflare:workers';
-import { receiptLimit, unmatchedReceipts, unresolvedSends } from '../../lib/shop/recovery';
+import { receiptLimit, receiptPattern, receiptView, unresolvedSends } from '../../lib/shop/recovery';
 import { reportingPeriods } from '../../lib/shop/sales';
 import {
   ensureDecisions,
@@ -157,13 +157,16 @@ const money = new Intl.NumberFormat('en-AE', { style: 'currency', currency: 'AED
 const requestedPage = Number(params.get('receipts'));
 const receiptPage =
   Number.isSafeInteger(requestedPage) && requestedPage > 0 && requestedPage <= 1000000 ? requestedPage : 1;
+const lookup = params.get('inbox');
+const receiptFilters = new URLSearchParams([...filters].filter(([, value]) => value));
+if (page > 1) receiptFilters.set('leads', String(page));
 const receiptUrl = (n: number) => {
-  const query = new URLSearchParams(params);
-  query.set('receipts', String(n));
-  return '?' + query + '#leads';
+  const query = new URLSearchParams(receiptFilters);
+  if (n > 1) query.set('receipts', String(n));
+  return '/admin/' + (query.size ? '?' + query : '') + '#accepted-forms';
 };
 const [receipts, sends] = await Promise.all([
-  unmatchedReceipts(env.SHOP_DB, receiptPage).catch(() => null),
+  receiptView(env.SHOP_DB, receiptPage, lookup).catch(() => null),
   unresolvedSends(env.SHOP_DB).catch(() => null),
 ]);
 const rows = data?.rows;
@@ -252,36 +255,75 @@ const periods = reportingPeriods(today).map(({ key, start, end }) => {
       </p>
     )
   }
-  {
-    !receipts ? (
-      <p>Inbox reconciliation unavailable.</p>
-    ) : (
-      (receipts.results.length > 0 || receiptPage > 1) && (
-        <div class="missing-receipts">
-          <strong>Accepted forms missing from enquiries</strong>
-          <p>
-            Match the reference in the inbox first. Recovery restores only the reference and date. Page {receiptPage}.
-          </p>
-          {!receipts.results.length && <p>No unmatched forms on this page.</p>}
-          {receipts.results.slice(0, receiptLimit).map((row) => (
-            <form method="post" data-reference={row.reference} data-recover>
-              <p>
-                {row.received} · {row.reference}
-              </p>
-              <button type="submit" aria-label={'Recover form ' + row.reference}>
-                Recover form
-              </button>
-              <output aria-live="polite" />
-            </form>
-          ))}
-          <div class="links">
-            {receiptPage > 1 && <a href={receiptUrl(receiptPage - 1)}>Previous receipts</a>}
-            {receipts.results.length > receiptLimit && <a href={receiptUrl(receiptPage + 1)}>Next receipts</a>}
-          </div>
-        </div>
+  <section id="accepted-forms" aria-labelledby="accepted-heading" tabindex="-1">
+    <h3 id="accepted-heading">Check accepted forms</h3>
+    <p>Match the full reference in the studio inbox. Recovery restores the reference and date without sending email.</p>
+    <form method="get" action="/admin/#accepted-forms">
+      {[...receiptFilters].map(([name, value]) => <input type="hidden" name={name} value={value} />)}
+      <label>
+        Inbox reference
+        <input
+          type="search"
+          name="inbox"
+          required
+          pattern={receiptPattern}
+          maxlength="36"
+          autocomplete="off"
+          title="Paste the full 36-character reference including hyphens"
+          value={receipts && 'reference' in receipts ? receipts.reference : ''}
+        />
+      </label>
+      <button type="submit" class="primary">Find receipt</button>
+    </form>
+    {lookup !== null && <a href={receiptUrl(1)}>Show all unmatched receipts</a>}
+    <a href="#enquiry-reconciliation">Back to reconciliation</a>
+    {
+      !receipts ? (
+        <p role="alert">Inbox reconciliation unavailable. Try again later.</p>
+      ) : receipts.state === 'invalid' ? (
+        <p>Enter the full 36-character reference including hyphens.</p>
+      ) : receipts.state === 'absent' ? (
+        <p>
+          No acceptance receipt found. Check the inbox and unconfirmed deliveries before taking action. Do not resend.
+        </p>
+      ) : receipts.state === 'existing' ? (
+        <p>
+          {receipts.source === 'form'
+            ? 'This form already has an enquiry.'
+            : 'Another enquiry uses this reference. Check the source before making changes.'}{' '}
+          <a href={'/admin/?reference=' + receipts.reference + '#lead-filters'}>View existing enquiry</a>
+        </p>
+      ) : (
+        <>
+          {receipts.state === 'list' && <p>Unmatched receipts across all dates · Page {receiptPage}</p>}
+          {!receipts.results.length && (
+            <p>{receiptPage === 1 ? 'No unmatched receipts.' : 'No unmatched forms on this page.'}</p>
+          )}
+          {receipts.results.length > 0 && (
+            <div class="missing-receipts">
+              {receipts.results.slice(0, receiptLimit).map((row) => (
+                <form method="post" data-reference={row.reference} data-recover>
+                  <p>
+                    {row.received} · {row.reference}
+                  </p>
+                  <button type="submit" aria-label={'Recover form ' + row.reference}>
+                    Recover form
+                  </button>
+                  <output aria-live="polite" />
+                </form>
+              ))}
+            </div>
+          )}
+          {receipts.state === 'list' && (
+            <div class="links">
+              {receiptPage > 1 && <a href={receiptUrl(receiptPage - 1)}>Previous receipts</a>}
+              {receipts.results.length > receiptLimit && <a href={receiptUrl(receiptPage + 1)}>Next receipts</a>}
+            </div>
+          )}
+        </>
       )
-    )
-  }
+    }
+  </section>
   <p>
     Use the reference to find a form in the studio inbox. For a genuine WhatsApp enquiry, record the generated reference
     alongside the conversation. Only enter design references here. Dates use Dubai time.
@@ -645,6 +687,22 @@ const periods = reportingPeriods(today).map(({ key, start, end }) => {
     align-items: center;
     margin-right: 16px;
   }
+  #accepted-forms {
+    padding: 16px;
+    border: 1px solid #ddd5c9;
+    border-radius: 8px;
+    overflow-wrap: anywhere;
+  }
+  #accepted-forms label {
+    flex: 1 1 24rem;
+  }
+  #accepted-forms a {
+    padding: 10px 0;
+  }
+  #accepted-forms:focus-visible {
+    outline: 2px solid #905b1a;
+  }
+  #accepted-forms,
   #lead-filters {
     scroll-margin-top: 16px;
     margin-top: 24px;

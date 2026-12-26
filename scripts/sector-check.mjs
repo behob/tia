@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 
 export async function checkSectors(browser, base) {
-  const files = readdirSync('src/content/sectors').filter((name) => name.endsWith('.json'));
+  const files = readdirSync('src/content/sectors')
+    .filter((name) => name.endsWith('.json'))
+    .sort();
   assert.equal(files.length, 8);
   for (const [width, height] of [
     [320, 568],
@@ -47,6 +49,24 @@ export async function checkSectors(browser, base) {
       assert(await quote.evaluate((a) => a === document.activeElement), label + ' keyboard focus');
       await page.keyboard.press('Tab');
       assert(await work.evaluate((a) => a === document.activeElement), label + ' project focus');
+      if (slug === 'apartments') {
+        const project = '/portfolio/' + intro.project + '/';
+        if (width < 1000) await work.tap();
+        else await page.keyboard.press('Enter');
+        await page.waitForURL(base + project);
+        const title = (await page.locator('main h1').textContent()).trim();
+        const action = page.getByRole('navigation', { name: 'Project actions' }).locator('a').first();
+        if (width < 1000) await action.tap();
+        else await action.press('Enter');
+        await page.waitForURL('**/contact/?topic=*#enquiry');
+        assert.equal(await page.locator('#enquiry [name=studio]').inputValue(), project);
+        assert((await page.locator('#enquiry-message').inputValue()).includes(title));
+        assert.equal(await page.evaluate(() => sessionStorage.getItem('tia-entry-page')), '/spaces/apartments');
+        await page.goBack();
+        assert.equal(page.url(), base + project);
+        await page.goBack();
+        await work.focus();
+      }
       await page.keyboard.press('Shift+Tab');
       if (width < 1000) await quote.tap({ timeout: 4000 });
       else await page.keyboard.press('Enter');

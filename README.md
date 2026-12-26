@@ -75,6 +75,7 @@ For release preparation and the remaining live-service checks, see [launch readi
 | `npm run audit:interactions` | Check desktop/mobile controls, form feedback, search and progressive rendering |
 | `npm run audit:release -- --built` | Check the built Turnstile widgets and detect configured private keys in public output; does not verify live services |
 | `npm run test:shop` | Isolated D1/R2 shop integration tests (local Access keys; no production data) |
+| `npm run test:studio` | Rehearse follow-up and restore with synthetic data after a normal build. See [observed staff sessions](docs/phase-31.md). |
 | `npm run cf-typegen` | Generate Cloudflare type declarations |
 
 ## Project Structure

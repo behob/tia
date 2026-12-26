@@ -1,5 +1,9 @@
 # Project architecture
 
+Phase 32 uses the existing accepted_forms and enquiries reference keys for a single parameterized lookup in [receiptView](../src/lib/shop/recovery.ts). An exact search replaces the paginated read. The existing recovery write still checks receipt existence and rejects duplicate references. No migration or new endpoint.
+
+The [follow-up rehearsal](phase-31.md) runs the built Worker with a temporary Wrangler configuration, local D1/R2/KV bindings and ephemeral Access keys. It uses a separate browser context restricted to loopback. It omits mail and remote search bindings. The runner imports a synthetic D1 export into in-memory SQLite and runs the existing sales report queries to compare against the rendered dashboard. No production schema changes are required.
+
 Updated 20 December 2026. Current implementation is described below. See [requirements](prd.md) and [working rules](rules.md).
 
 ## Hosted shop
@@ -210,6 +214,8 @@ The editorial register is generated offline and checked by npm run verify. Sourc
 
 SiteControls stores only a predefined entry label in sessionStorage and sends independent entry events to the existing same-origin conversion endpoint. The endpoint rejects extra fields and unrecognised labels. The entry_counts key is Dubai day, page label and signal. No lead reference joins the anonymous events. Outcomes group existing enquiry metadata by receipt date.
 
+Phase 27 adds the eight sectors and 17 original projects to the shared [entry allowlist](../src/lib/entryPages.ts). Reporting tests compare it with source records. New Studio paths remain grouped. [Completed discovery](../src/lib/shop/outcomes.ts) batches the earliest individual event and two inclusive ranges ending yesterday and 31 days ago. It uses existing daily rows without a migration or backfill. Shop cache version 14 refreshes the browser entry logic on revalidation.
+
 Both D1 ledgers include 0020 as of Phase 24. Two additive tables from Phase 17 (`entry_counts`, `accepted_quotes`) and two Phase 20 sales-desk tables (`lead_plan`, `lead_history`, plus `history_by_lead`, `lead_stage_history` and `lead_quote_history`) are now formalized in idempotent migration `0020_outcomes_and_sales_desk.sql`. The runtime `CREATE TABLE IF NOT EXISTS` guards remain as transitional bootstrap fallbacks for databases still at `0019`. `accepted_quotes` stores one reference per accepted enquiry with cascading deletion; the underlying quotation remains `sent` for compatibility. `restore.mjs` validates schema ledgers from `0017` through `0020`. Include all four tables in private exports.
 
 ## Planning and catalogue discovery
@@ -220,7 +226,11 @@ The sectors collection validates the title, service slug and questions. SectorPl
 
 The catalogue card response includes nonempty material and finish fields. Version 13 invalidates previous shop ETags. Appearance filters run against design names and recorded fields before lexical and semantic ranking. Related product selection stays in the published category and prefers the same group, then the smallest AED difference, then catalogue order. Missing prices rank last when a comparison is possible.
 
-Search reporting uses the existing entry_counts table. Three allowed search signals use the fixed /shop label and are excluded from landing results. A tab flag expires on the first form confirmation, external entry or tab closure. The analytics endpoint receives no query or result IDs. No numbered database migration.
+Search reporting uses the existing entry_counts table. Six allowed search signals use the fixed /shop label and are excluded from landing results. A tab flag expires on the first form confirmation, external entry or tab closure. The analytics endpoint receives no query or result IDs. No numbered database migration.
+
+Phase 29 adds `search_submitted_empty`, `search_recovered` and `search_alternative`. A per-page set suppresses duplicates until a query, filter or sort edit. The request key includes the selected type and appearance filters. Aborted responses cannot replace results. Candidate filtering applies before ranking and alternative selection. Shop cache version 15 refreshes the controls and event handlers together.
+
+Phase 30 prerenders [the teaser manifest](../src/pages/teaser-covers.json.ts) for the four leading bundled images at 450 × 320 and 660 × 500. The Worker shares a single lazy asset lookup per response for moved originals. Exact source and target dimensions select the variant. Existing slot sizes remain in place. Missing variants or manifest fetch failures fall back to the published file. See [measurements](phase-30.md).
 
 ## Phase 26 portfolio evidence
 

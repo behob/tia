@@ -1,5 +1,25 @@
 # Tasks and progress
 
+## Phase 32
+
+Implemented [direct inbox reference lookup](shop-admin.md#delivery-review) locally. The reconciliation link and receipt pagination focus the accepted forms panel. Exact lookup spans all dates and preserves lead filters. Linked or missing receipts offer no recovery action. The existing confirmation and duplicate protections remain. Local build, diagnostics, lint, form, studio and shop checks passed. No migration or deployment.
+
+## Phase 31
+
+The [follow-up rehearsal](phase-31.md) runs locally and is configured in the verification workflow. The 26 December 2026 local automated run passed all four scenarios, rejected duplicate recovery, recorded zero mail attempts and matched 15 measures across both Dubai periods after restore. All three quotation revisions survived. The observed session ended after the first timer stopped, before scoring. Staff acceptance remains pending by owner direction.
+
+## Phases 29 and 30
+
+Phase 29 implemented locally. Empty results offer individual filter removal. [Search quality](shop-admin.md#shop-search-quality) distinguishes empty submissions, later matches and alternative openings. Local tests cover constraints, repeated submissions, delayed, absent, stale and timed-out responses and explicit sorting. No migration. Shop cache version 15. Compare two fully covered Dubai periods after release before drawing conclusions.
+
+Phase 30 implemented locally. The [editorial measurements](phase-30.md) cover 27 slots across nine pages and both viewport widths. A manifest restores the appropriate responsive crop when a bundled cover changes slots. Uploaded files retain their existing publication path. No storage changes.
+
+## Phases 27 and 28
+
+Phase 27 implemented locally. [Conversion and lead outcomes](shop-admin.md#conversion-and-lead-outcomes) compares the two most recent completed 30-day periods in Dubai. The eight sectors and 17 original projects have separate labels. Existing grouped history stays intact. No migration. Shop cache version 14. After deployment, record a baseline once 30 full dates have elapsed after the first detailed event.
+
+Phase 28 implemented locally. The interaction audit passed 68 project and 32 sector cases across 320, 390, 768 and 1440 px, including Apartments through a project to Contact. The isolated shop suite followed the legacy project through Bathroom to a quantity-two quote and back. Mocked form and local D1 tests cover retained inputs and same-reference retries. Hosted CI duration and production verification remain open.
+
 ## Phase 26
 
 Implemented the project shortcuts, design category links, approval checks and service referrals. [Owner worksheet](phase-26.md) covers all 17 records. All remain pending by owner direction. Await title, classification, delivery and rights decisions before publishing case studies. Local checks covered all 17 URLs at 320, 390, 768 and 1440 px. See the runbook for production revision verification.
