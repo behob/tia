@@ -19,7 +19,9 @@ export async function checkPortfolioLabels(browser, base) {
       const href = await link.getAttribute('href');
       assert(!labels.has(label.toLowerCase()), 'Repeated project label: ' + label);
       labels.add(label.toLowerCase());
-      assert.equal(await page.getByRole('link', { name: label, exact: true }).count(), 1, label);
+      const namedLink = page.getByRole('link', { name: label });
+      assert.equal(await namedLink.count(), 1, label);
+      assert.equal(await namedLink.getAttribute('href'), href);
       assert(!projects.has(href), href);
       projects.set(href, await link.locator('.project-name').textContent());
     }

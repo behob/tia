@@ -36,7 +36,7 @@ const quote = '/contact/?topic=' + encodeURIComponent(category + ' interior desi
     {
       projects.map((p, i) => (
         <article class:list={{ feature: p.featured }}>
-          <a href={p.href} aria-labelledby={`project-label-${i}`}>
+          <a href={p.href}>
             <div class="photo">
               <StudioImage
                 src={p.image}
@@ -50,7 +50,7 @@ const quote = '/contact/?topic=' + encodeURIComponent(category + ' interior desi
               <small>
                 {[p.category !== category && p.category, p.location, p.displayDate].filter(Boolean).join(' · ')}
               </small>
-              <h2 id={`project-label-${i}`}>
+              <h2>
                 <span>
                   <span class="project-name">{p.title}</span>
                   <span class="position">
