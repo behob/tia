@@ -1,5 +1,13 @@
 # Project architecture
 
+## Board comparisons and portfolio identity
+
+Shop cache version 19 supersedes 18. Comparison and quote estimates share lineFils in src/lib/shop/quotes.ts for integer arithmetic. Comparison omits universally missing specifications and summarizes gaps once. Portfolio ordinals are presentation only. Neither route IDs nor stored data change.
+
+Phases 38–40 use shop cache version 18. [Board state](../src/lib/shop/board.ts) keeps saved IDs in the original local storage entry. Tab storage holds only the unchecked IDs and quantities for the personal selection. Shared and recent lists use separate in-memory quantities. The [quote drawer](../src/components/sections/QuoteDrawer.astro) indexes unsent message edits by the original generated text, including quantities and pricing. A successful form reset discards the submitted draft. Refreshing the document discards in-memory notes.
+
+Full enquiries from a board calculate the estimate from the public card index when all selected IDs resolve. The links carry IDs and quantities. Price lookup failure leaves the reference list usable, and a late response preserves an edited message. [Search](../src/lib/shop/catalogue.ts) tokenizes once per render and uses the same query aliases to rank alternatives. Reporting and semantic search budgets are unchanged.
+
 Phase 36 assigns service and portfolio URLs to the studio sitemap, published shop URLs to the shop sitemap, and articles, taxonomy and grid archives to the blog sitemap. The [Astro filter](../astro.config.mjs) omits these namespaces from the static feed. The four feeds remain discoverable through robots.txt. [Feed checks](../scripts/shop-admin/openings.mjs) reject duplicate locations and check that the 19 previously shared routes stay in the appropriate feed. Shop cache version 17 covers the updated category titles.
 
 Phase 32 uses the existing accepted_forms and enquiries reference keys for a single parameterized lookup in [receiptView](../src/lib/shop/recovery.ts). An exact search replaces the paginated read. The existing recovery write still checks receipt existence and rejects duplicate references. No migration or new endpoint.

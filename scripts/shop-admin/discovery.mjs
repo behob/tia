@@ -9,6 +9,59 @@ export const discoveryQueries = [
   'villa',
 ];
 
+async function checkVariants(page, base) {
+  const field = page.locator('.search-form input');
+  const status = page.locator('.top-grid-content [role=status]');
+  const ids = () =>
+    page.locator('.collection-grid .shop-item:visible').evaluateAll((nodes) => nodes.map((n) => n.dataset.shopId));
+  const ready = () => page.waitForFunction(() => performance.getEntriesByName('shop-filters-ready').length);
+  await page.goto(base + '/search/?q=' + encodeURIComponent('حمام vanity'));
+  await page.locator('[data-search-designs]').press('Enter');
+  await page.waitForURL('**/shop/?q=*');
+  await ready();
+  assert.equal(await field.inputValue(), 'حمام vanity');
+  assert.match(await status.innerText(), /of 48 items/);
+  for (const [canonical, variants] of [
+    ['bathroom vanity', ['bathroom vanities', 'الحَمّام vanity']],
+    ['wall panel', ['wall panels']],
+    ['grey', ['gray']],
+    ['kitchen', ['مطبخ', 'المطابخ']],
+    ['bathroom', ['حمام', 'حمامات']],
+    ['01001', ['TIA-01001', '٠١٠٠١']],
+  ]) {
+    await field.fill(canonical);
+    const expected = await ids();
+    const count = await status.innerText();
+    assert(expected.length && !count.includes('1404'), canonical);
+    for (const variant of variants) {
+      await field.fill(variant);
+      await field.press('Enter');
+      assert.deepEqual(await ids(), expected, variant);
+      assert.equal(await status.innerText(), count, variant);
+    }
+  }
+  for (const q of ['!!!', '無効', 'غيرمعروف vanity']) {
+    await field.fill(q);
+    assert.deepEqual(await ids(), []);
+    assert.equal(await status.innerText(), 'No designs match this search.');
+    assert(!/filters/i.test(await page.locator('#drop-query').innerText()));
+  }
+  await field.fill('   ');
+  assert.equal((await ids()).length, 12);
+  await page.goto(base + '/shop/?category=Bathroom&sort=low&q=' + encodeURIComponent('حمام vanity'));
+  await ready();
+  const sorted = await ids();
+  assert(sorted.length);
+  await field.fill('bathroom vanities');
+  assert.deepEqual(await ids(), sorted);
+  await field.fill('مطبخ');
+  assert.deepEqual(await ids(), []);
+  assert.match(await status.innerText(), /clearing filters/);
+  await page.locator('#drop-query').click();
+  assert.equal(await page.locator('#order').inputValue(), 'low');
+  assert.equal(new URL(page.url()).searchParams.get('category'), 'Bathroom');
+}
+
 export async function checkDiscovery(browser, base, sitemap) {
   const paths = [...sitemap.matchAll(/<loc>[^<]+(\/shop\/category\/[^<]+)<\/loc>/g)].map((match) => match[1]);
   assert.equal(paths.length, 54);
@@ -70,5 +123,6 @@ export async function checkDiscovery(browser, base, sitemap) {
     await page.goBack();
     await page.waitForFunction((term) => document.querySelector('#site-query')?.value === term, q);
   }
+  await checkVariants(page, base);
   await page.close();
 }

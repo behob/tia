@@ -36,7 +36,7 @@ const quote = '/contact/?topic=' + encodeURIComponent(category + ' interior desi
     {
       projects.map((p, i) => (
         <article class:list={{ feature: p.featured }}>
-          <a href={p.href}>
+          <a href={p.href} aria-labelledby={`project-label-${i}`}>
             <div class="photo">
               <StudioImage
                 src={p.image}
@@ -47,9 +47,17 @@ const quote = '/contact/?topic=' + encodeURIComponent(category + ' interior desi
               {p.featured && <span>Featured project</span>}
             </div>
             <div class="meta">
-              <small>{[p.category, p.location, p.displayDate].filter(Boolean).join(' · ')}</small>
-              <h2>
-                {p.title} <span aria-hidden="true">↗</span>
+              <small>
+                {[p.category !== category && p.category, p.location, p.displayDate].filter(Boolean).join(' · ')}
+              </small>
+              <h2 id={`project-label-${i}`}>
+                <span>
+                  <span class="project-name">{p.title}</span>
+                  <span class="position">
+                    {category} · {String(i + 1).padStart(2, '0')}
+                  </span>
+                </span>
+                <span aria-hidden="true">↗</span>
               </h2>
             </div>
           </a>
@@ -155,6 +163,12 @@ const quote = '/contact/?topic=' + encodeURIComponent(category + ' interior desi
     font-size: 13px;
     letter-spacing: 0.05em;
     text-transform: uppercase;
+  }
+  .position {
+    display: block;
+    margin-top: 8px;
+    font: 500 15px/1.4 var(--tl-ff-body);
+    color: #745b3a;
   }
   h2 {
     font-size: clamp(26px, 2.45vw, 42px);

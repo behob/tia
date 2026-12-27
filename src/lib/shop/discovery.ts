@@ -117,13 +117,17 @@ export function discovery(grid: HTMLElement, field: HTMLInputElement, params: UR
           (!invalid && p.price !== null && (!low.value || p.price >= min) && (!high.value || p.price <= max)),
       };
     },
-    update(matches: ShopCard[], others: ShopCard[]) {
+    update(matches: ShopCard[], others: ShopCard[], constrained: boolean) {
       filtered = matches;
       related.replaceChildren();
       if (!matches.length && others.length && !warning.textContent) {
         const caption = document.createElement('strong');
         caption.textContent =
-          low.value || high.value ? 'Alternatives within your budget' : 'Other designs matching your filters';
+          low.value || high.value
+            ? 'Alternatives within your budget'
+            : constrained
+              ? 'Other designs matching your filters'
+              : 'Other designs to explore';
         related.replaceChildren(caption, ...others.slice(0, 3).map(option));
       }
       if (document.activeElement === field) show();

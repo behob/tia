@@ -2,7 +2,7 @@
 
 [Phase 37](phase-37.md) adds `npm run audit:outcomes -- <full-sha>` for post-release checks. First reporting review due 26 January 2027 if coverage starts on 27 December.
 
-Production verified through Phase 32 at `142ace8` on 26 December 2026. [Phases 33–36](tasks.md#production-and-next-phases) implemented locally with compact shop entrances, site-to-shop search, early enquiry links, distinct titles and disjoint sitemaps. Shop cache version 17. No migration. Commercial terms unchanged pending verification. Staff acceptance remains pending. Use the [live baseline](audit-phase-32.md) for Phase 37 after release.
+[Phases 38 through 42](audit-phase-37.md) use shop cache version 19 without migrations. Personal selection lasts for the tab and free-text quote edits for the page. Required fields come first. Search covers tested Arabic room terms and English variants. Comparison prioritizes available data. Portfolio numbers indicate display order. Owner evidence and staff acceptance remain pending. For a 27 December release, review the first full Dubai period (28 December through 26 January) on 27 January and the next on 26 February, subject to coverage.
 
 Phase 32 adds [accepted form lookup](shop-admin.md#delivery-review) at `/admin/#accepted-forms` locally. No migration. Staff acceptance remains pending.
 

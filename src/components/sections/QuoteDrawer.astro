@@ -20,24 +20,30 @@ interface Props {}
   const chat = drawer.querySelector<HTMLAnchorElement>('[data-chat="quote"]')!;
   const feedback = form.querySelector<HTMLElement>('.form-feedback')!;
   let context = '';
-  function openQuote(refs: string, text: string) {
+  // Key by the original selection text, including quantities and pricing.
+  // Never persist free-form notes or copy them into a WhatsApp URL.
+  const drafts = new Map<string, string>();
+  form.addEventListener('reset', () => {
+    drafts.delete(context);
+    context = '';
+  });
+  function openQuote(refs: string, text: string, summary: string) {
     if (!refs) return;
     if (form.hasAttribute('aria-busy')) {
       drawer.showModal();
       return;
     }
-    if (context !== text || !message.value) {
+    if (context !== text) {
+      if (context && message.value !== context) drafts.set(context, message.value);
       context = text;
-      message.value = text;
+      message.value = drafts.get(text) ?? text;
+      drafts.delete(text);
       ids.value = refs;
       message.dispatchEvent(new Event('input', { bubbles: true }));
       feedback.textContent = '';
       feedback.classList.remove('success', 'error');
     }
-    drawer.querySelector('.quote-context')!.textContent = refs
-      .split(',')
-      .map((id) => 'TIA-' + id)
-      .join(' · ');
+    drawer.querySelector('.quote-context')!.textContent = summary;
     chat.dataset.design = refs.split(',')[0];
     chat.href = chatLink(context);
     drawer.showModal();
@@ -67,11 +73,13 @@ interface Props {}
         'Quantity: ' + n,
         location.origin + p.get('url'),
       ].join('\n'),
+      [p.get('topic'), 'Qty ' + n, p.get('price')].filter(Boolean).join(' · '),
     );
   });
   window.addEventListener('tia:quote', (event) => {
-    const { refs, text } = (event as CustomEvent).detail;
-    openQuote(refs, text);
+    const { refs, text, estimate } = (event as CustomEvent).detail;
+    const count = refs.split(',').length;
+    openQuote(refs, text, count + (count === 1 ? ' design · ' : ' designs · ') + estimate);
   });
 </script>
 <style>

@@ -123,28 +123,13 @@ const header = mobileHeader();
           </div>
         </div>
       </div>
-      <div class="history-carousel-wrap">
-        <div class="history-carousel swiper">
-          <div class="swiper-wrapper">
-            {
-              Array.from({ length: 6 }).map(() => (
-                <div class="swiper-slide">
-                  <div class="history-item">
-                    <div class="history-img">
-                      <OptimizedImage src="/assets/img/images/history-img-1.webp" alt="history" loading="lazy" />
-                    </div>
-                    <div class="history-content">
-                      <div class="circle" />
-                      <h3 class="title">
-                        <a href="/about/">2025</a>
-                      </h3>
-                      <p>Celebrates 15 years with a retrospective showcase of the company's projects and milestones.</p>
-                    </div>
-                  </div>
-                </div>
-              ))
-            }
-          </div>
+      <div class="history-item">
+        <div class="history-img">
+          <OptimizedImage src="/assets/img/images/history-img-1.webp" alt="" loading="lazy" />
+        </div>
+        <div class="history-content">
+          <h3 class="title">2025</h3>
+          <p>Celebrates 15 years with a retrospective showcase of the company's projects and milestones.</p>
         </div>
       </div>
     </div>
@@ -326,7 +311,7 @@ const header = mobileHeader();
                   [1, 2, 3, 4].map((i) => (
                     <div class="swiper-slide">
                       <div class="gallary-inner-item">
-                        <a href="/about/">
+                        <a href="/portfolio/" aria-label={`Explore the residential portfolio from gallery image ${i}`}>
                           <OptimizedImage
                             src={`/assets/img/images/gallary-img-${i}.webp`}
                             alt={`gallery ${i}`}

@@ -2,7 +2,16 @@
 
 ## Production and next phases
 
-Verified through Phase 32 at `142ace8` on 26 December 2026. Earlier local and deployment notes describe the individual implementation sessions. Phase 31 staff acceptance remains pending.
+Verified through Phase 37 at `adf3f08` on 26 December 2026. Earlier local and deployment notes describe the individual implementation sessions. Phase 31 staff acceptance remains pending.
+
+[Live audit and acceptance criteria for Phases 38–42](audit-phase-37.md)
+
+- [x] 38 — Preserve the selected designs, quantities and edited quote when changing context.
+- [x] 39 — Show required details before optional project questions in the quick quote.
+- [x] 40 — Handle Arabic bathroom and kitchen queries, English variants and unsupported words in shop search.
+- [x] 41 — Keep board actions visible and compare available details without repeated empty rows.
+- [x] 42 - Distinguish portfolio cards, remove history self-links and extend editorial checks.
+- [ ] Obtain [owner evidence](editorial-review.md#phase-42-evidence-gaps) for history, commercial terms and all 17 portfolio records.
 
 [Live audit and acceptance criteria](audit-phase-32.md) · Phases 33–37 release
 
@@ -13,6 +22,18 @@ Verified through Phase 32 at `142ace8` on 26 December 2026. Earlier local and de
 - [x] 36 — Distinguish category titles and remove duplicate sitemap listings.
 - [x] 37 — Implement [repeatable release measurements and evidence review](phase-37.md).
 - [ ] Review the first complete reporting window on 26 January 2027 and two consecutive windows on 25 February 2027, subject to coverage.
+
+## Phases 41 and 42
+
+The isolated shop suite covers [comparison](../scripts/shop-admin/comparison.mjs) with missing, mixed and zero-price data and [portfolio navigation](../scripts/shop-admin/portfolio-labels.mjs) for 16 cards and all 17 destinations, including the legacy route.
+
+## Phases 38–40
+
+Implemented locally on 26 December 2026. [Quote selection tests](../scripts/shop-admin/quote-selection.mjs) retained AED 35,350 for quantities 3 and 1 after reopening at 320, 390 and 1440 px. Shared quantities stayed separate. The first required field began at 220 px for one design and 197 px for three or twelve at 390 × 844. A 320 × 420 viewport simulated reduced keyboard space. No physical device test.
+
+[Discovery checks](../scripts/shop-admin/discovery.mjs) cover Arabic and mixed queries, references, spelling variants, punctuation and filtered sorting. Local حمام and مطبخ searches returned 93 and 56 records. Bathroom vanities, wall panels and gray returned 48, 15 and 5. Unknown words stayed unmatched.
+
+Build, diagnostics, Wrangler dry run, lint, isolated shop suite, mocked forms, design search tests and local Phase 37 audit passed. No deployment or migration.
 
 ## Phases 35 and 36
 

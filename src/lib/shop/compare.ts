@@ -1,4 +1,5 @@
 import { priceLabel, productUrl, thumbnail, type Product, type ShopCard } from './catalogue';
+import { lineFils } from './quotes';
 export async function compareDesigns(
   panel: HTMLElement,
   cards: ShopCard[],
@@ -35,21 +36,42 @@ export async function compareDesigns(
   const rows: [string, (p: Product) => string][] = [
     ['Per design', (p) => priceLabel(p.price, p.estimate)],
     ['Quantity', (p) => String(counts.get(p.id) || 1)],
+    [
+      'Line estimate',
+      (p) => {
+        const amount = lineFils(p, counts);
+        return priceLabel(amount === null ? null : amount / 100);
+      },
+    ],
+    ['Scope', (p) => p.scope || ''],
     ['Material', (p) => p.material],
     ['Finish', (p) => p.finish],
     ['Dimensions', (p) => p.dimensions],
-    ['Scope', (p) => p.scope || ''],
   ];
+  const missing: string[] = [];
   for (const [label, read] of rows) {
+    const values = products.map((p) => read(p)?.trim());
+    if (!values.some(Boolean)) {
+      missing.push(label);
+      continue;
+    }
     const body = table.createTBody();
     const heading = document.createElement('th');
     heading.colSpan = products.length;
     heading.scope = 'rowgroup';
-    heading.textContent = label;
+    const name = document.createElement('span');
+    name.textContent = label;
+    heading.appendChild(name);
     body.insertRow().replaceChildren(heading);
     const row = body.insertRow();
-    for (const p of products) row.insertCell().textContent = read(p) || 'Ask the studio';
+    for (const value of values) row.insertCell().textContent = value || 'Ask the studio';
   }
   panel.replaceChildren(table);
+  if (missing.length) {
+    const note = document.createElement('p');
+    note.className = 'missing-specs';
+    note.textContent = missing.join(' · ') + ' — ask the studio to confirm.';
+    panel.appendChild(note);
+  }
   if (document.activeElement === panel) panel.scrollIntoView({ block: 'start' });
 }

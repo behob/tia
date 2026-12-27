@@ -169,32 +169,6 @@
     });
 
   // Project Carousel
-  if (document.querySelector('.history-carousel'))
-    new Swiper('.history-carousel', {
-      slidesPerView: 4,
-      spaceBetween: 24,
-      slidesPerGroup: 1,
-      loop: true,
-      autoplay: false,
-      grabcursor: true,
-      speed: 800,
-      breakpoints: {
-        320: {
-          slidesPerView: 1,
-          slidesPerGroup: 1,
-        },
-        767: {
-          slidesPerView: 3,
-          slidesPerGroup: 1,
-        },
-        1024: {
-          slidesPerView: 4,
-          slidesPerGroup: 1,
-        },
-      },
-    });
-
-  // Sponsor Carousel
   if (document.querySelector('.sponsor-carousel'))
     new Swiper('.sponsor-carousel', {
       slidesPerView: 6,

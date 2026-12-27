@@ -1,5 +1,9 @@
 # UI and UX direction
 
+## Comparison and project navigation
+
+Keep board totals and actions above the cards. Show the comparison close to its trigger, retain row labels while scrolling horizontally and provide swipe and arrow-key guidance. Explain missing fields together. Pair portfolio titles with their section and display number so visitors can distinguish repeated titles. Show the single retrospective as plain text.
+
 In the private dashboard, **Check accepted forms** moves focus directly to the inbox lookup and receipt list. The lookup uses a labelled search field, with actions to restore the unmatched list and return to reconciliation. Keep linked references and absent receipts free of recovery buttons.
 
 Empty shop results offer a labelled removal button for each active constraint beside the existing reset, query removal and alternative choices. Buttons wrap on narrow screens and have a minimum height of 44 px. Alternatives continue to respect active filters.
@@ -26,7 +30,9 @@ The private [shop workspace](shop-admin.md) uses the dark TIA rail, a cropped st
 
 The shop pairs a category rail with search, design type, pricing order and twelve results per page. Expand a category to see its design types and counts. Selecting a type focuses its parent category and updates the dropdown and shareable URL. Selecting it again shows the entire category. Related products show up to four other published items from the same category, prioritising the same design type and wrapping in catalogue order. The section disappears when no matches exist. On small screens the filters open in a drawer beneath a sticky search and sort toolbar and the grid uses two columns. Detail pages show the uncropped design and distinguish an installation estimate from a confirmed quote. The library is linked as Designs from the main nav, footer, mobile menu, a homepage section and contextual sector-page category links. Category and subcategory landing pages reuse the shop grid with an intro, count/estimate range, subcategory pills and real pagination links; sidebar names navigate to them while checkboxes keep filtering in place. The room shortcuts and removable filters sit above the cards. Each card pairs a save button and full-size preview with an estimate, Get quote and WhatsApp. The image viewer supports keyboard navigation, swipe, zoom and pan. Detail pages group scope, specifications and common questions in disclosures, keep quote and WhatsApp actions together on desktop and mobile, and offer a recently viewed strip.
 
-The quote drawer shows the selected references and a prefilled message. Keep project details and consultation timing optional. Preserve entered details after a failed request. The WhatsApp alternative opens a draft for the visitor to review.
+The quote drawer shows a compact design or selection summary with pricing. The first Tab from Close reaches Full Name. The message includes references and quantities, followed by optional project details and consultation. Preserve entered details after a failed request. The WhatsApp alternative opens a draft for review without copying edits to the email message.
+
+Keep unchecked designs saved without adding them to the quote. Opening a shared link uses its own quantities. Without constraints, the empty search state offers other designs and a link back to all designs. Suggest removing filters only when constraints are active.
 
 ### Collection and comparison controls
 

@@ -1,5 +1,17 @@
 # Product requirements
 
+## Phases 41 and 42
+
+Visitors can compare two or three selections before scrolling through the board. Show quantity estimates, scope and available specifications. Distinguish zero from an unknown price. Each portfolio listing must identify the destination visibly and by accessible name while preserving published URLs and enquiry topics. Owner confirmation is required for changes to project facts, history and plan terms.
+
+## Phases 38–40
+
+Preserve the personal board's selection and quantities through reopening and same-tab navigation, including intentional deselection of every design. Opening a shared board must leave personal choices intact. Keep unsent quote notes separate by selection and quantity until sent or the page is left. Never put free-form edits or contact fields into share links or persistent storage.
+
+Show the selection summary and first required input in the opening quick quote viewport for one, three or twelve designs. Place optional project details and consultation after the message. Preserve validation, delivery protection and error recovery.
+
+Short catalogue queries must retain Unicode words. Recognize Arabic bathroom and kitchen terms, Arabic-Indic reference digits and the tested English spelling and plural variants. Empty input clears the query. Unmatched words and punctuation alone must not return the full catalogue. Preserve reference lookup, filter constraints, sorting and aggregate search reporting.
+
 ## Phase 37
 
 Repeat release checks against a known revision and retain dated results for discovery, enquiry navigation, sitemap coverage and mobile performance. Document missing reporting coverage and the next review date. Compare only fully covered Dubai periods.

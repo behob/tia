@@ -16,9 +16,12 @@ export function boardLink(ids: string[], counts: Map<string, number>, compare = 
     (amounts.some((n) => n !== 1) ? '&qty=' + amounts.join(',') : '')
   );
 }
+export function lineFils(card: ShopCard, counts: Map<string, number>) {
+  return card.price === null ? null : Math.round(card.price * 100) * (counts.get(card.id) || 1);
+}
 export function budget(cards: ShopCard[], counts: Map<string, number>) {
   const missing = cards.filter((p) => p.price === null).length;
-  const sum = cards.reduce((total, p) => total + Math.round((p.price ?? 0) * 100) * (counts.get(p.id) || 1), 0);
+  const sum = cards.reduce((total, p) => total + (lineFils(p, counts) ?? 0), 0);
   if (missing === cards.length) return 'Price on request';
   return (
     (missing ? 'Estimated subtotal' : 'Estimated total') +

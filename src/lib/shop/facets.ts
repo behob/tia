@@ -1,4 +1,4 @@
-import type { ShopCard } from './catalogue';
+import { searchTokens, type ShopCard } from './catalogue.ts';
 
 export const looks = [
   {
@@ -46,14 +46,7 @@ export function matchesLook(p: ShopCard, selected: ReturnType<typeof chooseLooks
 // Rank partial word matches before generic fallbacks. Input is already
 // restricted to the active category, type, price and appearance filters.
 export function alternatives(items: ShopCard[], query: string) {
-  const words = [
-    ...new Set(
-      query
-        .toLowerCase()
-        .split(/[^a-z0-9]+/)
-        .filter((w) => w.length >= 2),
-    ),
-  ];
+  const words = [...new Set(searchTokens(query).filter((word) => word.length >= 2))];
   return items
     .map((p) => {
       const text = [p.name, p.category, p.group, p.alt].join(' ').toLowerCase();

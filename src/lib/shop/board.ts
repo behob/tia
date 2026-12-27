@@ -29,7 +29,37 @@ let cards: ShopCard[] | undefined;
 const result = find('board-result');
 const chat = find<HTMLAnchorElement>('board-chat');
 const quote = find<HTMLButtonElement>('board-quote');
-const quantities = new Map<string, number>();
+// Only design IDs, checked states and quantities belong in tab storage.
+const selectionKey = 'tia-board-selection-v1';
+const personal = new Map<string, number>();
+const excluded = new Set<string>();
+let quantities = personal;
+function restoreSelection() {
+  try {
+    const state = new URLSearchParams(sessionStorage.getItem(selectionKey) || '');
+    excluded.clear();
+    personal.clear();
+    for (const id of saved) {
+      if (state.has('skip', id)) excluded.add(id);
+      personal.set(id, quantity(state.get('qty-' + id) ?? ''));
+    }
+  } catch {
+    // Keep the current page's choices when storage is unavailable.
+  }
+}
+function rememberSelection() {
+  const state = new URLSearchParams();
+  for (const id of saved) {
+    if (excluded.has(id)) state.append('skip', id);
+    if (personal.has(id)) state.set('qty-' + id, String(personal.get(id)));
+  }
+  try {
+    sessionStorage.setItem(selectionKey, state.toString());
+  } catch {
+    // The in-memory selection remains usable.
+  }
+}
+restoreSelection();
 const compare = find<HTMLButtonElement>('compare-board');
 const panel = find('comparison');
 let controller: AbortController | undefined;
@@ -44,7 +74,9 @@ function requestQuote() {
   const refs = selection().join(',');
   const text = selectionMessage();
   dialog.close();
-  window.dispatchEvent(new CustomEvent('tia:quote', { detail: { refs, text } }));
+  window.dispatchEvent(
+    new CustomEvent('tia:quote', { detail: { refs, text, estimate: budget(selectedCards(), quantities) } }),
+  );
 }
 quote.onclick = comparisonQuote.onclick = requestQuote;
 const contact = find<HTMLAnchorElement>('board-contact');
@@ -72,6 +104,7 @@ function sync() {
   });
 }
 function persist() {
+  rememberSelection();
   try {
     localStorage.setItem(key, saved.join(','));
   } catch {
@@ -113,9 +146,9 @@ function update() {
   const count = items.querySelectorAll('input').length;
   toggle.hidden = count < 2;
   toggle.textContent = ids.length === count ? 'Deselect all' : 'Select all';
-  const hint =
-    ids.length > 3 ? ' · Select two or three to compare' : !ids.length ? ' · Select a design to enquire' : '';
-  result.textContent = count ? ids.length + ' of ' + count + ' selected' + hint : '';
+  find('board-count').textContent = count ? ids.length + ' of ' + count + ' selected' : '';
+  result.textContent =
+    ids.length > 3 ? 'Select two or three to compare' : !ids.length ? 'Select a design to enquire' : '';
 }
 function render(checked?: string[]) {
   items.replaceChildren();
@@ -127,7 +160,7 @@ function render(checked?: string[]) {
       : 'My mood board';
   find('board-note').textContent = shared.length
     ? 'Choose the designs you want to save, share or enquire about.'
-    : 'Save up to 12 designs. Select two or three to compare. Estimates are subject to studio confirmation.';
+    : 'Save up to 12 designs. Estimates are subject to studio confirmation.';
   find('clear-recent').hidden = !browsingRecent;
   for (const id of ids) {
     const row = document.createElement('article');
@@ -142,7 +175,7 @@ function render(checked?: string[]) {
       const label = document.createElement('label');
       const box = document.createElement('input');
       box.type = 'checkbox';
-      box.checked = !checked || checked.includes(id);
+      box.checked = shared.length ? (checked?.includes(id) ?? true) : !excluded.has(id);
       box.value = id;
       label.appendChild(box);
       label.appendChild(document.createTextNode(' ' + p.name));
@@ -168,10 +201,9 @@ function render(checked?: string[]) {
       const remove = document.createElement('button');
       remove.textContent = 'Remove';
       remove.onclick = () => {
-        const checked = selection();
-        saved = saved.filter((v) => v !== id);
+        removeSaved(id);
         persist();
-        render(checked);
+        render();
         find('close-board').focus();
       };
       row.appendChild(remove);
@@ -181,11 +213,17 @@ function render(checked?: string[]) {
   update();
   if (!ids.length) result.textContent = 'Use the heart on a design to save it here.';
 }
-async function openBoard(ids: string[] = [], historyMode = false, comparison = false) {
+function removeSaved(id: string) {
+  saved = saved.filter((v) => v !== id);
+  excluded.delete(id);
+  personal.delete(id);
+}
+async function openBoard(ids: string[] = [], historyMode = false, comparison = false, amounts: string[] = []) {
   panel.hidden = true;
   browsingRecent = historyMode;
   find('clear-recent').hidden = true;
   shared = ids;
+  quantities = ids.length ? new Map(ids.map((id, i) => [id, quantity(amounts[i])])) : personal;
   dialog.showModal();
   dialog.scrollTop = 0;
   items.replaceChildren();
@@ -205,17 +243,36 @@ compare.onclick = () => {
   panel.hidden = !panel.hidden;
   update();
   if (!panel.hidden) {
+    panel.scrollLeft = 0;
     panel.focus();
     panel.scrollIntoView({ block: 'nearest' });
   }
 };
+panel.addEventListener('keydown', (event) => {
+  if (event.target !== panel || event.altKey || event.ctrlKey || event.metaKey) return;
+  const column = panel.querySelector('th')?.getBoundingClientRect().width;
+  if (!column || panel.scrollWidth <= panel.clientWidth) return;
+  if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+  event.preventDefault();
+  panel.scrollBy({ left: event.key === 'ArrowRight' ? column : -column });
+});
 dialog.addEventListener('close', () => controller?.abort());
-items.onchange = update;
+function changeSelection() {
+  if (!shared.length) {
+    for (const box of items.querySelectorAll<HTMLInputElement>('input')) {
+      if (box.checked) excluded.delete(box.value);
+      else excluded.add(box.value);
+    }
+    rememberSelection();
+  }
+  update();
+}
+items.onchange = changeSelection;
 toggle.onclick = () => {
   const boxes = items.querySelectorAll<HTMLInputElement>('input');
   const all = selection().length === boxes.length;
   boxes.forEach((box) => (box.checked = !all));
-  update();
+  changeSelection();
 };
 if (quick) quick.onclick = () => openBoard();
 recentButton.onclick = () => openBoard(recent, true);
@@ -237,6 +294,7 @@ window.addEventListener('pageshow', (event) => {
   try {
     saved = parse(localStorage.getItem(key) || '');
     recent = parse(localStorage.getItem(recentKey) || '');
+    restoreSelection();
     sync();
     if (dialog.open) {
       if (browsingRecent) shared = recent;
@@ -255,10 +313,15 @@ find('import-board').onclick = () => {
     result.textContent = 'Select fewer designs. Your board has ' + (12 - saved.length) + ' spaces left.';
     return;
   }
-  for (const id of next) if (!saved.includes(id)) window.dispatchEvent(new CustomEvent('tia:save', { detail: id }));
+  for (const id of next)
+    if (!saved.includes(id)) {
+      personal.set(id, quantities.get(id) || 1);
+      window.dispatchEvent(new CustomEvent('tia:save', { detail: id }));
+    }
   saved = next;
   persist();
   shared = [];
+  quantities = personal;
   browsingRecent = false;
   render();
   result.textContent = 'Saved to your board.';
@@ -276,7 +339,7 @@ copy.onclick = async () => {
 document.addEventListener('click', (event) => {
   const id = (event.target as Element).closest<HTMLButtonElement>('button[data-save]')?.dataset.save;
   if (!id) return;
-  if (saved.includes(id)) saved = saved.filter((v) => v !== id);
+  if (saved.includes(id)) removeSaved(id);
   else if (saved.length >= 12) {
     void openBoard().then(() => (result.textContent = 'Your board is full. Remove a design to save another.'));
     return;
@@ -306,8 +369,7 @@ function incoming() {
   const ids = parse(hash.get(comparison ? 'compare' : 'board') || '').slice(0, comparison ? 3 : 12);
   const amounts = (hash.get('qty') || '').split(',');
   if (ids.length) {
-    ids.forEach((id, index) => quantities.set(id, quantity(amounts[index])));
-    void openBoard(ids, false, comparison);
+    void openBoard(ids, false, comparison, amounts);
   }
 }
 incoming();

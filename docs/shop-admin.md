@@ -182,6 +182,8 @@ In the CRM board, **Export** downloads a confirmed private JSON snapshot of one 
 
 ## Shop search quality
 
+The shop recognizes حمام and مطبخ, their plurals and definite forms, and Arabic-Indic reference digits. English variants include vanities, panels and gray. Unsupported nonblank searches can now produce zero matches where older versions showed every item. Account for this change when comparing search counts across releases.
+
 The live report and both completed periods include three additional aggregate counts. **Empty submissions** count explicit searches with zero results at submission. **Later matches** count those that subsequently show a result under unchanged filters. The percentage divides later matches by empty submissions. **Alternative openings** count the first alternative opened for an unchanged search, including searches without a submission. These actions can overlap. Do not add them to estimate recovered visitors.
 
 Repeated submissions and redraws do not increment those counters until the search or filters change. Removing one constraint keeps the remaining selections. Search text and design identifiers stay out of the recovery counters. Compare two completed Dubai periods only after both have coverage. Show sample sizes alongside rates and defer conclusions with sparse data. Older searches have no recovery history. Events near midnight can fall in different periods.

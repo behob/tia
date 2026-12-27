@@ -1,0 +1,162 @@
+import assert from 'node:assert/strict';
+
+export async function checkQuoteSelection(browser, base) {
+  const page = await browser.newPage({ reducedMotion: 'reduce' });
+  page.setDefaultTimeout(7000);
+  await page.addInitScript(() => {
+    window.turnstile = {
+      render(_, opts) {
+        opts.callback('mock-security');
+        return 'mock';
+      },
+      reset() {},
+    };
+  });
+  await page.route('**/api/mail', (route) => route.fulfill({ status: 200, body: 'Test success' }));
+  await page.route('**/api/conversion', (route) => route.fulfill({ status: 204 }));
+  await page.route('**/api/demand', (route) => route.fulfill({ status: 204 }));
+  const board = page.locator('#open-board');
+  const boxes = page.locator('#board-items input');
+  const qty = page.locator('#board-items select').first();
+  const message = page.locator('#quote-message');
+  const quote = page.locator('#board-quote');
+  const refs = page.locator('#quote [name=designs]');
+  const escape = () => page.keyboard.press('Escape');
+  const total = /35,350/;
+  const category = base + '/shop/category/bathroom/';
+  const quick = page.locator('.collection-grid [data-quick]');
+  const checkFirst = async (count) => {
+    await message.waitFor();
+    assert.equal((await refs.inputValue()).split(',').length, count);
+    await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'quote-name');
+    assert(
+      await page.locator('#quote-name').evaluate((input) => {
+        const rect = input.getBoundingClientRect(),
+          drawer = input.closest('dialog');
+        return (
+          rect.top >= 0 && rect.bottom <= innerHeight && !drawer.scrollTop && drawer.scrollWidth <= drawer.clientWidth
+        );
+      }),
+    );
+  };
+  await page.goto(category);
+  const hearts = page.locator('.collection-grid [data-save]');
+  for (let i = 0; i < 3; i++) await hearts.nth(i).click();
+  const ids = await hearts.evaluateAll((nodes) => nodes.slice(0, 12).map((node) => node.dataset.save));
+  const pair = ids.slice(0, 2).join(',');
+  for (const width of [320, 390, 1440]) {
+    await page.setViewportSize({ width, height: width === 1440 ? 900 : width === 390 ? 844 : 700 });
+    await quick.first().click();
+    await checkFirst(1);
+    await escape();
+    await board.click();
+    await boxes.nth(2).check();
+    await quote.click();
+    await checkFirst(3);
+    await escape();
+    await board.click();
+    await boxes.nth(2).uncheck();
+    await qty.selectOption('3');
+    await page.locator('#compare-board').click();
+    await page.locator('#comparison table').waitFor();
+    await page.locator('#comparison-quote').click();
+    assert.equal(await refs.inputValue(), pair);
+    assert.match(await message.inputValue(), total);
+    assert.match(await page.locator('.quote-context').innerText(), total);
+    await escape();
+    await board.click();
+    assert.equal(await boxes.count(), 3);
+    assert.equal(await boxes.nth(2).isChecked(), false);
+    assert.equal(await qty.inputValue(), '3');
+    assert.match(await page.locator('#board-budget').innerText(), total);
+    const share = await page.locator('#board-url').inputValue();
+    assert.equal(share, base + '/shop/#board=' + pair + '&qty=3,1');
+    const chat = new URL(await page.locator('#board-chat').getAttribute('href')).searchParams.get('text');
+    assert.match(chat, total);
+    assert(chat.includes(share) && !chat.includes(ids[2]));
+    await quote.click();
+    assert.equal(await refs.inputValue(), pair);
+    await escape();
+  }
+  await board.click();
+  await quote.click();
+  await message.fill('note for three units');
+  await escape();
+  await board.click();
+  await qty.selectOption('2');
+  await quote.click();
+  assert.match(await message.inputValue(), /× 2/);
+  await escape();
+  await board.click();
+  await qty.selectOption('3');
+  await quote.click();
+  assert.equal(await message.inputValue(), 'note for three units');
+  await escape();
+  const notes = ['first private note', 'second private note'];
+  for (const [index, note] of notes.entries()) {
+    await quick.nth(index).click();
+    assert((await message.inputValue()).includes(ids[index]));
+    await message.fill(note);
+    await escape();
+  }
+  for (const [index, note] of notes.entries()) {
+    await quick.nth(index).click();
+    assert.equal(await message.inputValue(), note);
+    await escape();
+  }
+  await quick.first().click();
+  assert.equal(await message.inputValue(), 'first private note');
+  assert(!(await page.locator('#quote [data-chat]').getAttribute('href')).includes('private'));
+  assert(!(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]).includes('private note'))));
+  for (const [name, value] of [
+    ['fullname', 'Example visitor'],
+    ['phone', '0000000000'],
+    ['email', 'visitor@example.test'],
+  ])
+    await page.locator('#quote [name=' + name + ']').fill(value);
+  await page.locator('#quote .consultation summary').click();
+  await page.locator('#quote-appointment').fill('2000-01-01T10:00');
+  await page.locator('#quote .consultation summary').click();
+  await page.locator('#quote [type=submit]').click();
+  assert(await page.locator('#quote-appointment').isVisible());
+  await page.locator('#quote-appointment').fill('');
+  await page.locator('#quote [type=submit]').click();
+  await page.locator('#quote .form-feedback.success').waitFor();
+  await escape();
+  await quick.first().click();
+  assert((await message.inputValue()).includes(ids[0]));
+  await escape();
+  await board.click();
+  await page.locator('#board-contact').click();
+  await page.waitForFunction(() => document.querySelector('#enquiry-message')?.value.includes('35,350'));
+  assert.equal(await page.locator('#enquiry [name=designs]').inputValue(), pair);
+  assert.match(new URL(await page.locator('#contact-chat').getAttribute('href')).searchParams.get('text'), total);
+  await page.goto(base + '/shop/#board=' + pair + '&qty=8,2');
+  await qty.waitFor();
+  assert.equal(await qty.inputValue(), '8');
+  await escape();
+  await board.click();
+  assert.equal(await qty.inputValue(), '3');
+  assert(!(await boxes.nth(2).isChecked()));
+  await page.locator('#toggle-board').click();
+  await page.locator('#toggle-board').click();
+  await escape();
+  await board.click();
+  assert.equal(await page.locator('#board-items input:checked').count(), 0);
+  assert(await quote.isHidden());
+  await page.locator('#board-items button').last().click();
+  assert.equal(await boxes.count(), 2);
+  assert(await quote.isHidden());
+  await escape();
+  await page.goto(base + '/shop/#board=' + ids.join(','));
+  await boxes.first().waitFor();
+  for (const width of [320, 390, 1440]) {
+    await page.setViewportSize({ width, height: width === 1440 ? 900 : width === 390 ? 844 : 700 });
+    if (!(await quote.isVisible())) await page.reload();
+    await quote.click();
+    await checkFirst(12);
+    await escape();
+  }
+  await page.close();
+}

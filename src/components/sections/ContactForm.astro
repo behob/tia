@@ -10,7 +10,6 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
 ---
 
 <form id={id} action="/api/mail" method="post" class="form-horizontal" data-enhanced-form>
-  {id === 'quote' && <ProjectBrief />}
   <input type="hidden" name="studio" />
   <input type="hidden" name="designs" />
   <input type="text" name="company_name" tabindex="-1" autocomplete="off" aria-hidden="true" class="form-trap" />
@@ -73,7 +72,7 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
         required></textarea>
     </div>
   </div>
-  {id === 'enquiry' && Astro.url.pathname.replace(/\/$/, '') === '/contact' && <ProjectBrief afterMessage />}
+  {(id === 'quote' || Astro.url.pathname.replace(/\/$/, '') === '/contact') && <ProjectBrief />}
   <details class="form-group consultation">
     <summary>Request a consultation (optional)</summary>
     <label for={id + '-appointment'}>Preferred date and time in Dubai (UTC+4)</label>
@@ -116,7 +115,8 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
   }
 </form>
 <script>
-  import { quantity as readQuantity } from '../../lib/shop/quotes';
+  import { budget, quantity as readQuantity } from '../../lib/shop/quotes';
+  import { loadCards } from '../../lib/shop/cards';
   const quantities = (new URLSearchParams(location.search).get('qty') || '').split(',');
   // Prefill from enquiry links. Every parameter is length-capped and pattern
   // checked, and values are assigned via textarea.value (never innerHTML).
@@ -185,7 +185,7 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
     const fields = [...panel.querySelectorAll('input'), ...panel.querySelectorAll('select')];
     const key = 'tia-brief-' + form.id;
     const link = form.querySelector<HTMLAnchorElement>('.chat-fallback');
-    const intro = link ? new URL(link.href).searchParams.get('text') : '';
+    let intro = link ? new URL(link.href).searchParams.get('text') : '';
     const labels: Record<string, string> = {
       project: 'Project',
       dimensions: 'Dimensions or area',
@@ -223,6 +223,23 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
     }
     if (panel instanceof HTMLDetailsElement && fields.some((field) => field.value.trim())) panel.open = true;
     update();
+    // Recalculate from public prices. A shared URL never determines the estimate.
+    if (link && ids.length && message && designInput?.value === ids.join(',')) {
+      const initial = message.value;
+      void loadCards()
+        .then(({ products }) => {
+          const counts = new Map(ids.map((id, i) => [id, readQuantity(quantities[i])]));
+          const selected = products.filter((card) => counts.has(card.id));
+          if (selected.length !== ids.length || designInput.value !== ids.join(',')) return;
+          const estimate = budget(selected, counts);
+          if (message.value === initial) message.value += estimate + '\n';
+          intro += '\n' + estimate;
+          update();
+        })
+        .catch(() => {
+          // The reference and quantity prefill still works offline.
+        });
+    }
     panel.addEventListener('input', () => {
       update();
       try {

@@ -46,26 +46,31 @@ interface Props {
       >×</button
     >
   </header>
-  <p id="board-note">Save up to 12 designs on this device. Select designs to share or enquire together.</p>
-  <div id="board-items"></div>
-  <p id="board-budget" aria-live="polite"></p>
-  <p id="compare-hint" hidden>Choose “Compare designs” to see prices and specifications side by side.</p>
-  <div class="actions">
+  <div class="selection" aria-live="polite" aria-atomic="true">
+    <span id="board-count"></span>
+    <strong id="board-budget"></strong>
+  </div>
+  <div class="actions primary-actions">
+    <button id="board-quote" hidden>Get a joint quote</button>
     <button id="compare-board" type="button" hidden aria-controls="comparison" aria-expanded="false"
       >Compare designs</button
     >
-    <button type="button" id="clear-recent" hidden>Clear history</button>
     <button type="button" id="toggle-board" hidden>Select all</button>
+  </div>
+  <p role="status" id="board-result"></p>
+  <p id="compare-hint" hidden>Compare prices, quantities and available specifications.</p>
+  <div id="comparison" role="region" aria-label="Design comparison" tabindex="0" hidden></div>
+  <button type="button" id="comparison-quote" hidden>Request a quote for these designs</button>
+  <p id="board-note">Save up to 12 designs on this device. Select designs to share or enquire together.</p>
+  <div id="board-items"></div>
+  <div class="actions">
+    <button type="button" id="clear-recent" hidden>Clear history</button>
     <button id="import-board" hidden>Save to my board</button>
     <button id="copy-board">Copy link</button>
-    <button id="board-quote" hidden>Get a joint quote</button>
     <a href="/contact/" id="board-contact">Full enquiry form</a>
     <a id="board-chat" data-chat="board" target="_blank" rel="noopener noreferrer" hidden>WhatsApp ↗</a>
   </div>
-  <div id="comparison" role="region" aria-label="Design comparison" tabindex="0" hidden></div>
-  <button type="button" id="comparison-quote" hidden>Request a quote for these designs</button>
   <input readonly hidden id="board-url" aria-label="Shareable link" />
-  <p role="status" id="board-result"></p>
 </dialog>
 <QuoteDrawer /><DesignViewer /><ChatGuide />
 <script>
@@ -172,6 +177,7 @@ interface Props {
     color: white;
   }
   #design-board {
+    container-type: inline-size;
     margin: auto;
     padding: 0 clamp(16px, 4vw, 38px) clamp(16px, 4vw, 38px);
     width: min(720px, 94vw);
@@ -236,6 +242,35 @@ interface Props {
     width: 100%;
     margin-top: 14px;
   }
+  .selection {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px 16px;
+    margin: 16px 0;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .primary-actions {
+    gap: 8px;
+  }
+  #design-board .primary-actions button {
+    min-height: 44px;
+    flex: 1 1 auto;
+    padding-inline: 10px;
+  }
+  #design-board #board-quote {
+    background: #24221e;
+    border-color: #24221e;
+    color: #fff;
+  }
+  #design-board #board-quote:hover {
+    background: #76522d;
+  }
+  #design-board :focus-visible {
+    outline: 3px solid #80572c;
+    outline-offset: 2px;
+  }
   #board-budget {
     font-weight: 600;
     color: #664315;
@@ -261,7 +296,16 @@ interface Props {
   #comparison {
     scroll-margin-top: 76px;
     overflow: auto;
+    overscroll-behavior-x: contain;
     margin-top: 20px;
+  }
+  #comparison :global(.missing-specs) {
+    position: sticky;
+    left: 0;
+    padding: 12px;
+    background: #eee7dd;
+    font-size: 14px;
+    color: #553a1d;
   }
   #comparison :global(table) {
     width: 100%;
@@ -279,14 +323,22 @@ interface Props {
     color: #27221c;
     font-weight: 600;
   }
-  @media (max-width: 555px) {
-    #comparison :global(table:has(th:nth-child(3)) caption)::after {
-      content: ' · Swipe for all 3 →';
-      color: #725433;
-      font-weight: 400;
+  #comparison:has(:global(table))::before {
+    display: none;
+    content: 'Swipe or use arrow keys →';
+    position: sticky;
+    left: 0;
+    font-size: 14px;
+    color: #725433;
+  }
+  @container (width < 310px) {
+    #comparison:has(:global(table))::before {
+      display: block;
     }
-    #comparison :global(table:has(th:nth-child(3))) {
-      min-width: 535px;
+  }
+  @container (width < 475px) {
+    #comparison:has(:global(th:nth-child(3)))::before {
+      display: block;
     }
   }
   #comparison :global(img) {
@@ -307,6 +359,10 @@ interface Props {
   #comparison :global(tbody th) {
     background: #eee7dd;
     color: #694322;
+  }
+  #comparison :global(tbody th span) {
+    position: sticky;
+    left: 9px;
   }
   #comparison :global(td) {
     border-right: 1px solid #e5ddd4;

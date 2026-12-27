@@ -2,7 +2,7 @@ import { looks, chooseLooks, matchesLook, alternatives } from './facets';
 import { discovery } from './discovery';
 import { chatLink } from './quotes';
 import { loadCards } from './cards';
-import { matchesSearch, type Product, type ShopCard } from './catalogue';
+import { searchMatcher, type Product, type ShopCard } from './catalogue';
 import { categoryUrl } from './taxonomy';
 import { details, updateCard } from './product-display';
 import { isNaturalLanguageQuery, normaliseQuery } from './design-search';
@@ -248,8 +248,7 @@ function browse(grid: HTMLElement) {
         });
     }
     open.textContent = 'Filters' + (chips.childElementCount ? ' · ' + chips.childElementCount : '');
-    const match = (name: string, category: string) =>
-      (!cats.length || cats.includes(category)) && matchesSearch(name, query);
+    const match = searchMatcher(query);
     if (!products.length) {
       // The server-rendered default first page is already correct; leave
       // its cards, count and pager untouched until the catalogue arrives.
@@ -263,7 +262,7 @@ function browse(grid: HTMLElement) {
       for (const el of original) {
         el.hidden = !(
           (!known.length || known.includes(el.dataset.category!)) &&
-          matchesSearch(el.dataset.name + ' ' + el.dataset.category, query)
+          match(el.dataset.name + ' ' + el.dataset.category)
         );
         if (!el.hidden) total++;
       }
@@ -279,7 +278,7 @@ function browse(grid: HTMLElement) {
         matchesLook(p, chosen),
     );
     const tokenMatches = candidates.filter((p) =>
-      match([p.name, p.category, p.group, 'TIA-' + p.id, p.alt, p.material, p.finish].join(' '), p.category),
+      match([p.name, p.category, p.group, 'TIA-' + p.id, p.alt, p.material, p.finish].join(' ')),
     );
     let filtered = tokenMatches;
     if (aiIds && !sort.value) {
@@ -299,7 +298,8 @@ function browse(grid: HTMLElement) {
       );
     resultCount = filtered.length;
     if (resultCount && recovery.has('search_submitted_empty')) recordOnce('search_recovered');
-    search.update(filtered, !filtered.length && query ? alternatives(candidates, query) : []);
+    const constrained = chips.childElementCount > (query ? 1 : 0);
+    search.update(filtered, !filtered.length && query ? alternatives(candidates, query) : [], constrained);
     const count = filtered.length,
       pages = Math.ceil(count / size);
     const compact = !!(chips.childElementCount || sort.value || page > 1);
@@ -326,7 +326,7 @@ function browse(grid: HTMLElement) {
     }
     const relax = empty.querySelector<HTMLAnchorElement>('#drop-query')!;
     relax.hidden = !query || !candidates.length;
-    relax.textContent = 'Keep filters and show all ' + candidates.length + ' matches';
+    relax.textContent = (constrained ? 'Keep filters and show ' : 'Show all ') + candidates.length + ' designs';
     relax.onclick = (e) => {
       e.preventDefault();
       field.value = '';
@@ -357,7 +357,9 @@ function browse(grid: HTMLElement) {
         ' of ' +
         count +
         ' items'
-      : 'No matches. Try clearing filters.';
+      : constrained
+        ? 'No matches. Try clearing filters.'
+        : 'No designs match this search.';
     pager.hidden = pages < 2;
     pager.querySelector('span')!.textContent = page + ' / ' + pages;
     prev.disabled = page === 1;

@@ -1,5 +1,8 @@
 import { checkBathroomResults } from '../filter-readiness.mjs';
 import { checkDiscovery } from './discovery.mjs';
+import { checkQuoteSelection } from './quote-selection.mjs';
+import { checkComparison } from './comparison.mjs';
+import { checkPortfolioLabels } from './portfolio-labels.mjs';
 import { checkFeeds, checkOpenings } from './openings.mjs';
 import { checkCrm } from './crm.mjs';
 import { checkStudio } from './studio.mjs';
@@ -356,6 +359,9 @@ try {
   assert(!directoryHtml.includes('/assets/js/'));
   assert(!directoryHtml.includes('venobox.min.css') && !directoryHtml.includes('/assets/css/animation.css'));
   browser = await chromium.launch();
+  await checkQuoteSelection(browser, base);
+  await checkComparison(browser, base);
+  await checkPortfolioLabels(browser, base);
   await checkOpenings(browser, base);
   await checkSearchRecovery(browser, base, cards);
   await checkBlog(browser, base, headers);
@@ -718,6 +724,7 @@ try {
   await quote.locator('[name=fullname]').fill('Example visitor');
   await quote.locator('[name=phone]').fill('0000000000');
   await quote.locator('[name=email]').fill('visitor@example.test');
+  await quote.locator('[data-brief] summary').click();
   assert(await quote.locator('[name=area]').isVisible());
   await quote.locator('[name=area]').fill('Sample area');
   const request = visitor.waitForRequest('**/api/mail');

@@ -1,5 +1,11 @@
 # Editorial review
 
+## Phase 42 evidence gaps
+
+Confirm the About references to 1991, 26 years and the 2025 retrospective mentioning 15 years against dated studio records. Confirm both Basic and Premium monthly prices, currency, billing and inclusions with the owner. Existing claims remain unchanged pending evidence.
+
+Use the [portfolio worksheet](portfolio-review.md) for titles, images, rights and destinations of all 17 records. Display order is not evidence of identity. The [review register](content-review.md) includes pricing and About. All 72 entries await approval.
+
 [Source register](content-review.md) · [Portfolio exceptions and photo matches](portfolio-review.md)
 
 ## Findings and decisions

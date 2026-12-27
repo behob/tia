@@ -81,15 +81,34 @@ export const whatsappHref = (
   );
 // Tokenised AND search: every word must appear somewhere in the haystack, so
 // "vanity pebble" and "TIA-01001" both match "Pebble bathroom vanity · 01001".
-export const searchTokens = (query: string) =>
-  query
-    .toLowerCase()
-    .split(/[^a-z0-9]+/)
-    .filter(Boolean);
-export const matchesSearch = (haystack: string, query: string) => {
-  const text = haystack.toLowerCase();
-  return searchTokens(query).every((token) => text.includes(token));
-};
+const aliases = new Map([
+  ['vanities', 'vanity'],
+  ['panels', 'panel'],
+  ['gray', 'grey'],
+  ['حمام', 'bathroom'],
+  ['حمامات', 'bathroom'],
+  ['مطبخ', 'kitchen'],
+  ['مطابخ', 'kitchen'],
+]);
+export function searchTokens(query: string) {
+  const words =
+    query
+      .normalize('NFKC')
+      .toLowerCase()
+      .replace(/[\u0640\u064b-\u065f\u0670]/g, '')
+      .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x660))
+      .match(/[\p{L}\p{N}]+/gu) ?? [];
+  return words.map((word) => aliases.get(word.replace(/^ال(?=[\u0621-\u064a])/, '')) ?? word);
+}
+
+export function searchMatcher(query: string) {
+  if (!query.trim()) return () => true;
+  const tokens = searchTokens(query);
+  return (haystack: string) => {
+    const text = haystack.toLowerCase().replace(/\bgray\b/g, 'grey');
+    return tokens.length > 0 && tokens.every((token) => text.includes(token));
+  };
+}
 export const specs = (p: Product) =>
   [
     ['Material', p.material],
