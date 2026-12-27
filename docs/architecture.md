@@ -1,5 +1,19 @@
 # Project architecture
 
+## Phase 47 release checks
+
+The [outcome audit](../scripts/audit-outcomes.mjs) reuses browser checks from the interaction and isolated shop suites. Fresh contexts [allow same-origin GET requests](../scripts/read-only-page.mjs) and block service workers. The report includes journey results, catalogue counts and recovery measurements. Revision checks bracket the audit and run again after journey checks. See [release evidence and reporting](phase-47.md).
+
+## Catalogue search and recovery
+
+Shop cache version 21 supersedes 20. [Catalogue search](../src/lib/shop/catalogue.ts) recognizes explicit variants and adjacent Arabic bedroom phrases after Unicode normalization. Full matching requires all query tokens. [Partial suggestions](../src/lib/shop/facets.ts) score distinct terms against descriptive fields of already filtered cards, discard zero scores and return up to three. Generated ID prefixes are excluded from partial scoring. Sentence search, analytics and stored data formats are unchanged.
+
+## Homepage slides and board recovery
+
+The existing homepage [slider script](../public/assets/js/slider.js) owns the hero and projects at every breakpoint. Each exposes the active index range using inert and aria-hidden. Project navigation rewinds without duplicate slides. Other carousel initializers retain their own route loading.
+
+Shop cache version 20 supersedes 19. The native quote dialog opens above the board, preserving its DOM and in-memory quantities. The [board](../src/lib/shop/board.ts) removes a consumed board, compare and quantity fragment on dismissal using replaceState only when the URL still carries the incoming hash. The [quote drawer](../src/components/sections/QuoteDrawer.astro) finishes the underlying board flow after a confirmed form reset and dismissal. No storage or database migration.
+
 ## Board comparisons and portfolio identity
 
 Shop cache version 19 supersedes 18. Comparison and quote estimates share lineFils in src/lib/shop/quotes.ts for integer arithmetic. Comparison omits universally missing specifications and summarizes gaps once. Portfolio ordinals are presentation only. Neither route IDs nor stored data change.

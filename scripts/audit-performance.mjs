@@ -2,6 +2,7 @@ import { checkBathroomResults } from './filter-readiness.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { chromium } from '@playwright/test';
+import { readOnlyPage } from './read-only-page.mjs';
 
 const getArgument = (name, fallback) => {
   const prefix = `--${name}=`;
@@ -40,13 +41,14 @@ try {
     const samples = [];
 
     for (let run = 1; run <= runs; run += 1) {
-      const context = await browser.newContext({
+      const page = await readOnlyPage(browser, baseUrl, {
+        reducedMotion: 'no-preference',
         viewport: { width: 390, height: 844 },
         deviceScaleFactor: 1,
         isMobile: true,
         hasTouch: true,
       });
-      const page = await context.newPage();
+      const context = page.context();
       page.setDefaultTimeout(45000);
       // Separate edge-injected warnings from application code without recording query strings.
       const deprecations = new Set();
@@ -187,6 +189,7 @@ const report = {
   methodology: {
     browser: 'Playwright bundled Chromium',
     cache: 'fresh browser context per run',
+      requests: 'same-origin GET only, service workers blocked',
     cpuThrottling: 'none',
     fieldData: false,
     networkThrottling: 'none',

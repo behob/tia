@@ -351,5 +351,20 @@ test('visual filters intersect, ignore unknown values and rank partial matches',
   assert(matchesLook(item, filters));
   assert(!matchesLook({ ...item, material: 'Glass' }, filters));
   assert.equal(chooseLooks(new URLSearchParams('style=unknown')).length, 0);
-  assert.equal(alternatives([{ name: 'Glass frame' }, item], 'black arch panel')[0], item);
+  const glass = { name: 'Glass frame' };
+  assert.deepEqual(alternatives([glass, item], 'black arch panel'), [item]);
+  assert.deepEqual(alternatives([glass, item], 'zzzauditmissing'), []);
+  assert.deepEqual(alternatives([glass, item], 'walnut unknown'), [item]);
+  assert.deepEqual(alternatives([glass, item], 'glass black arch'), [item, glass]);
+  assert.deepEqual(alternatives([{ name: 'Bedroom' }, item], 'غرف نوم missing'), [{ name: 'Bedroom' }]);
+});
+test('catalogue phrases keep unrelated terms, references and narrow searches intact', async () => {
+  const { searchTokens, searchMatcher } = await import('../src/lib/shop/catalogue.ts');
+  assert.deepEqual(searchTokens('غُرَف النَّوْم Walnut ٠١٠٠١'), ['bedroom', 'walnut', '01001']);
+  assert.deepEqual(searchTokens('glass kitchens bathrooms'), ['glass', 'kitchen', 'bathroom']);
+  assert.deepEqual(searchTokens('غرفة جلوس'), ['غرفة', 'جلوس']);
+  assert(searchMatcher('spa bathrooms')('Spa bathroom'));
+  assert(!searchMatcher('spa bathrooms')('Bathroom vanity'));
+  assert(!searchMatcher('غرفة نوم unknown')('Bedroom'));
+  assert(!searchMatcher('!!!')('Kitchen'));
 });

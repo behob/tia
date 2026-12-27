@@ -1,5 +1,21 @@
 # Product requirements
 
+## Phase 47
+
+Release checks must exercise visible keyboard focus, board recovery, equivalent catalogue searches and empty results on a local candidate and on the expected live revision. Synthetic browser traffic must not submit enquiries or analytics. Keep functional evidence separate from aggregate business outcomes and compare only complete Dubai reporting periods.
+
+## Phases 45 and 46
+
+English singular and plural variants and supported Arabic phrases must return the same designs in the same order through typed queries, direct links and the site-search handoff. Preserve extra terms, reference numbers, filters and sorting.
+
+Offer partial matches only for actual term overlap inside the current constraints. Otherwise offer browsing by category or individual filter removal. Clearing the query must preserve other choices. Reset all clears them. Site search must identify its own empty results separately from catalogue availability.
+
+## Phases 43 and 44
+
+Homepage keyboard navigation must reach only visible hero and project links. Visitors must be able to reach all five featured projects without swiping, including with reduced motion.
+
+Cancelling a board quote returns to its trigger with the comparison, selection and quantities intact. Closing a standalone quote restores the original card or item trigger. Dismissing an incoming board removes its share parameters without losing catalogue filters or other navigation state. A confirmed submission clears the submitted draft and finishes the board flow when the confirmation closes.
+
 ## Phases 41 and 42
 
 Visitors can compare two or three selections before scrolling through the board. Show quantity estimates, scope and available specifications. Distinguish zero from an unknown price. Each portfolio listing must identify the destination visibly and by accessible name while preserving published URLs and enquiry topics. Owner confirmation is required for changes to project facts, history and plan terms.

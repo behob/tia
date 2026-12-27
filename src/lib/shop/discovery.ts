@@ -108,7 +108,8 @@ export function discovery(grid: HTMLElement, field: HTMLInputElement, params: UR
       const min = low.valueAsNumber,
         max = high.valueAsNumber;
       const invalid = !low.validity.valid || !high.validity.valid || min > max;
-      warning.textContent = invalid ? 'Enter a valid range with the minimum first.' : '';
+      const notice = invalid ? 'Enter a valid range with the minimum first.' : '';
+      if (warning.textContent !== notice) warning.textContent = notice;
       const active = !!(low.value || high.value || invalid);
       return {
         active,
@@ -117,18 +118,13 @@ export function discovery(grid: HTMLElement, field: HTMLInputElement, params: UR
           (!invalid && p.price !== null && (!low.value || p.price >= min) && (!high.value || p.price <= max)),
       };
     },
-    update(matches: ShopCard[], others: ShopCard[], constrained: boolean) {
+    update(matches: ShopCard[], others: ShopCard[]) {
       filtered = matches;
       related.replaceChildren();
       if (!matches.length && others.length && !warning.textContent) {
         const caption = document.createElement('strong');
-        caption.textContent =
-          low.value || high.value
-            ? 'Alternatives within your budget'
-            : constrained
-              ? 'Other designs matching your filters'
-              : 'Other designs to explore';
-        related.replaceChildren(caption, ...others.slice(0, 3).map(option));
+        caption.textContent = 'Designs matching some of your search terms';
+        related.replaceChildren(caption, ...others.map(option));
       }
       if (document.activeElement === field) show();
       else hide();

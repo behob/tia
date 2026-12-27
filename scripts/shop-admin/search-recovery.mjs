@@ -61,7 +61,7 @@ export async function checkSearchRecovery(browser, base, cards) {
   assert.deepEqual(await signals(), recovered);
 
   await submit('another unavailable design here');
-  await submit('changed query no matches');
+  await submit('changed walnut no matches');
   assert.equal(await deliver(ids), true);
   assert.equal(await deliver([]), false);
   await page.locator('#alternatives a').first().press('Enter');
@@ -79,7 +79,7 @@ export async function checkSearchRecovery(browser, base, cards) {
   assert.deepEqual(await signals(), [...opened, ...empty, ...empty]);
   await page.selectOption('#look-material', 'wood');
   await page.selectOption('#order', 'low');
-  await submit('explicit sort no matches');
+  await submit('explicit walnut no matches');
   assert.equal(await page.evaluate(() => window.pending.length), 0);
   assert.deepEqual(await signals(), [...opened, ...empty, ...empty, ...empty]);
   await page.locator('#remove-filter').getByText('Remove Up to AED 300').press('Enter');
@@ -87,7 +87,7 @@ export async function checkSearchRecovery(browser, base, cards) {
   assert.equal(params.has('max'), false);
   assert.deepEqual(
     ['min', 'category', 'material', 'sort', 'q'].map((k) => params.get(k)),
-    ['100', 'Walls', 'wood', 'low', 'explicit sort no matches'],
+    ['100', 'Walls', 'wood', 'low', 'explicit walnut no matches'],
   );
   assert.equal(await page.locator('#alternatives a').count(), 2);
   await page.close();

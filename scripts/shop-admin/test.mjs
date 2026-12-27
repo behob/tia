@@ -1,5 +1,6 @@
 import { checkBathroomResults } from '../filter-readiness.mjs';
 import { checkDiscovery } from './discovery.mjs';
+import { checkSharedRecovery } from './shared-recovery.mjs';
 import { checkQuoteSelection } from './quote-selection.mjs';
 import { checkComparison } from './comparison.mjs';
 import { checkPortfolioLabels } from './portfolio-labels.mjs';
@@ -499,6 +500,7 @@ try {
   assert(await plainShop.locator('#enquiry-name').evaluate((el) => el === document.activeElement));
   await plainShop.close();
   await checkDiscovery(browser, base, sitemap);
+  await checkSharedRecovery(browser, base);
   const blocked = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
   await blocked.route('**/api/shop/catalogue?cards=1', (route) => route.abort());
   await blocked.goto(base + '/shop/?category=Bathroom');
@@ -646,13 +648,14 @@ try {
   assert.equal(await visitor.locator('#look-material').inputValue(), 'wood');
   await visitor.locator('#clear-products').click();
   assert.equal(await visitor.locator('#look-material').inputValue(), '');
-  await query.fill('missing-design-zzzzz');
-  assert.equal(await visitor.locator('#alternatives a').count(), 3);
+  await query.fill('zzzauditmissing');
+  assert.equal(await visitor.locator('#alternatives a').count(), 0);
+  assert(await visitor.locator('#browse-categories').isVisible());
   const noMatch = visitor.waitForRequest((r) =>
     r.url().endsWith('/api/conversion') && r.postDataJSON().signal === 'search_empty');
   await query.press('Enter');
   assert.deepEqual((await noMatch).postDataJSON(), { entry: '/shop', signal: 'search_empty' });
-  await visitor.locator('#empty-products button').click();
+  await visitor.locator('#reset-search').click();
   assert.equal(await query.inputValue(), '');
   assert.equal(await visitor.locator('[data-category]').count(), 12);
   assert.match(await visitor.locator('.top-grid-content [role=status]').innerText(), /^1–12/);
@@ -1208,6 +1211,8 @@ try {
   assert.match(await visitor.locator('#quote-message').inputValue(), /× 3/);
   assert.equal((await visitor.locator('#quote [name=designs]').inputValue()).split(',').length, 2);
   await visitor.keyboard.press('Escape');
+  assert(await visitor.locator('#comparison table').isVisible());
+  await visitor.locator('#close-board').click();
   await visitor.goto(shared);
   await visitor.getByText('Shared mood board', { exact: true }).waitFor();
   await visitor.locator('#board-items input').first().waitFor();
@@ -1220,7 +1225,7 @@ try {
   await visitor.locator('#board-quote').click();
   assert.equal(await visitor.locator('#quote [name=designs]').inputValue(), selected.join(','));
   await visitor.keyboard.press('Escape');
-  await visitor.locator('#open-board').click();
+  assert(await visitor.getByText('Shared mood board', { exact: true }).isVisible());
   await visitor.locator('#board-contact').click();
   await visitor.waitForURL('**/contact/?designs=**');
   await visitor.waitForFunction(() => document.querySelector('#enquiry-message')?.value.includes('TIA-'));

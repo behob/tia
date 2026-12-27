@@ -50,12 +50,13 @@ export async function checkQuoteSelection(browser, base) {
     await quick.first().click();
     await checkFirst(1);
     await escape();
+    assert(await quick.first().evaluate((el) => el === document.activeElement));
     await board.click();
     await boxes.nth(2).check();
     await quote.click();
     await checkFirst(3);
     await escape();
-    await board.click();
+    assert(await quote.evaluate((el) => el === document.activeElement));
     await boxes.nth(2).uncheck();
     await qty.selectOption('3');
     await page.locator('#compare-board').click();
@@ -64,8 +65,10 @@ export async function checkQuoteSelection(browser, base) {
     assert.equal(await refs.inputValue(), pair);
     assert.match(await message.inputValue(), total);
     assert.match(await page.locator('.quote-context').innerText(), total);
-    await escape();
-    await board.click();
+    await page.locator('#quote-close').click();
+    assert(await page.locator('#comparison-quote').evaluate((el) => el === document.activeElement));
+    assert(await page.locator('#comparison table').isVisible());
+    await page.locator('#compare-board').click();
     assert.equal(await boxes.count(), 3);
     assert.equal(await boxes.nth(2).isChecked(), false);
     assert.equal(await qty.inputValue(), '3');
@@ -78,20 +81,20 @@ export async function checkQuoteSelection(browser, base) {
     await quote.click();
     assert.equal(await refs.inputValue(), pair);
     await escape();
+    await escape();
   }
   await board.click();
   await quote.click();
   await message.fill('note for three units');
   await escape();
-  await board.click();
   await qty.selectOption('2');
   await quote.click();
   assert.match(await message.inputValue(), /× 2/);
   await escape();
-  await board.click();
   await qty.selectOption('3');
   await quote.click();
   assert.equal(await message.inputValue(), 'note for three units');
+  await escape();
   await escape();
   const notes = ['first private note', 'second private note'];
   for (const [index, note] of notes.entries()) {
@@ -136,6 +139,56 @@ export async function checkQuoteSelection(browser, base) {
   await qty.waitFor();
   assert.equal(await qty.inputValue(), '8');
   await escape();
+  await page.waitForURL(base + '/shop/');
+  const shared = base + '/shop/?q=kitchen#compare=' + pair + '&qty=3,2';
+  await page.goto(shared);
+  const comparison = page.locator('#comparison table');
+  const request = page.locator('#comparison-quote');
+  await comparison.waitFor();
+  await page.evaluate(() => history.replaceState({ ...history.state, marker: 44 }, ''));
+  await request.click();
+  await message.fill('shared private note');
+  await escape();
+  assert(await comparison.isVisible());
+  assert(await request.evaluate((el) => document.activeElement === el));
+  assert.deepEqual(await page.locator('#board-items select').evaluateAll((els) => els.map((el) => el.value)), [
+    '3',
+    '2',
+  ]);
+  await request.click();
+  assert.equal(await message.inputValue(), 'shared private note');
+  await page.locator('#quote-close').click();
+  assert(await comparison.isVisible());
+  await page.locator('#close-board').click();
+  await page.waitForURL(base + '/shop/?q=kitchen');
+  assert.equal(await page.evaluate(() => history.state.marker), 44);
+  await page.reload();
+  await board.waitFor();
+  assert(await page.locator('#design-board').isHidden());
+  await page.goto(category);
+  await page.goBack();
+  await board.waitFor();
+  assert.equal(page.url(), base + '/shop/?q=kitchen');
+  assert(await page.locator('#design-board').isHidden());
+  await page.goto(base + '/shop/#board=missing-design&qty=4&section=one');
+  await page.getByText('Design unavailable', { exact: true }).waitFor();
+  assert(await quote.isHidden());
+  await escape();
+  await page.waitForURL(base + '/shop/#section=one');
+  await page.goto(shared);
+  await comparison.waitFor();
+  await request.click();
+  for (const [name, value] of [
+    ['fullname', 'Example visitor'],
+    ['phone', '0000000000'],
+    ['email', 'visitor@example.test'],
+  ])
+    await page.locator('#quote [name=' + name + ']').fill(value);
+  await page.locator('#quote [type=submit]').click();
+  await page.locator('#quote .form-feedback.success').waitFor();
+  await escape();
+  await page.waitForURL(base + '/shop/?q=kitchen');
+  assert(await page.locator('#design-board').isHidden());
   await board.click();
   assert.equal(await qty.inputValue(), '3');
   assert(!(await boxes.nth(2).isChecked()));

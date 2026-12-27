@@ -1,5 +1,15 @@
 # UI and UX direction
 
+## Empty catalogue results
+
+Show Clear search and Reset search and filters before suggestions. Clearing the query preserves filters and sort order and returns focus to the search field. Show individual removal actions for constraints. If no terms overlap and no filters are active, offer browsing by category. Label partial matches explicitly. Keep the catalogue handoff visible when site search has no matching pages.
+
+## Keyboard navigation and quote dismissal
+
+Use one linked title per featured project, with noninteractive category labels and 44 px previous and next buttons. Keep focus clear of the sticky header. In the hero, arrow keys switch slides only while focus is inside it.
+
+Keep the board underneath the quote. Escape or Close returns to the originating action. A second dismissal closes the board. After successful submission, keep confirmation visible until dismissed, then exit both dialogs.
+
 ## Comparison and project navigation
 
 Keep board totals and actions above the cards. Show the comparison close to its trigger, retain row labels while scrolling horizontally and provide swipe and arrow-key guidance. Explain missing fields together. Pair portfolio titles with their section and display number so visitors can distinguish repeated titles. Show the single retrospective as plain text.

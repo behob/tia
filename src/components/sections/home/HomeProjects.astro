@@ -8,10 +8,16 @@ interface Props {}
 <section class="project-section tl-bg-color fade-wrapper">
   <div class="container container-2">
     <div class="work-heading">
-      <h2>Selected projects</h2><a href="/portfolio/">Portfolio <span aria-hidden="true">↗</span></a>
+      <h2>Selected projects</h2>
+      <a href="/portfolio/">Portfolio <span aria-hidden="true">↗</span></a>
+      <div class="project-controls" hidden>
+        <button type="button" aria-label="Previous project" aria-controls="featured-projects">←</button>
+        <button type="button" aria-label="Next project" aria-controls="featured-projects" data-next>→</button>
+      </div>
     </div>
     <div
-      class="project-carousel swiper fade-top"
+      id="featured-projects"
+      class="project-carousel swiper"
       role="region"
       aria-roledescription="carousel"
       aria-label="Featured projects"
@@ -24,14 +30,8 @@ interface Props {}
                 <div class="project-img">
                   <OptimizedImage src={project.image} alt={project.title + ' interior'} loading="lazy" />
                   <ul>
-                    <>
-                      <li>
-                        <a href={project.href}>{project.category}</a>
-                      </li>
-                      <li>
-                        <a href={project.href}>Single Home</a>
-                      </li>
-                    </>
+                    <li><span>{project.category}</span></li>
+                    <li><span>Single Home</span></li>
                   </ul>
                 </div>
                 <div class="project-content">
@@ -64,6 +64,25 @@ interface Props {}
   .work-heading h2 {
     font-size: clamp(32px, 4vw, 60px);
     margin: 0;
+    margin-right: auto;
+  }
+  .project-controls:not([hidden]) {
+    display: flex;
+    gap: 8px;
+  }
+  .project-controls button {
+    width: 44px;
+    height: 44px;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    background: transparent;
+    color: inherit;
+    font-size: 22px;
+  }
+  .project-section :focus-visible {
+    scroll-margin-top: 120px;
+    outline: 2px solid currentColor;
+    outline-offset: 3px;
   }
   .work-heading a {
     color: inherit;

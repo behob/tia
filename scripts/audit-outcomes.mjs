@@ -4,7 +4,10 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 import { checkFeeds, checkOpenings } from './shop-admin/openings.mjs';
-import { discoveryQueries } from './shop-admin/discovery.mjs';
+import { checkVariants, discoveryQueries } from './shop-admin/discovery.mjs';
+import { readOnlyPage } from './read-only-page.mjs';
+import { checkHomeKeyboard } from './home-keyboard.mjs';
+import { checkSharedRecovery } from './shop-admin/shared-recovery.mjs';
 import { checkBathroomResults } from './filter-readiness.mjs';
 
 const [revision, localOrigin] = process.argv.slice(2);
@@ -51,10 +54,18 @@ console.log(paths.length, 'distinct URLs,', sample.length, 'canonical checks, sa
 const photos = [],
   searches = [];
 const browser = await chromium.launch();
+const journeys = {};
 try {
+  await checkHomeKeyboard(browser, base);
+  journeys.homeKeyboard = true;
+  journeys.sharedBoard = await checkSharedRecovery(browser, base);
+  const discovery = await readOnlyPage(browser, base);
+  journeys.discovery = await checkVariants(discovery, base);
+  await discovery.close();
+  console.log('Shared board, search equivalence and empty search recovery passed.');
+  await verifyRevision();
   await checkOpenings(browser, base);
-  const page = await browser.newPage({ reducedMotion: 'reduce' });
-  await page.route('**/*', (route) => (route.request().method() === 'GET' ? route.continue() : route.abort()));
+  const page = await readOnlyPage(browser, base);
   // Phase 32 top edges at 390 and 1440 CSS pixels.
   for (const [path, mobile, desktop] of [
     ['/shop/', 937, 1011],
@@ -119,6 +130,7 @@ const report = {
   sampled: sample.length,
   photos,
   searches,
+  journeys,
   methodology,
   performance: pages.map(({ route, medians }) => ({ route, ...medians })),
 };

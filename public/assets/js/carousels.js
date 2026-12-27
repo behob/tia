@@ -1,31 +1,4 @@
 (() => {
-  // Project Carousel
-
-  if (document.querySelector('.project-carousel'))
-    new Swiper('.project-carousel', {
-      slidesPerView: 3,
-      spaceBetween: 24,
-      slidesPerGroup: 1,
-      loop: true,
-      autoplay: false,
-      grabcursor: true,
-      speed: 800,
-      breakpoints: {
-        320: {
-          slidesPerView: 1,
-          slidesPerGroup: 1,
-        },
-        767: {
-          slidesPerView: 2,
-          slidesPerGroup: 1,
-        },
-        1024: {
-          slidesPerView: 3,
-          slidesPerGroup: 1,
-        },
-      },
-    });
-
   if (document.querySelector('.project-carousel-2'))
     new Swiper('.project-carousel-2', {
       slidesPerView: 2,
@@ -304,6 +277,7 @@
     };
 
     swiper.on('slideChange transitionEnd resize observerUpdate', syncAccessibleSlides);
+    carousel.addEventListener('focusin', () => swiper.autoplay?.stop());
     syncAccessibleSlides();
   }
   document.querySelectorAll('.swiper').forEach(trackSlides);

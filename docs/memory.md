@@ -1,5 +1,7 @@
 # Project memory
 
+Phases 43–47 release candidate, 28 December 2026. Visible homepage slides, board return on quote cancellation, share fragment cleanup, English and Arabic aliases and partial matches only on term overlap. Shop cache version 21. [Phase 47](phase-47.md) adds read-only browser checks and completed-period review dates. No migration.
+
 [Phase 37](phase-37.md) adds `npm run audit:outcomes -- <full-sha>` for post-release checks. First reporting review due 26 January 2027 if coverage starts on 27 December.
 
 [Phases 38 through 42](audit-phase-37.md) use shop cache version 19 without migrations. Personal selection lasts for the tab and free-text quote edits for the page. Required fields come first. Search covers tested Arabic room terms and English variants. Comparison prioritizes available data. Portfolio numbers indicate display order. Owner evidence and staff acceptance remain pending. For a 27 December release, review the first full Dubai period (28 December through 26 January) on 27 January and the next on 26 February, subject to coverage.

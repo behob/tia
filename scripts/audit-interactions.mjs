@@ -5,6 +5,7 @@ import { createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, sta
 import { createServer } from 'node:http';
 import { extname, join, resolve, sep } from 'node:path';
 import { chromium } from '@playwright/test';
+import { checkHomeKeyboard } from './home-keyboard.mjs';
 const root = resolve('dist/client');
 const mime = {
   '.html': 'text/html',
@@ -147,6 +148,7 @@ try {
     };
   });
   page.setDefaultTimeout(10000);
+  await checkHomeKeyboard(browser, base);
   page.on('pageerror', (error) => errors.push(error.message));
   for (const width of [1440, 390]) {
     console.log(`Checking controls at ${width}px`);

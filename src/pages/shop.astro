@@ -190,13 +190,12 @@ const pages = shop ? Math.ceil(shop.total / PAGE_SIZE) : 0;
             </span><a href="/contact/#enquiry">Request a quote ↗</a>
           </div>
           <div hidden id="empty-products">
-            <p>Try a room name or design number, or browse the full collection.</p>
+            <div class="search-actions">
+              <button type="button" id="drop-query" hidden>Clear search</button>
+              <button type="button" id="reset-search">Reset search and filters</button>
+            </div>
             <div id="remove-filter"></div>
-            <button type="button" id="reset-search">Reset search and filters</button><a
-              id="drop-query"
-              hidden
-              href="/shop/">Remove search</a
-            ><div id="alternatives"></div>
+            <div id="alternatives"></div>
           </div>
           <div class="collection-grid" data-revision={shop?.revision} data-server-rendered={shop ? '1' : undefined}>
             {
@@ -219,7 +218,7 @@ const pages = shop ? Math.ceil(shop.total / PAGE_SIZE) : 0;
             ><button type="button" disabled={shop ? pages < 2 : undefined}>Next</button>
           </nav>
           <button type="button" hidden id="quick-board">View saved designs</button>
-          <p class="mt-30"><a href="/shop/directory/">View the full design directory</a></p>
+          <a id="browse-categories" href="/shop/directory/">Browse all design categories ↗</a>
         </div>
       </div>
       {
@@ -304,6 +303,7 @@ const pages = shop ? Math.ceil(shop.total / PAGE_SIZE) : 0;
     min-width: 0;
     color: #222;
   }
+  .search-actions,
   #remove-filter {
     display: flex;
     flex-wrap: wrap;
@@ -687,8 +687,8 @@ const pages = shop ? Math.ceil(shop.total / PAGE_SIZE) : 0;
     border-radius: 6px;
     font-size: 14px;
   }
-  #drop-query:not([hidden]) {
-    display: block;
+  #browse-categories:not([hidden]) {
+    display: inline-block;
     text-decoration: underline;
     padding: 12px 0;
     color: #654323;

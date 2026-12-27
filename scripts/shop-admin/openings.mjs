@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readOnlyPage } from '../read-only-page.mjs';
 
 export async function checkFeeds(base) {
   const owners = new Map();
@@ -43,9 +44,7 @@ export async function checkFeeds(base) {
 }
 
 export async function checkOpenings(browser, base) {
-  const page = await browser.newPage({ reducedMotion: 'reduce' });
-  await page.route('**/api/mail', (route) => route.abort());
-  await page.route('**/api/conversion', (route) => route.fulfill({ status: 204 }));
+  const page = await readOnlyPage(browser, base);
   for (const [width, height] of [
     [390, 844],
     [1440, 900],

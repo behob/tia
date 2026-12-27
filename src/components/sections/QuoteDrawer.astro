@@ -26,6 +26,10 @@ interface Props {}
   form.addEventListener('reset', () => {
     drafts.delete(context);
     context = '';
+    // A confirmed submission resets the form. Finish the board flow
+    // after the visitor has read and dismissed the confirmation.
+    const board = document.querySelector<HTMLDialogElement>('#design-board[open]');
+    if (board && drawer.open) drawer.addEventListener('close', () => board.close(), { once: true });
   });
   function openQuote(refs: string, text: string, summary: string) {
     if (!refs) return;
@@ -64,6 +68,7 @@ interface Props {}
     }
     const n = a.closest('.shop-item') ? '1' : qty?.value || '1';
     e.preventDefault();
+    a.focus({ preventScroll: true });
     openQuote(
       id,
       [

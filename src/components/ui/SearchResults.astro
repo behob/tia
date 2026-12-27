@@ -39,7 +39,10 @@ const { entries } = Astro.props;
       ))
     }
   </ul>
-  <p data-search-empty hidden>No matching pages. Try a different word or <a href="/contact/">contact our team</a>.</p>
+  <p data-search-empty hidden>
+    The design catalogue is searched separately. Use “Search designs” above or
+    <a href="/contact/">contact our team</a>.
+  </p>
 </div>
 <script>
   const root = document.querySelector('[data-site-search]');
@@ -58,7 +61,9 @@ const { entries } = Astro.props;
         entry.hidden = !words.every((word) => entry.textContent?.toLocaleLowerCase().includes(word));
         if (!entry.hidden) count++;
       });
-      root!.querySelector('[data-search-count]')!.textContent = `${count} ${count === 1 ? 'result' : 'results'}`;
+      const summary = root!.querySelector('[data-search-count]')!;
+      const label = count ? `${count} ${count === 1 ? 'result' : 'results'}` : 'No matching site pages';
+      if (summary.textContent !== label) summary.textContent = label;
       root!.querySelector<HTMLElement>('[data-search-empty]')!.hidden = count !== 0;
     }
     input.value = new URLSearchParams(location.search).get('q')?.slice(0, 150) ?? '';

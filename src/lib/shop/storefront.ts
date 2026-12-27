@@ -258,15 +258,14 @@ function browse(grid: HTMLElement) {
       // cards; keep them visible until the catalogue arrives instead of
       // flashing an empty grid.
       const known = cats.filter((c) => original.some((el) => el.dataset.category === c));
-      let total = 0;
       for (const el of original) {
         el.hidden = !(
           (!known.length || known.includes(el.dataset.category!)) &&
           match(el.dataset.name + ' ' + el.dataset.category)
         );
-        if (!el.hidden) total++;
       }
-      status.textContent = total + ' items';
+      // The server page is only a sample. Announce the full count once loaded.
+      status.textContent = '';
       return;
     }
     scheduleAiSearch();
@@ -299,7 +298,8 @@ function browse(grid: HTMLElement) {
     resultCount = filtered.length;
     if (resultCount && recovery.has('search_submitted_empty')) recordOnce('search_recovered');
     const constrained = chips.childElementCount > (query ? 1 : 0);
-    search.update(filtered, !filtered.length && query ? alternatives(candidates, query) : [], constrained);
+    const partials = !filtered.length && query ? alternatives(candidates, query) : [];
+    search.update(filtered, partials);
     const count = filtered.length,
       pages = Math.ceil(count / size);
     const compact = !!(chips.childElementCount || sort.value || page > 1);
@@ -324,16 +324,10 @@ function browse(grid: HTMLElement) {
         removals.appendChild(button);
       }
     }
-    const relax = empty.querySelector<HTMLAnchorElement>('#drop-query')!;
-    relax.hidden = !query || !candidates.length;
-    relax.textContent = (constrained ? 'Keep filters and show ' : 'Show all ') + candidates.length + ' designs';
-    relax.onclick = (e) => {
-      e.preventDefault();
-      field.value = '';
-      filter();
-      field.focus();
-    };
-
+    const clearQuery = empty.querySelector<HTMLButtonElement>('#drop-query')!;
+    clearQuery.hidden = !query;
+    clearQuery.textContent = constrained ? 'Clear search, keep filters' : 'Clear search';
+    grid.querySelector<HTMLElement>('#browse-categories')!.hidden = !count && (constrained || !!partials.length);
     drawer.querySelector('button')!.textContent = 'Show results · ' + count;
     if (!keepFirst || chosen.length || range.active || query || cats.length || type.value || sort.value || page !== 1)
       results.replaceChildren(
@@ -349,7 +343,7 @@ function browse(grid: HTMLElement) {
           return el;
         }),
       );
-    status.textContent = count
+    const announcement = count
       ? (aiIds && !sort.value ? 'Best matches · ' : '') +
         (offset + 1) +
         '–' +
@@ -360,6 +354,7 @@ function browse(grid: HTMLElement) {
       : constrained
         ? 'No matches. Try clearing filters.'
         : 'No designs match this search.';
+    if (status.textContent !== announcement) status.textContent = announcement;
     pager.hidden = pages < 2;
     pager.querySelector('span')!.textContent = page + ' / ' + pages;
     prev.disabled = page === 1;
@@ -385,6 +380,11 @@ function browse(grid: HTMLElement) {
     page = 1;
     render();
   }
+  empty.querySelector<HTMLButtonElement>('#drop-query')!.onclick = () => {
+    field.value = '';
+    filter();
+    field.focus();
+  };
   field.oninput = type.onchange = sort.onchange = filter;
   field.form!.onsubmit = (e) => {
     e.preventDefault();

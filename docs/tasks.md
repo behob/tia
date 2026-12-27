@@ -2,7 +2,28 @@
 
 ## Production and next phases
 
-Verified through Phase 37 at `adf3f08` on 26 December 2026. Earlier local and deployment notes describe the individual implementation sessions. Phase 31 staff acceptance remains pending.
+Verified through Phase 42 at `0e9f5a4` on 28 December 2026 (Dubai). Earlier notes describe individual implementation sessions. Phase 31 staff acceptance remains pending.
+
+[Live findings, reproduction steps and acceptance criteria for Phases 43–47](audit-phase-42.md)
+
+- [x] 43 — Keep keyboard focus on visible homepage slides and project links.
+- [x] 44 — Return from an unsent quote to the right board and retire dismissed share links.
+- [x] 45 — Match common English plurals and Arabic room and furniture terms.
+- [x] 46 — Offer relevant alternatives or a useful next step for empty searches.
+- [x] 47 — Add release checks for all four journeys and define [reporting windows](phase-47.md).
+- [ ] Review complete Dubai periods on 27–28 January and 26–27 February 2027, subject to coverage.
+
+### Phase 47 · release candidate
+
+The local outcome audit on 28 December passed all four journeys, 149 canonical checks, ten catalogue viewport checks, six search handoffs and performance sampling. All 1,543 baseline paths remained present. The Worker fixtures and synthetic browser checks provide no evidence of a conversion change. Confirm production against the promoted SHA.
+
+### Phases 45 and 46 · local implementation
+
+On 28 December 2026 [catalogue tests](../scripts/shop-admin/discovery.mjs) compared counts and first-page order for typed variants, direct links and site-search handoffs. Local examples returned 56 kitchens, 93 bathrooms, seven spa bathrooms, 232 bedrooms, three sofas and 13 lighting designs. Unknown input yielded zero suggestions. Recovery actions were visible at 320 and 390 px. [Recovery checks](../scripts/shop-admin/search-recovery.mjs) covered active constraints, stale responses, timeout and aggregate event privacy. Verification, built release checks and the isolated shop suite passed. Production verification remains pending.
+
+### Phases 43 and 44 · local implementation
+
+On 28 December 2026 the [keyboard tests](../scripts/home-keyboard.mjs) reached all five project destinations at 320, 390 and 1440 px with both motion preferences, including previous and next wraparound and a resize to 800 px. The [shop tests](../scripts/shop-admin/quote-selection.mjs) cover quote cancellation, restoration of focus, quantities and draft edits, stale share fragments, invalid designs, reload, Back and successful submission with mocked delivery. Production verification remains pending.
 
 [Live audit and acceptance criteria for Phases 38–42](audit-phase-37.md)
 

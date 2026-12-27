@@ -28,6 +28,7 @@
       });
     }
     swiper.on('slideChange transitionEnd resize observerUpdate', sync);
+    if (autoplay) element.addEventListener('focusin', () => swiper.autoplay.stop());
     sync();
   }
 
@@ -193,7 +194,6 @@
       section.addEventListener('focusin', onFocus);
       observer.observe(section);
     }
-    onApproach('.project-carousel', [1, 2, 3]);
     onApproach('.testi-carousel', [1]);
     onApproach('.sponsor-carousel', [2, 4, 4, 6]);
     onApproach('.blog-carousel', [1, 2, 3], true);

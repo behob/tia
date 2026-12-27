@@ -70,15 +70,17 @@ function selectionMessage() {
   return selectionText(selectedCards(), quantities);
 }
 const comparisonQuote = find<HTMLButtonElement>('comparison-quote');
-function requestQuote() {
+function requestQuote(this: HTMLButtonElement) {
   const refs = selection().join(',');
   const text = selectionMessage();
-  dialog.close();
+  // Stack the quote above the board. Native dialog dismissal restores
+  // focus without rebuilding the comparison or changing its selection.
+  this.focus({ preventScroll: true });
   window.dispatchEvent(
     new CustomEvent('tia:quote', { detail: { refs, text, estimate: budget(selectedCards(), quantities) } }),
   );
 }
-quote.onclick = comparisonQuote.onclick = requestQuote;
+for (const button of [quote, comparisonQuote]) button.addEventListener('click', requestQuote);
 const contact = find<HTMLAnchorElement>('board-contact');
 const copy = find<HTMLButtonElement>('copy-board');
 const link = find<HTMLInputElement>('board-url');
@@ -256,7 +258,19 @@ panel.addEventListener('keydown', (event) => {
   event.preventDefault();
   panel.scrollBy({ left: event.key === 'ArrowRight' ? column : -column });
 });
-dialog.addEventListener('close', () => controller?.abort());
+let incomingHash = '';
+dialog.addEventListener('close', () => {
+  if (dialog.open) return;
+  controller?.abort();
+  if (incomingHash && location.hash === incomingHash) {
+    const url = new URL(location.href);
+    const params = new URLSearchParams(incomingHash.slice(1));
+    for (const key of ['board', 'compare', 'qty']) params.delete(key);
+    url.hash = params.toString();
+    history.replaceState(history.state, '', url);
+  }
+  incomingHash = '';
+});
 function changeSelection() {
   if (!shared.length) {
     for (const box of items.querySelectorAll<HTMLInputElement>('input')) {
@@ -369,7 +383,10 @@ function incoming() {
   const ids = parse(hash.get(comparison ? 'compare' : 'board') || '').slice(0, comparison ? 3 : 12);
   const amounts = (hash.get('qty') || '').split(',');
   if (ids.length) {
+    incomingHash = location.hash;
     void openBoard(ids, false, comparison, amounts);
+  } else if (incomingHash && dialog.open) {
+    dialog.close();
   }
 }
 incoming();

@@ -9,7 +9,9 @@ export const discoveryQueries = [
   'villa',
 ];
 
-async function checkVariants(page, base) {
+export async function checkVariants(page, base, { fixtures = false } = {}) {
+  const equivalents = [];
+  const recovery = [];
   const field = page.locator('.search-form input');
   const status = page.locator('.top-grid-content [role=status]');
   const ids = () =>
@@ -20,25 +22,53 @@ async function checkVariants(page, base) {
   await page.waitForURL('**/shop/?q=*');
   await ready();
   assert.equal(await field.inputValue(), 'حمام vanity');
-  assert.match(await status.innerText(), /of 48 items/);
+  if (fixtures) assert.match(await status.innerText(), /of 48 items/);
+  assert((await ids()).length);
   for (const [canonical, variants] of [
     ['bathroom vanity', ['bathroom vanities', 'الحَمّام vanity']],
     ['wall panel', ['wall panels']],
     ['grey', ['gray']],
-    ['kitchen', ['مطبخ', 'المطابخ']],
-    ['bathroom', ['حمام', 'حمامات']],
+    ['kitchen', ['مطبخ', 'المطابخ', 'kitchens']],
+    ['bathroom', ['حمام', 'حمامات', 'bathrooms']],
+    ['spa bathroom', ['spa bathrooms']],
+    ['bedroom', ['bedrooms', 'غرفة نوم', 'غرف نوم', 'غرفة النوم']],
+    ['sofa', ['sofas', 'كنب', 'كنبة']],
+    ['lighting', ['إضاءة', 'اضاءة', 'الإضاءة']],
     ['01001', ['TIA-01001', '٠١٠٠١']],
   ]) {
     await field.fill(canonical);
     const expected = await ids();
     const count = await status.innerText();
-    assert(expected.length && !count.includes('1404'), canonical);
+    assert(expected.length && (!fixtures || !count.includes('1404')), canonical);
     for (const variant of variants) {
       await field.fill(variant);
       await field.press('Enter');
       assert.deepEqual(await ids(), expected, variant);
       assert.equal(await status.innerText(), count, variant);
     }
+  }
+  for (const [query, canonical] of [
+    ['kitchens', 'kitchen'],
+    ['bathrooms', 'bathroom'],
+    ['غرفة نوم', 'bedroom'],
+    ['كنب', 'sofas'],
+    ['إضاءة', 'lighting'],
+  ]) {
+    await field.fill(canonical);
+    const expected = await ids();
+    const count = await status.innerText();
+    await page.goto(base + '/shop/?q=' + encodeURIComponent(query));
+    await ready();
+    assert.deepEqual(await ids(), expected);
+    assert.equal(await status.innerText(), count);
+    await page.goto(base + '/search/?q=' + encodeURIComponent(query));
+    await page.locator('[data-search-designs]').press('Enter');
+    await page.waitForURL('**/shop/?q=*');
+    await ready();
+    assert.equal(await field.inputValue(), query);
+    assert.deepEqual(await ids(), expected);
+    assert.equal(await status.innerText(), count);
+    equivalents.push({ query, canonical, count, compared: expected.length });
   }
   for (const q of ['!!!', '無効', 'غيرمعروف vanity']) {
     await field.fill(q);
@@ -60,6 +90,55 @@ async function checkVariants(page, base) {
   await page.locator('#drop-query').click();
   assert.equal(await page.locator('#order').inputValue(), 'low');
   assert.equal(new URL(page.url()).searchParams.get('category'), 'Bathroom');
+
+  for (const width of [320, 390]) {
+    const height = width === 320 ? 700 : 844;
+    await page.setViewportSize({ width, height });
+    await page.goto(base + '/search/?q=zzzauditmissing');
+    assert.match(await page.locator('[data-search-count]').innerText(), /No matching site pages/);
+    await page.locator('[data-search-designs]').press('Enter');
+    await page.waitForURL('**/shop/?q=*');
+    await ready();
+    const clear = page.locator('#drop-query');
+    const suggestions = page.locator('#alternatives a');
+    assert.equal(await suggestions.count(), 0);
+    assert(await page.locator('#browse-categories').isVisible());
+    assert.equal(await page.locator('.results a[href="/shop/directory/"]:visible').count(), 1);
+    await status.evaluate((el) => {
+      window.resultChanges = 0;
+      new MutationObserver(() => window.resultChanges++).observe(el, {
+        childList: true,
+        characterData: true,
+        subtree: true,
+      });
+    });
+    await field.press('Enter');
+    assert.equal(await page.evaluate(() => window.resultChanges), 0);
+    const box = await clear.boundingBox();
+    assert(box && box.y >= 0 && box.y + box.height <= height, width + ' clear action');
+    await clear.press('Enter');
+    assert.equal(await page.evaluate(() => window.resultChanges), 1);
+    assert.equal(await field.inputValue(), '');
+    assert(await field.evaluate((el) => el === document.activeElement));
+    await field.fill('green zzzauditmissing');
+    assert((await suggestions.count()) > 0);
+    recovery.push({ width, clearBottom: Math.ceil(box.y + box.height), partialMatches: await suggestions.count() });
+    assert(await page.locator('#browse-categories').isHidden());
+    assert.equal(await field.inputValue(), 'green zzzauditmissing');
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  }
+  await page.goto(base + '/shop/?q=kitchens&category=Bathroom&min=900&max=100');
+  await ready();
+  assert.equal(await page.locator('#alternatives a').count(), 0);
+  await page.locator('#drop-query').press('Enter');
+  const params = new URL(page.url()).searchParams;
+  assert.deepEqual(
+    ['category', 'min', 'max', 'q'].map((key) => params.get(key)),
+    ['Bathroom', '900', '100', null],
+  );
+  await page.locator('#reset-search').press('Enter');
+  assert.equal(new URL(page.url()).search, '');
+  return { equivalents, recovery };
 }
 
 export async function checkDiscovery(browser, base, sitemap) {
@@ -123,6 +202,6 @@ export async function checkDiscovery(browser, base, sitemap) {
     await page.goBack();
     await page.waitForFunction((term) => document.querySelector('#site-query')?.value === term, q);
   }
-  await checkVariants(page, base);
+  await checkVariants(page, base, { fixtures: true });
   await page.close();
 }

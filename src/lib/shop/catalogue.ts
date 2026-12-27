@@ -82,6 +82,10 @@ export const whatsappHref = (
 // Tokenised AND search: every word must appear somewhere in the haystack, so
 // "vanity pebble" and "TIA-01001" both match "Pebble bathroom vanity · 01001".
 const aliases = new Map([
+  ['kitchens', 'kitchen'],
+  ['bathrooms', 'bathroom'],
+  ['bedrooms', 'bedroom'],
+  ['sofas', 'sofa'],
   ['vanities', 'vanity'],
   ['panels', 'panel'],
   ['gray', 'grey'],
@@ -89,6 +93,10 @@ const aliases = new Map([
   ['حمامات', 'bathroom'],
   ['مطبخ', 'kitchen'],
   ['مطابخ', 'kitchen'],
+  ['كنب', 'sofa'],
+  ['كنبة', 'sofa'],
+  ['إضاءة', 'lighting'],
+  ['اضاءة', 'lighting'],
 ]);
 export function searchTokens(query: string) {
   const words =
@@ -98,14 +106,26 @@ export function searchTokens(query: string) {
       .replace(/[\u0640\u064b-\u065f\u0670]/g, '')
       .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x660))
       .match(/[\p{L}\p{N}]+/gu) ?? [];
-  return words.map((word) => aliases.get(word.replace(/^ال(?=[\u0621-\u064a])/, '')) ?? word);
+  const bare = (word: string) => word.replace(/^ال(?=[\u0621-\u064a])/, '');
+  const tokens: string[] = [];
+  for (let i = 0; i < words.length; i++) {
+    const word = bare(words[i]);
+    if ((word === 'غرفة' || word === 'غرف') && bare(words[i + 1] ?? '') === 'نوم') {
+      tokens.push('bedroom');
+      i++;
+    } else tokens.push(aliases.get(word) ?? words[i]);
+  }
+  return tokens;
+}
+export function searchText(text: string) {
+  return text.toLowerCase().replace(/\bgray\b/g, 'grey');
 }
 
 export function searchMatcher(query: string) {
   if (!query.trim()) return () => true;
   const tokens = searchTokens(query);
   return (haystack: string) => {
-    const text = haystack.toLowerCase().replace(/\bgray\b/g, 'grey');
+    const text = searchText(haystack);
     return tokens.length > 0 && tokens.every((token) => text.includes(token));
   };
 }
