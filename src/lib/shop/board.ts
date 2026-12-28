@@ -77,7 +77,15 @@ function requestQuote(this: HTMLButtonElement) {
   // focus without rebuilding the comparison or changing its selection.
   this.focus({ preventScroll: true });
   window.dispatchEvent(
-    new CustomEvent('tia:quote', { detail: { refs, text, estimate: budget(selectedCards(), quantities) } }),
+    new CustomEvent('tia:quote', {
+      detail: {
+        refs,
+        text,
+        estimate: budget(selectedCards(), quantities),
+        amounts: selection().map((id) => quantities.get(id) || 1),
+        origin: browsingRecent ? 'recent' : shared.length ? 'shared' : 'personal',
+      },
+    }),
   );
 }
 for (const button of [quote, comparisonQuote]) button.addEventListener('click', requestQuote);
@@ -351,14 +359,21 @@ copy.onclick = async () => {
   }
 };
 document.addEventListener('click', (event) => {
-  const id = (event.target as Element).closest<HTMLButtonElement>('button[data-save]')?.dataset.save;
+  const button = (event.target as Element).closest<HTMLButtonElement>('button[data-save]');
+  const id = button?.dataset.save;
   if (!id) return;
   if (saved.includes(id)) removeSaved(id);
   else if (saved.length >= 12) {
     void openBoard().then(() => (result.textContent = 'Your board is full. Remove a design to save another.'));
     return;
   } else {
+    const amount = button.closest('.board-tools')
+      ? document.querySelector<HTMLInputElement>('#item-enquiry [name=quantity]')
+      : null;
+    if (amount && !amount.reportValidity()) return;
+    personal.set(id, quantity(amount?.value));
     saved.push(id);
+    find('board-status').textContent = 'Saved to your board · Qty ' + personal.get(id);
     window.dispatchEvent(new CustomEvent('tia:save', { detail: id }));
   }
   persist();

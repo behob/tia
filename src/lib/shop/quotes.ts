@@ -1,5 +1,5 @@
 import { site } from '../../data/site';
-import { priceLabel, productRef, type ShopCard } from './catalogue';
+import { estimateLabel, productRef, unitFils, type ShopCard } from './catalogue';
 export const chatLink = (text: string) =>
   'https://wa.me/' + site.phoneRaw.replace(/\D/g, '') + '?text=' + encodeURIComponent(text);
 export function quantity(value?: string) {
@@ -17,18 +17,11 @@ export function boardLink(ids: string[], counts: Map<string, number>, compare = 
   );
 }
 export function lineFils(card: ShopCard, counts: Map<string, number>) {
-  return card.price === null ? null : Math.round(card.price * 100) * (counts.get(card.id) || 1);
+  const unit = unitFils(card.price);
+  return unit === null ? null : unit * (counts.get(card.id) || 1);
 }
 export function budget(cards: ShopCard[], counts: Map<string, number>) {
-  const missing = cards.filter((p) => p.price === null).length;
-  const sum = cards.reduce((total, p) => total + (lineFils(p, counts) ?? 0), 0);
-  if (missing === cards.length) return 'Price on request';
-  return (
-    (missing ? 'Estimated subtotal' : 'Estimated total') +
-    ' · ' +
-    priceLabel(sum / 100) +
-    (missing ? ' · ' + missing + ' unpriced, excluded' : '')
-  );
+  return estimateLabel(cards.map((card) => lineFils(card, counts)));
 }
 export function selectionText(cards: ShopCard[], counts: Map<string, number>) {
   return [

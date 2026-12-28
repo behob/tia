@@ -3,6 +3,15 @@ import { chatLink } from '../../lib/shop/quotes';
 interface Props {}
 ---
 
+<dialog id="chat-choice" aria-labelledby="choice-title" aria-describedby="choice-description">
+  <h2 id="choice-title">Resume your WhatsApp draft?</h2>
+  <p id="choice-description">This request is different. Starting over discards your previous WhatsApp draft.</p>
+  <footer>
+    <button type="button" data-resume>Resume previous draft</button>
+    <button type="button" data-replace>Discard and start new</button>
+    <button type="button" data-cancel>Cancel</button>
+  </footer>
+</dialog>
 <dialog id="chat-guide" aria-labelledby="guide-title">
   <header>
     <h2 id="guide-title">Ask the studio</h2><button type="button" aria-label="Close WhatsApp enquiry">×</button>
@@ -25,6 +34,9 @@ interface Props {}
       <label>Timeline<input name="timeline" maxlength="80" placeholder="Preferred start date" /></label>
     </details>
   </form>
+  <small id="chat-transfer" hidden
+    >Your quote message, contact details and appointment stay private. Only the text below goes to WhatsApp.</small
+  >
   <p>Review your draft</p>
   <div id="chat-preview" tabindex="0"></div>
   <small
@@ -42,6 +54,8 @@ interface Props {}
 <script>
   import { chatLink } from '../../lib/shop/quotes';
   const dialog = document.querySelector<HTMLDialogElement>('#chat-guide')!;
+  const choice = document.querySelector<HTMLDialogElement>('#chat-choice')!;
+  const transfer = dialog.querySelector<HTMLElement>('#chat-transfer')!;
   const form = dialog.querySelector('form')!;
   const intent = form.querySelector('select')!;
   const send = dialog.querySelector('a')!;
@@ -57,10 +71,12 @@ interface Props {}
     timeline: 'Timeline',
   };
   let context = '';
+  let initialDetails = '';
   const sources = ['floating', 'board', 'quote', 'card', 'sticky', 'detail'];
   function resetDraft() {
     form.reset();
     context = '';
+    initialDetails = '';
     resume.hidden = true;
     preview.textContent = '';
     send.href = chatLink('Hello TIA Interior');
@@ -79,6 +95,7 @@ interface Props {}
         draft.context.length <= 5000
       ) {
         context = draft.context;
+        initialDetails = typeof draft.initialDetails === 'string' ? draft.initialDetails : '';
         send.dataset.chat = draft.source;
         send.dataset.design = draft.id || '';
         intent.selectedIndex =
@@ -94,6 +111,7 @@ interface Props {}
   window.addEventListener('pageshow', (e) => {
     if (e.persisted) {
       dialog.close();
+      choice.close();
       restore();
     }
   });
@@ -109,6 +127,7 @@ interface Props {}
         JSON.stringify({
           ...Object.fromEntries(new FormData(form)),
           intent: intent.selectedIndex,
+          initialDetails,
           context,
           id: send.dataset.design,
           source: send.dataset.chat,
@@ -119,6 +138,7 @@ interface Props {}
     }
   }
   function open() {
+    transfer.hidden = send.dataset.chat !== 'quote';
     refresh();
     dialog.showModal();
     dialog.scrollTop = 0;
@@ -126,6 +146,7 @@ interface Props {}
   form.oninput = refresh;
   form.onsubmit = (e) => e.preventDefault();
   resume.onclick = open;
+  choice.querySelector('button[data-cancel]')!.addEventListener('click', () => choice.close());
   dialog.querySelector('header button')!.addEventListener('click', () => dialog.close());
   function clear() {
     resetDraft();
@@ -154,26 +175,60 @@ interface Props {}
     const text = new URL(a.href).searchParams.get('text');
     if (!text) return;
     e.preventDefault();
-    resetDraft();
+    a.focus({ preventScroll: true });
     const source = a.dataset.chat!;
-    send.dataset.chat = source;
-    send.dataset.design =
+    const id =
       a.dataset.design ||
       a.closest<HTMLElement>('[data-shop-id]')?.dataset.shopId ||
       document.querySelector<HTMLElement>('[data-product]')?.dataset.product ||
       '';
-    context = text
+    const nextContext = text
       .replace(/^Hello TIA Interior, (please quote [^\n]+\n)?/, '')
       .replace(/^Please quote /, '')
       .replace(/\nPlease confirm the scope and installation timeline\.$/, '');
-    if (source === 'quote') {
-      const values = new FormData(document.querySelector<HTMLFormElement>('#quote')!);
-      for (const field of fields) field.value = String(values.get(field.name) || '');
+    const values = source === 'quote' ? new FormData(document.querySelector<HTMLFormElement>('#quote')!) : null;
+    const incoming = fields.map((field) => String(values?.get(field.name) || ''));
+    const baseline = values ? JSON.stringify(incoming) : '';
+    if (
+      source === send.dataset.chat &&
+      id === send.dataset.design &&
+      context === nextContext &&
+      baseline === initialDetails
+    ) {
+      open();
+      return;
     }
-    open();
+    function start() {
+      resetDraft();
+      context = nextContext;
+      initialDetails = baseline;
+      send.dataset.chat = source;
+      send.dataset.design = id;
+      fields.forEach((field, i) => (field.value = incoming[i]));
+      open();
+    }
+    // Removing all imported details is also an edit worth preserving.
+    const imported = initialDetails && initialDetails !== JSON.stringify(fields.map(() => ''));
+    if (!imported && intent.selectedIndex === 0 && !fields.some((field) => field.value)) {
+      start();
+      return;
+    }
+    choice.querySelector<HTMLButtonElement>('[data-resume]')!.onclick = () => {
+      choice.close();
+      open();
+    };
+    choice.querySelector<HTMLButtonElement>('[data-replace]')!.onclick = () => {
+      choice.close();
+      start();
+    };
+    choice.showModal();
   });
 </script>
 <style>
+  #chat-choice footer {
+    margin-top: 16px;
+  }
+  #chat-choice,
   #chat-guide {
     background: #faf8f3;
     color: #26231e;
@@ -186,6 +241,7 @@ interface Props {}
     overscroll-behavior: contain;
     font: 400 15px/1.55 var(--tl-ff-body);
   }
+  #chat-choice::backdrop,
   #chat-guide::backdrop {
     background: #19160fb3;
   }
@@ -201,6 +257,7 @@ interface Props {}
     font-size: 28px;
     margin: 0;
   }
+  #chat-choice button,
   #chat-guide button {
     background: transparent;
     color: #423426;
@@ -215,7 +272,7 @@ interface Props {}
   }
   form,
   label,
-  small {
+  small:not([hidden]) {
     display: block;
     margin: 10px 0;
   }

@@ -12,6 +12,7 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
 <form id={id} action="/api/mail" method="post" class="form-horizontal" data-enhanced-form>
   <input type="hidden" name="studio" />
   <input type="hidden" name="designs" />
+  <input type="hidden" name="quantities" />
   <input type="text" name="company_name" tabindex="-1" autocomplete="off" aria-hidden="true" class="form-trap" />
   <div class="form-group row">
     <div class="col-md-6">
@@ -72,12 +73,19 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
         required></textarea>
     </div>
   </div>
+  <fieldset data-selection hidden>
+    <legend>Requested quantities</legend>
+    <div data-lines></div>
+    <p data-estimate role="status"></p>
+    <small>Changes here apply to this enquiry only. The studio will confirm final pricing.</small>
+  </fieldset>
   {(id === 'quote' || Astro.url.pathname.replace(/\/$/, '') === '/contact') && <ProjectBrief />}
   <details class="form-group consultation">
-    <summary>Request a consultation (optional)</summary>
+    <summary>Request a consultation (optional) <span data-time-summary></span></summary>
     <label for={id + '-appointment'}>Preferred date and time in Dubai (UTC+4)</label>
     <input class="form-control" id={id + '-appointment'} name="appointment" type="datetime-local" />
     <p>Our studio will contact you to confirm availability.</p>
+    <button type="button" data-clear-time>Clear appointment</button>
   </details>
   <div class="form-group mt-10" data-turnstile-key={siteKey ?? ''}></div>
   <div class="form-group mt-10">
@@ -95,7 +103,10 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
           <a data-chat="quote" href={chatLink('Hello TIA Interior')} target="_blank" rel="noopener noreferrer">
             Continue on WhatsApp ↗
           </a>
-          <small>Includes your design selection and optional project details. Review the draft before sending.</small>
+          <small>
+            Review designs, quantities, location, project type, measurements, budget and timeline before sending. Your
+            message, contact details and appointment stay on this form.
+          </small>
         </>
       </div>
     )
@@ -115,156 +126,92 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
   }
 </form>
 <script>
-  import { budget, quantity as readQuantity } from '../../lib/shop/quotes';
-  import { loadCards } from '../../lib/shop/cards';
-  const quantities = (new URLSearchParams(location.search).get('qty') || '').split(',');
-  // Prefill from enquiry links. Every parameter is length-capped and pattern
-  // checked, and values are assigned via textarea.value (never innerHTML).
-  const params = new URLSearchParams(location.search);
-  const clean = (value: string | null, max: number) =>
-    (value ?? '')
-      .replace(/[\u0000-\u001f\u007f<>]/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim()
-      .slice(0, max);
-  const designInput = document.querySelector<HTMLInputElement>('#enquiry input[name=designs]');
-  if (designInput)
-    designInput.value = /^TIA-[A-Za-z0-9-]{1,80}$/.test(params.get('ref') || '') ? params.get('ref')!.slice(4) : '';
-  const topic = clean(params.get('topic'), 120);
-  const message = document.querySelector<HTMLTextAreaElement>('#enquiry-message');
-  document.querySelectorAll<HTMLInputElement>('input[name=appointment]').forEach((input) => {
-    input.min = new Date(Date.now() + 14460000).toISOString().slice(0, 16);
-    input.addEventListener('invalid', () => {
-      input.closest('details')!.open = true;
-    });
-  });
-  const ids = [...new Set((params.get('designs') || '').split(',').filter((v) => /^[a-z0-9-]{1,80}$/.test(v)))].slice(
-    0,
-    12,
-  );
-  if (ids.length && message && designInput && !message.value) {
-    designInput.value = ids.join(',');
-    message.value =
-      'I would like to discuss these designs:\n' +
-      ids.map((v, i) => 'TIA-' + v + ' × ' + readQuantity(quantities[i])).join('\n') +
-      '\n';
-  }
-  const alternative = document.querySelector<HTMLAnchorElement>('#enquiry .chat-fallback');
-  if (alternative && designInput?.value) {
-    alternative.dataset.design = designInput.value.split(',')[0];
-    const url = new URL(alternative.href);
-    url.searchParams.set(
-      'text',
-      'Hello TIA Interior, please quote ' +
-        designInput.value
-          .split(',')
-          .map((id, i) => 'TIA-' + id + ' × ' + readQuantity(ids.length ? quantities[i] : params.get('quantity') || ''))
-          .join(', '),
-    );
-    alternative.href = url.href;
-  }
-  if (topic && message && !message.value) {
-    const quantity = Number(params.get('quantity'));
-    const count = Number.isInteger(quantity) && quantity >= 1 && quantity <= 100 ? ' (quantity ' + quantity + ')' : '';
-    const ref = clean(params.get('ref'), 90);
-    const price = clean(params.get('price'), 40);
-    const path = clean(params.get('url'), 160);
-    const lines = ['I would like to enquire about ' + topic + count + '.'];
-    if (/^TIA-[A-Za-z0-9-]{1,80}$/.test(ref)) lines.push('Reference: ' + ref);
-    if (price) lines.push('Price: ' + price);
-    if (/^\/(?:shop|shop-details)\/[A-Za-z0-9\-/]*$/.test(path)) lines.push('Design: ' + location.origin + path);
-    message.value = lines.join('\n') + '\n';
-  }
+  import { enquiry } from '../../lib/shop/enquiry';
+  import { quantity } from '../../lib/shop/quotes';
 
-  const studio = params.get('studio') || '';
-  const source = document.querySelector<HTMLInputElement>('#enquiry [name=studio]');
-  if (source && /^\/(?:(?:services|portfolio)\/[a-z0-9-]{1,120}|service-details|portfolio-details)\/$/.test(studio))
-    source.value = studio;
-  document.querySelectorAll<HTMLElement>('[data-brief]').forEach((panel) => {
-    const form = panel.closest('form')!;
-    const fields = [...panel.querySelectorAll('input'), ...panel.querySelectorAll('select')];
-    const key = 'tia-brief-' + form.id;
-    const link = form.querySelector<HTMLAnchorElement>('.chat-fallback');
-    let intro = link ? new URL(link.href).searchParams.get('text') : '';
-    const labels: Record<string, string> = {
-      project: 'Project',
-      dimensions: 'Dimensions or area',
-      area: 'Location',
-      budget: 'Budget (AED)',
-      timeline: 'Timeline',
-      reply: 'Reply via',
-    };
-    function update() {
-      if (!link) return;
-      const url = new URL(link.href);
-      url.searchParams.set(
-        'text',
-        [
-          intro,
-          topic,
-          source?.value && location.origin + source.value,
-          ...fields.filter((f) => f.value.trim()).map((f) => labels[f.name] + ': ' + f.value.trim()),
-        ]
-          .filter(Boolean)
-          .join('\n'),
-      );
-      link.href = url.href;
-      const shortcut = document.querySelector<HTMLAnchorElement>('#contact-chat');
-      if (shortcut) {
-        shortcut.href = link.href;
-        shortcut.dataset.design = link.dataset.design || '';
-      }
+  const form = document.querySelector<HTMLFormElement>('#enquiry');
+  if (form) {
+    const params = new URLSearchParams(location.search);
+    const clean = (key: string, max: number) =>
+      (params.get(key) || '')
+        .replace(/[\u0000-\u001f\u007f<>]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, max);
+    const topic = clean('topic', 120);
+    const studio = params.get('studio') || '';
+    const source = form.querySelector<HTMLInputElement>('[name=studio]')!;
+    if (/^\/(?:(?:services|portfolio)\/[a-z0-9-]{1,120}|service-details|portfolio-details)\/$/.test(studio))
+      source.value = studio;
+    const ref = clean('ref', 90);
+    const board = params.get('designs');
+    const ids = board ? board.split(',') : /^TIA-[a-z0-9-]{1,80}$/.test(ref) ? [ref.slice(4)] : [];
+    const raw = params.get(board ? 'qty' : 'quantity');
+    const values = raw?.split(',') ?? ids.map(() => '1');
+    const valid =
+      ids.length <= 12 &&
+      new Set(ids).size === ids.length &&
+      ids.every((id) => /^[a-z0-9-]{1,80}$/.test(id)) &&
+      values.length === ids.length &&
+      values.every((value) => String(quantity(value)) === value);
+    if (!valid) {
+      form.querySelector('textarea')!.setCustomValidity('This selection is invalid. Reopen it from the design board.');
+      form.querySelector<HTMLElement>('[data-selection]')!.hidden = false;
+      form.querySelector<HTMLElement>('[data-estimate]')!.textContent =
+        'Invalid selection. Reopen your board or start a new enquiry.';
+    } else {
+      const amounts = ids.map((_, i) => quantity(values[i]));
+      const lines = ids.map((id, i) => 'TIA-' + id + ' × ' + amounts[i]);
+      const text = board
+        ? 'I would like to discuss these designs:\n' + lines.join('\n') + '\n'
+        : (topic
+            ? 'I would like to enquire about ' + topic + (ids.length ? ' (quantity ' + amounts[0] + ')' : '') + '.\n'
+            : '') + (ids.length ? 'Reference: ' + ref + '\n' : '');
+      enquiry(form)({
+        origin: board ? 'contact-board' : location.pathname + source.value + (ids.length ? '' : topic),
+        ids,
+        amounts,
+        text,
+      });
     }
-    try {
-      const draft = JSON.parse(sessionStorage.getItem(key) || '{}');
-      for (const f of fields) if (!f.value && typeof draft[f.name] === 'string') f.value = draft[f.name].slice(0, 80);
-    } catch {
-      /* Storage optional */
-    }
-    if (panel instanceof HTMLDetailsElement && fields.some((field) => field.value.trim())) panel.open = true;
-    update();
-    // Recalculate from public prices. A shared URL never determines the estimate.
-    if (link && ids.length && message && designInput?.value === ids.join(',')) {
-      const initial = message.value;
-      void loadCards()
-        .then(({ products }) => {
-          const counts = new Map(ids.map((id, i) => [id, readQuantity(quantities[i])]));
-          const selected = products.filter((card) => counts.has(card.id));
-          if (selected.length !== ids.length || designInput.value !== ids.join(',')) return;
-          const estimate = budget(selected, counts);
-          if (message.value === initial) message.value += estimate + '\n';
-          intro += '\n' + estimate;
-          update();
-        })
-        .catch(() => {
-          // The reference and quantity prefill still works offline.
-        });
-    }
-    panel.addEventListener('input', () => {
-      update();
-      try {
-        sessionStorage.setItem(key, JSON.stringify(Object.fromEntries(fields.map((f) => [f.name, f.value]))));
-      } catch {
-        /* Storage optional */
-      }
-    });
-    function clearBrief() {
-      for (const f of fields) f.value = '';
-      try {
-        sessionStorage.removeItem(key);
-      } catch {
-        /* Storage optional */
-      }
-      update();
-    }
-    panel.querySelector('[data-clear]')!.addEventListener('click', () => {
-      clearBrief();
-      form.dispatchEvent(new Event('input'));
-    });
-    form.addEventListener('reset', clearBrief);
-  });
+  }
 </script>
 <style>
+  [data-selection] {
+    padding: 14px;
+    margin: 0 0 20px;
+    background: #f7f5f0;
+    color: #25231e;
+    border-radius: 10px;
+    min-width: 0;
+  }
+  [data-selection] legend {
+    float: none;
+    font-size: 17px;
+    font-weight: 600;
+  }
+  [data-lines] :global(label) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 76px;
+    align-items: center;
+    gap: 10px;
+    overflow-wrap: anywhere;
+    margin-bottom: 10px;
+  }
+  [data-lines] :global(select) {
+    color: inherit;
+    background: white;
+    min-height: 44px;
+    border: 1px solid #887b6b;
+    border-radius: 6px;
+    padding: 6px;
+  }
+  [data-clear-time] {
+    background: transparent;
+    color: inherit;
+    text-decoration: underline;
+    min-height: 44px;
+  }
   .chat-option a,
   .chat-fallback {
     display: block;

@@ -6,6 +6,7 @@ import { identity, protect } from '../../lib/shop/access';
 import { board } from '../../lib/shop/crm';
 import { statuses } from '../../lib/shop/pipeline';
 import { productUrl } from '../../lib/shop/catalogue';
+import { lineSummary } from '../../lib/shop/requested-lines';
 export const prerender = false;
 protect(Astro.response.headers);
 if (!(await identity(Astro.request, env)))
@@ -110,6 +111,12 @@ const photo = (id: string) => '/admin/crm-api?photo=' + id;
                         ))}
                       </div>
                       {c.title && <p>{c.title}</p>}
+                      {c.requested_lines && (
+                        <details>
+                          <summary>Requested quantities and estimate</summary>
+                          <p style="white-space: pre-line; overflow-wrap: anywhere">{lineSummary(JSON.parse(c.requested_lines))}</p>
+                        </details>
+                      )}
                       {designs.map((id) => (
                         <a class="design" href={productUrl(id)} target="_blank" rel="noopener">
                           TIA-{id}

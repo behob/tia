@@ -48,6 +48,18 @@ export const priceLabel = (value: number | null, estimate = false) =>
 export const productUrl = (id: string) =>
   /^\d+$/.test(id) ? (id === '2' ? '/shop-details/' : '/shop/' + id + '/') : '/shop/p/' + id + '/';
 export const productRef = (id: string) => 'TIA-' + id;
+export const unitFils = (price: number | null) => (price === null ? null : Math.round(price * 100));
+export function estimateLabel(totals: (number | null)[]) {
+  const missing = totals.filter((amount) => amount === null).length;
+  if (missing === totals.length) return 'Price on request';
+  const sum = totals.reduce<number>((total, amount) => total + (amount ?? 0), 0);
+  return (
+    (missing ? 'Estimated subtotal' : 'Estimated total') +
+    ' · ' +
+    priceLabel(sum / 100) +
+    (missing ? ' · ' + missing + ' unpriced, excluded' : '')
+  );
+}
 // Carry enough context into the enquiry form that staff can identify the design
 // without a follow-up question. The contact form re-validates every parameter.
 export const enquiryHref = (p: Pick<Product, 'id' | 'name' | 'price' | 'estimate'>) =>

@@ -1,16 +1,11 @@
 ---
 import StudioImage from '../ui/StudioImage.astro';
-import type { listing } from '../../lib/studio/pages';
+import { projectSections as categories, type listing } from '../../lib/studio/pages';
 interface Props {
   projects: Awaited<ReturnType<typeof listing>>['projects'];
   intro: string;
 }
 const { projects, intro } = Astro.props;
-const categories = [
-  ['Residential', '/portfolio/'],
-  ['Commercial', '/portfolio-2/'],
-  ['Hospitality', '/portfolio-3/'],
-];
 const currentPath = Astro.url.pathname.replace(/\/?$/, '/');
 const category = categories.find(([, path]) => currentPath === path)?.[0] ?? 'Residential';
 const quote = '/contact/?topic=' + encodeURIComponent(category + ' interior design') + '#enquiry';
@@ -53,9 +48,7 @@ const quote = '/contact/?topic=' + encodeURIComponent(category + ' interior desi
               <h2>
                 <span>
                   <span class="project-name">{p.title}</span>
-                  <span class="position">
-                    {category} · {String(i + 1).padStart(2, '0')}
-                  </span>
+                  <span class="position">{p.positionLabel}</span>
                 </span>
                 <span aria-hidden="true">↗</span>
               </h2>

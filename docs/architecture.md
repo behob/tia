@@ -1,5 +1,21 @@
 # Project architecture
 
+## Phase 52
+
+[Release enquiries](../scripts/shop-admin/enquiry-release.mjs) run in fresh read-only browser contexts per width. Failures expose only the step and viewport. The isolated shop suite replays the browser request body through the mail handler with temporary D1, mock verification and a mock mail provider. Separate staging and production reports check the build revision before and after sampling.
+
+## Phases 50 and 51
+
+Shop cache version 23. [ChatGuide](../src/components/sections/ChatGuide.astro) compares source, design, generated selection text and original imported fields before replacing the tab draft. The quick quote imports location, type, measurements, budget and timeline. It excludes free-form notes, contact fields and appointment. Confirmation stays inside native dialogs and only the outbound link counts as a chat handoff.
+
+[Site search](../src/pages/search.astro) passes its published pages into the same listing function used by each portfolio grid. This preserves insertion order and featured sorting without extra database reads. Section labels affect search links only. Pricing and privacy use static entries.
+
+## Phases 48 and 49
+
+Shop cache version 22. [Enquiry forms](../src/lib/shop/enquiry.ts) key drafts by form, selection source and ordered ID/quantity pairs. Only structured project details use session storage. Page memory supports appointment isolation and storage failures. Older links default missing counts to one. Forms send matched designs and quantities even when the message is replaced.
+
+After validation and bot verification, [requested lines](../src/lib/shop/requested-lines.ts) resolves current published prices in D1. Email and CRM use the same ordered snapshot in integer fils. Null denotes an unknown price and zero remains priced. The existing design IDs support attribution. Migration 0021 must precede Worker publication.
+
 ## Phase 47 release checks
 
 The [outcome audit](../scripts/audit-outcomes.mjs) reuses browser checks from the interaction and isolated shop suites. Fresh contexts [allow same-origin GET requests](../scripts/read-only-page.mjs) and block service workers. The report includes journey results, catalogue counts and recovery measurements. Revision checks bracket the audit and run again after journey checks. See [release evidence and reporting](phase-47.md).

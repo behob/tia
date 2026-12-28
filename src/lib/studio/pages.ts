@@ -277,13 +277,17 @@ export async function readPages(snapshot: boolean, pathsToLoad = paths, strict =
 
 export const servicePaths = paths.filter((p) => p.startsWith('/services/'));
 export const projectPath = (slug: string) => '/portfolio/' + slug + '/';
-export async function listing(path: string, snapshot: boolean) {
+export const projectSections = [
+  ['Residential', projectPaths.residential],
+  ['Commercial', projectPaths.commercial],
+  ['Hospitality', projectPaths.hospitality],
+] as const;
+export async function listing(path: string, snapshot: boolean, loaded?: Map<string, StudioPage>) {
   const services = path.startsWith('/service');
   const projects = portfolioDetailPages.filter((p) => projectPaths[p.listingGroup] === path);
-  const pages = await readPages(snapshot, [
-    path,
-    ...(services ? servicePaths : projects.map((p) => projectPath(p.slug))),
-  ]);
+  const pages =
+    loaded ??
+    (await readPages(snapshot, [path, ...(services ? servicePaths : projects.map((p) => projectPath(p.slug)))]));
   const fields = pages.get(path)!.fields;
   const additions = [...pages.values()].filter((p) => p.hub === path);
   function insert<T>(original: T[], make: (page: StudioPage) => T) {
@@ -354,11 +358,13 @@ export async function listing(path: string, snapshot: boolean) {
     fields,
     meta,
     cards,
-    projects: projectLinks.map((href) => {
+    projects: projectLinks.map((href, index) => {
       const f = pages.get(href)!.fields;
       return {
         href,
         featured: featured(href),
+        positionLabel:
+          projectSections.find(([, url]) => url === path)?.[0] + ' · ' + String(index + 1).padStart(2, '0'),
         title: f.title,
         category: f.category || pages.get(href)?.categories?.[0] || fields.title,
         image: f.cardImage,

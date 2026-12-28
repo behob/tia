@@ -1,6 +1,6 @@
 # Project memory
 
-Phases 43–47 release candidate, 28 December 2026. Visible homepage slides, board return on quote cancellation, share fragment cleanup, English and Arabic aliases and partial matches only on term overlap. Shop cache version 21. [Phase 47](phase-47.md) adds read-only browser checks and completed-period review dates. No migration.
+Production `2afb93a` verified through Phase 47 on 28 December 2026. Phases 48 through 52 prepared for release (shop cache 23). Staging restored before and after [migration 0021](runbook.md#phase-49-rollout). Verify production ledger and [release results](runbook.md#phase-52-release-checks) before marking live. Keep [Dubai reporting windows](phase-47.md) separate from functional checks.
 
 [Phase 37](phase-37.md) adds `npm run audit:outcomes -- <full-sha>` for post-release checks. First reporting review due 26 January 2027 if coverage starts on 27 December.
 

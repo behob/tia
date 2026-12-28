@@ -181,6 +181,39 @@ try {
       await page.waitForSelector('#mobile-navigation[aria-hidden="true"]', { state: 'attached' });
       assert.equal(await page.locator('#mobile-navigation').getAttribute('aria-hidden'), 'true');
     }
+    const listingLabels = new Map();
+    for (const path of ['/portfolio/', '/portfolio-2/', '/portfolio-3/']) {
+      await page.goto(base + path);
+      for (const [href, label] of await page
+        .locator('#projects article a')
+        .evaluateAll((links) => links.map((a) => [a.pathname, a.querySelector('.position').textContent.trim()])))
+        listingLabels.set(href, label);
+    }
+    await page.goto(base + '/search/?q=Coastal+Harmony+Home');
+    const query = page.locator('#site-query');
+    const matches = page.locator('[data-search-item]:visible h2 a');
+    await page.waitForFunction(() => document.querySelector('#site-query').value === 'Coastal Harmony Home');
+    assert.equal(await matches.count(), 10);
+    const names = await matches.allTextContents();
+    assert.equal(new Set(names).size, 10);
+    for (const name of names) assert.equal(await page.getByRole('link', { name, exact: true }).count(), 1);
+    await query.fill('');
+    const destinations = await matches.evaluateAll((links) => links.map((a) => [a.pathname, a.textContent]));
+    const index = new Map(destinations);
+    assert.equal(index.size, destinations.length);
+    assert(listingLabels.size >= 10);
+    for (const [href, label] of listingLabels) assert(index.get(href)?.endsWith(label), href);
+    assert(index.get('/portfolio-details/').includes('2025'));
+    for (const term of ['pricing', 'price', 'privacy']) {
+      await query.fill(term);
+      const href = term === 'privacy' ? '/privacy/' : '/pricing/';
+      assert(await page.locator('[data-search-item] h2 a[href="' + href + '"]').isVisible());
+    }
+    await query.fill('Residential 01');
+    const first = matches.filter({ hasText: 'Residential · 01' });
+    const destination = await first.getAttribute('href');
+    await first.press('Enter');
+    await page.waitForURL(base + destination);
     await page.goto(base + '/search?q=lighting', { waitUntil: 'networkidle' });
     const results = page.locator('[data-search-item]:visible');
     assert((await results.count()) > 0);

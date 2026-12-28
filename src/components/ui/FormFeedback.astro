@@ -38,7 +38,7 @@ interface Props {}
     }));
   }
   document.querySelectorAll<HTMLFormElement>('form[data-enhanced-form]').forEach((form) => {
-    const feedback = form.querySelector<HTMLElement>('[role="status"]')!;
+    const feedback = form.querySelector<HTMLElement>('.form-feedback')!;
     const securityFeedback = form.querySelector<HTMLElement>('.security-feedback')!;
     const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
     const challenge = form.querySelector<HTMLElement>('[data-turnstile-key]');

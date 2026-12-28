@@ -22,7 +22,7 @@ export function restoreDatabase(sql) {
           .get().version
       : null;
     assert(version >= '0017', 'Expected studio schema 0017 or later. Snapshot version ' + (version || 'unknown'));
-    assert(version <= '0020', 'Unsupported snapshot version ' + version);
+    assert(version <= '0021', 'Unsupported snapshot version ' + version);
     const applied = new Set(
       db
         .prepare('SELECT name FROM d1_migrations')
@@ -35,6 +35,7 @@ export function restoreDatabase(sql) {
       const expected = files.find((name) => name.startsWith(id + '_'));
       assert(expected && applied.has(expected), 'Incomplete migration ledger, missing ' + id);
     }
+    if (version >= '0021') db.prepare('SELECT requested_lines FROM enquiries LIMIT 0').all();
     if (version >= '0020') {
       for (const query of [
         'SELECT day,page,signal,count FROM entry_counts',

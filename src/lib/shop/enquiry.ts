@@ -1,0 +1,214 @@
+import { loadCards } from './cards';
+import { priceLabel, productRef, type ShopCard } from './catalogue';
+import { budget, chatLink, lineFils, selectionText } from './quotes';
+
+interface Selection {
+  origin: string;
+  ids: string[];
+  amounts: number[];
+  text: string;
+  summary?: string;
+}
+
+// Only structured project details may resume in this tab. Keep notes and
+// consultation requests in the current document, even if storage is available.
+export function enquiry(form: HTMLFormElement) {
+  const input = (name: string) => form.elements.namedItem(name) as HTMLInputElement;
+  const message = form.querySelector('textarea')!;
+  const panel = form.querySelector<HTMLDetailsElement>('[data-brief]');
+  const fields = panel ? [...panel.querySelectorAll('input'), ...panel.querySelectorAll('select')] : [];
+  const appointment = input('appointment');
+  const consultation = appointment.closest('details')!;
+  const section = form.querySelector<HTMLElement>('[data-selection]')!;
+  const rows = form.querySelector<HTMLElement>('[data-lines]')!;
+  const estimate = form.querySelector<HTMLElement>('[data-estimate]')!;
+  const summary = form.closest('dialog')?.querySelector<HTMLElement>('.quote-context');
+  const chat = form.querySelector<HTMLAnchorElement>('.chat-option a,.chat-fallback')!;
+  const shortcut = form.id === 'enquiry' ? document.querySelector<HTMLAnchorElement>('#contact-chat') : null;
+  const drafts = new Map<string, { brief: Record<string, string>; time: string; note?: string }>();
+  const labels: Record<string, string> = {
+    project: 'Project',
+    dimensions: 'Dimensions or area',
+    area: 'Location',
+    budget: 'Budget (AED)',
+    timeline: 'Timeline',
+    reply: 'Reply via',
+  };
+  let key = '';
+  let generated = '';
+  let chatText = '';
+  let current: Selection | undefined;
+  let cards: ShopCard[] = [];
+  const controls: HTMLSelectElement[] = [];
+
+  function refresh() {
+    const details = fields.filter((f) => f.value.trim()).map((f) => labels[f.name] + ': ' + f.value.trim());
+    const caption = panel?.querySelector<HTMLElement>('[data-brief-summary]');
+    if (caption) caption.textContent = details.length ? ' · ' + details.join(' · ') + ' · Edit' : '';
+    consultation.querySelector<HTMLElement>('[data-time-summary]')!.textContent = appointment.value
+      ? ' · ' + appointment.value.replace('T', ' ') + ' Dubai · Edit'
+      : '';
+    // The quick quote guide reads the active fields when opened. Never copy
+    // a visitor's edited message or appointment into an outbound URL.
+    chat.href = chatLink([chatText, ...(summary ? [] : details)].filter(Boolean).join('\n'));
+    chat.dataset.design = current?.ids[0] || '';
+    if (shortcut) {
+      shortcut.href = chat.href;
+      shortcut.dataset.design = chat.dataset.design;
+    }
+  }
+
+  function save() {
+    if (!key) return;
+    const brief = Object.fromEntries(fields.filter((f) => f.value).map((f) => [f.name, f.value]));
+    drafts.set(key, { brief, time: appointment.value, note: message.value === generated ? undefined : message.value });
+    try {
+      if (Object.keys(brief).length) sessionStorage.setItem(key, JSON.stringify(brief));
+      else sessionStorage.removeItem(key);
+    } catch {
+      /* The page draft still works. */
+    }
+  }
+
+  function switchDraft(next: string) {
+    save();
+    key = next;
+    const draft = drafts.get(key);
+    let brief = draft?.brief;
+    try {
+      brief ??= JSON.parse(sessionStorage.getItem(key) || '{}');
+    } catch {
+      /* Storage is optional. */
+    }
+    for (const field of fields) {
+      const value = brief?.[field.name];
+      field.value = typeof value === 'string' ? value.slice(0, 80) : '';
+    }
+    appointment.value = draft?.time || '';
+    if (panel) panel.open = fields.some((f) => f.value);
+    consultation.open = !!appointment.value;
+  }
+
+  function updateSelection(edit = false) {
+    if (!current) return;
+    const { ids, amounts, origin, text } = current;
+    const counts = new Map(ids.map((id, i) => [id, amounts[i]]));
+    const total = cards.length ? budget(cards, counts) : '';
+    const next = 'tia-brief-v2:' + JSON.stringify([form.id, origin, ids, amounts]);
+    const changed = next !== key;
+    const edited = message.value !== generated;
+    const previousNote = message.value;
+    if (changed) switchDraft(next);
+    input('designs').value = ids.join(',');
+    input('quantities').value = amounts.join(',');
+    const lines = ids.map((id, i) => productRef(id) + ' × ' + amounts[i]);
+    const details = cards.length ? selectionText(cards, counts) : lines.join('\n');
+    const original = controls.every((el) => el.value === el.dataset.initial);
+    generated = original ? text + (origin === 'contact-board' && total ? total + '\n' : '') : details;
+    if (changed) message.value = edit && edited ? previousNote : (drafts.get(key)?.note ?? generated);
+    else if (!edited) message.value = generated;
+    if (summary)
+      summary.textContent = total
+        ? ids.length + (ids.length === 1 ? ' design · ' : ' designs · ') + total
+        : current.summary || lines.join(', ');
+    chatText = summary
+      ? original
+        ? text
+        : details
+      : [
+          ids.length
+            ? 'Hello TIA Interior, please quote ' + lines.join(', ')
+            : 'Hello TIA Interior, I would like to discuss my project.',
+          ids.length ? total : text,
+          input('studio').value && location.origin + input('studio').value,
+        ]
+          .filter(Boolean)
+          .join('\n');
+    estimate.textContent = total || (ids.length ? 'The studio will confirm pricing.' : '');
+    controls.forEach((el, i) => {
+      const card = cards[i];
+      const fils = card && lineFils(card, counts);
+      el.previousElementSibling!.textContent = card
+        ? card.name + ' · ' + priceLabel(fils === null ? null : fils / 100)
+        : productRef(ids[i]);
+    });
+    refresh();
+    return changed;
+  }
+
+  appointment.min = new Date(Date.now() + 14460000).toISOString().slice(0, 16);
+  appointment.oninvalid = () => {
+    consultation.open = true;
+  };
+  form.addEventListener('input', (event) => {
+    if (controls.includes(event.target as HTMLSelectElement)) {
+      current!.amounts = controls.map((el) => Number(el.value));
+      updateSelection(true);
+    } else if (event.target === appointment || panel?.contains(event.target as Node)) {
+      save();
+      refresh();
+    }
+  });
+  panel?.querySelector('[data-clear]')?.addEventListener('click', () => {
+    for (const field of fields) field.value = '';
+    panel.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  form.querySelector('[data-clear-time]')!.addEventListener('click', () => {
+    appointment.value = '';
+    appointment.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  form.addEventListener('reset', () => {
+    drafts.delete(key);
+    try {
+      sessionStorage.removeItem(key);
+    } catch {
+      /* No storage. */
+    }
+    key = '';
+    current = undefined;
+    input('designs').value = '';
+    input('quantities').value = '';
+    generated = '';
+    if (summary) summary.textContent = '';
+    section.hidden = true;
+    rows.replaceChildren();
+    if (panel) panel.open = false;
+    consultation.open = false;
+    chatText = 'Hello TIA Interior';
+    queueMicrotask(refresh);
+  });
+
+  return (selection: Selection) => {
+    current = selection;
+    cards = [];
+    controls.length = 0;
+    section.hidden = !selection.ids.length;
+    rows.replaceChildren();
+    selection.ids.forEach((id, i) => {
+      const label = document.createElement('label');
+      const control = document.createElement('select');
+      control.setAttribute('aria-label', 'Quantity for ' + productRef(id));
+      for (let n = 1; n <= 100; n++) control.add(new Option(String(n), String(n)));
+      control.value = control.dataset.initial = String(selection.amounts[i]);
+      label.replaceChildren(document.createElement('span'), control);
+      rows.appendChild(label);
+      controls.push(control);
+    });
+    if (updateSelection() && summary) form.dispatchEvent(new Event('input'));
+    if (selection.ids.length)
+      void loadCards()
+        .then(({ products }) => {
+          if (current !== selection) return;
+          const selected = selection.ids.map((id) => products.find((p) => p.id === id));
+          if (selected.some((p) => !p)) {
+            estimate.textContent = 'A design is unavailable. Review the selection before sending.';
+            return;
+          }
+          cards = selected as ShopCard[];
+          updateSelection();
+        })
+        .catch(() => {
+          /* Keep ordered references available offline. */
+        });
+  };
+}

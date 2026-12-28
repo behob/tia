@@ -3,10 +3,29 @@ import Layout from '../layouts/Layout.astro';
 import PageHeader from '../components/ui/PageHeader.astro';
 import SearchResults from '../components/ui/SearchResults.astro';
 import { getBlogPosts } from '../data/blog';
-import { readPages } from '../lib/studio/pages';
+import { listing, projectSections, readPages } from '../lib/studio/pages';
 import { site } from '../data/site';
 const pages = await readPages(Astro.isPrerendered);
+const labels = new Map<string, string>();
+for (const [, path] of projectSections) {
+  const { projects } = await listing(path, Astro.isPrerendered, pages);
+  for (const project of projects) labels.set(project.href, project.positionLabel);
+}
+const legacy = pages.get('/portfolio-details/')?.fields;
+if (legacy) labels.set('/portfolio-details/', [legacy.category, legacy.date].filter(Boolean).join(' · '));
 const entries = [
+  {
+    title: 'Pricing',
+    description: 'Compare design plans, prices and included services. Request a project quote.',
+    href: '/pricing/',
+    type: 'Studio',
+  },
+  {
+    title: 'Privacy',
+    description: 'How we use personal data, contact details and project enquiries.',
+    href: '/privacy/',
+    type: 'Studio',
+  },
   ...(await getBlogPosts(Astro.isPrerendered)).map((post) => ({
     title: post.title,
     description: post.excerpt,
@@ -14,7 +33,7 @@ const entries = [
     type: 'Article',
   })),
   ...[...pages.values()].map(({ fields, path, group }) => ({
-    title: fields.title,
+    title: labels.has(path) ? fields.title + ' · ' + labels.get(path) : fields.title,
     description: fields.seoDescription,
     href: path,
     type: group,

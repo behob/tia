@@ -2,6 +2,8 @@ import { checkBathroomResults } from '../filter-readiness.mjs';
 import { checkDiscovery } from './discovery.mjs';
 import { checkSharedRecovery } from './shared-recovery.mjs';
 import { checkQuoteSelection } from './quote-selection.mjs';
+import { checkEnquiryRelease } from './enquiry-release.mjs';
+import { checkEnquiryLines } from './enquiry-lines.mjs';
 import { checkComparison } from './comparison.mjs';
 import { checkPortfolioLabels } from './portfolio-labels.mjs';
 import { checkFeeds, checkOpenings } from './openings.mjs';
@@ -361,6 +363,8 @@ try {
   assert(!directoryHtml.includes('venobox.min.css') && !directoryHtml.includes('/assets/css/animation.css'));
   browser = await chromium.launch();
   await checkQuoteSelection(browser, base);
+  await checkEnquiryRelease(browser, base);
+  await checkEnquiryLines(browser, base, cards.products);
   await checkComparison(browser, base);
   await checkPortfolioLabels(browser, base);
   await checkOpenings(browser, base);

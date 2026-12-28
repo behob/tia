@@ -215,6 +215,20 @@ Migration [`0020_outcomes_and_sales_desk.sql`](../migrations/0020_outcomes_and_s
 3. Apply `0020` to production (`wrangler d1 migrations apply SHOP_DB --remote`) before publishing the Phase 21 Worker. Keep the additive tables and triggers during any Worker rollback.
 4. Run `npm run restore:check -- <SNAPSHOT_NAME>` on a fresh `0020` export to confirm table, index and trigger verification.
 
+## Phase 52 release checks
+
+Run `npm run test:shop` for browser-to-email and D1 checks. For private backups use `npm run backup:studio -- --staging` on staging and `npm run backup:studio` on production. Both support `SHOP_DESIGN_DIR` for verified local design copies. Follow the migration order below.
+
+For staging, set `WORKERS_CI_COMMIT_SHA` to the clean candidate commit for the build. Run `npm run deploy:staging`, then `npm run audit:outcomes -- <sha> --staging`. Production uses `npm run smoke:release -- production` and `npm run audit:outcomes -- <sha>` after promotion. Both audits expect production canonical URLs. Check all three enquiry viewports passed. Keep reports private. See [reporting periods](phase-47.md) for the separate staff review.
+
+## Phase 49 rollout
+
+Apply [0021_requested_lines.sql](../migrations/0021_requested_lines.sql) before publishing the new Worker. Both enquiry capture and CRM reads require the column.
+
+1. Back up each environment privately and verify the 0020 snapshot with `npm run restore:check -- <SNAPSHOT_NAME>`. Check the migration ledger and confirm only 0021 is pending.
+2. Apply staging with `npx wrangler d1 migrations apply SHOP_DB -c wrangler.staging.json --remote`. Verify 0021 in the ledger, nullable `enquiries.requested_lines` via `PRAGMA table_info(enquiries)` and no rows from `PRAGMA foreign_key_check`. Restore-check a fresh export and confirm older enquiries remain readable.
+3. Repeat backup and checks for production with `npx wrangler d1 migrations apply SHOP_DB --remote` before publishing there. Keep the additive column during Worker rollback. Older Workers leave it null.
+
 ## Phase 24 release checks
 
 Private D1 exports were restored before and after 0020 on 24 December 2026. Staging had zero objects and production had seven matching definitions. Both final ledgers had no pending migrations. Use `node scripts/shop-admin/check-0020.mjs /private/path/export.sql applied` for a trusted D1-only SQL export. For a 0019 export use `pending` to rehearse in memory. The check compares all seven definitions and exercises synthetic lead planning, stage history and quotation history in memory. Keep exports out of Git. The separate full media recovery drill still uses `restore:check`.

@@ -3,7 +3,7 @@ interface Props {}
 ---
 
 <details data-brief>
-  <summary>Project details · optional</summary>
+  <summary>Project details · optional <span data-brief-summary></span></summary>
   <p>1 · Describe your space</p>
   <label
     >Project type
@@ -56,7 +56,7 @@ interface Props {}
       ></select
     ></label
   >
-  <small>Kept in this tab until sent or cleared. WhatsApp includes your project details.</small>
+  <small>Saved for this selection in this tab until sent or cleared. WhatsApp includes these details.</small>
   <button type="button" data-clear>Clear project details</button>
 </details>
 <style>
@@ -81,6 +81,7 @@ interface Props {}
     color: inherit;
   }
   summary {
+    overflow-wrap: anywhere;
     cursor: pointer;
     padding: 12px 0;
     font-weight: 500;

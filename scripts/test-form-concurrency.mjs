@@ -3,6 +3,87 @@ import { localD1 } from './local-d1.mjs';
 import test from 'node:test';
 import { handleForm } from '../src/lib/formHandlers.ts';
 import { markUncertain, reserveForm } from '../src/lib/formReservations.ts';
+import { captureEnquiry } from '../src/lib/shop/requested-lines.ts';
+
+test('published selections reach one email and one enquiry independently of edited notes', async (t) => {
+  const db = await localD1(t);
+  await db.prepare("INSERT INTO shop_categories(name,position) VALUES('Test',0)").run();
+  const ids = Array.from({ length: 13 }, (_, i) => 'sample-' + i);
+  for (const [i, id] of ids.entries()) {
+    const details = { id, name: id, status: i === 12 ? 'draft' : 'published', price: [6.95, 0, null][i % 3] };
+    await db
+      .prepare("INSERT INTO shop_products(id,category,position,details) VALUES(?,'Test',?,?)")
+      .bind(id, i, JSON.stringify(details))
+      .run();
+  }
+  const emails = [];
+  const env = {
+    SHOP_DB: db,
+    CONTACT_EMAIL: 'info@tiadecors.com',
+    CONTACT_SENDER_EMAIL: 'sender@example.test',
+    TURNSTILE_SECRET_KEY: 'test-only',
+    CONTACT_MAIL: {
+      send: async ({ text }) => {
+        emails.push(text);
+        return { messageId: 'mock' };
+      },
+    },
+  };
+  const submit = (refs, amounts, reference = crypto.randomUUID()) =>
+    handleForm(
+      new Request('https://example.test/api/mail', {
+        method: 'POST',
+        body: new URLSearchParams({
+          reference,
+          fullname: 'Visitor',
+          email: 'visitor@example.test',
+          phone: '000',
+          message: 'Lead times?',
+          designs: refs.join(','),
+          quantities: amounts.join(','),
+          price: 'AED 999999',
+          'cf-turnstile-response': 'mock',
+        }),
+      }),
+      env,
+      async () => Response.json({ success: true, hostname: 'example.test' }),
+      (...args) => captureEnquiry(db, ...args),
+      (ref) => reserveForm(db, ref),
+    );
+  for (const refs of [['missing'], [ids[12]], ids]) {
+    assert.equal(
+      (
+        await submit(
+          refs,
+          refs.map(() => 1),
+        )
+      ).status,
+      400,
+    );
+  }
+  assert.equal(emails.length, 0);
+  for (const refs of [[ids[2]], [ids[1], ids[0]], ids.slice(0, 12).reverse()]) {
+    const amounts = refs.map((_, i) => (i === 0 ? 100 : i + 2));
+    const ref = crypto.randomUUID();
+    assert.equal((await submit(refs, amounts, ref)).status, 200);
+    assert.equal((await submit(refs, amounts, ref)).status, 409);
+    const row = await db.prepare('SELECT designs,requested_lines FROM enquiries WHERE reference=?').bind(ref).first();
+    assert.deepEqual(JSON.parse(row.designs), refs);
+    const lines = JSON.parse(row.requested_lines);
+    assert.deepEqual(
+      lines.map((l) => [l.id, l.quantity]),
+      refs.map((id, i) => [id, amounts[i]]),
+    );
+    const text = emails.at(-1);
+    assert(text.includes('Lead times?') && !text.includes('999999'));
+    for (const { id, quantity } of lines) assert(text.includes('TIA-' + id + ' × ' + quantity + ' · '));
+  }
+  assert.equal(emails.length, 3);
+  assert.match(emails[0], /Price on request/);
+  assert.match(emails[1], /× 100 · AED 0/);
+  assert.match(emails[1], /Estimated total · AED 20.85/);
+  assert.match(emails[2], /4 unpriced, excluded/);
+});
 
 test('overlapping submissions with one reference send and record only one enquiry', async (t) => {
   const db = await localD1(t);

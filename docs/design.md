@@ -1,5 +1,15 @@
 # UI and UX direction
 
+## WhatsApp drafts and site search
+
+Closing the preview keeps the draft. A changed request offers Resume previous draft, Discard and start new, or Cancel. Escape returns focus to the trigger. Show the exact text to be shared and explain which quick quote fields stay on the form.
+
+Use the project title, section and two-digit listing number together in the visible search link and its accessible name. Keep the separate catalogue action for every nonblank query.
+
+## Quote details and quantities
+
+Show each selected design, editable quantity and line price separately from the message. Label partial estimates when prices are missing. Quantity changes in the form apply only to the enquiry. Collapsed project and Dubai consultation sections summarize supplied values and provide edit and clear actions. Retain the draft after a failed send and clear the active draft after success.
+
 ## Empty catalogue results
 
 Show Clear search and Reset search and filters before suggestions. Clearing the query preserves filters and sort order and returns focus to the search field. Show individual removal actions for constraints. If no terms overlap and no filters are active, offer browsing by category. Label partial matches explicitly. Keep the catalogue handoff visible when site search has no matching pages.

@@ -20,7 +20,7 @@ Open Sales activity → Conversion and lead outcomes → Compare two completed 3
 | Release | First full period | Review | Second full period | Compare |
 | --- | --- | --- | --- | --- |
 | Phases 38–42, 27 Dec 2026 | 28 Dec–26 Jan | 27 Jan 2027 | 27 Jan–25 Feb | 26 Feb 2027 |
-| Phases 43–47, planned 28 Dec 2026 | 29 Dec–27 Jan | 28 Jan 2027 | 28 Jan–26 Feb | 27 Feb 2027 |
+| Phases 43–47, 28 Dec 2026 | 29 Dec–27 Jan | 28 Jan 2027 | 28 Jan–26 Feb | 27 Feb 2027 |
 
 Both schedules overlap. Record any subsequent deployments in each window. Neither comparison isolates a release effect. No complete periods exist on 28 December.
 

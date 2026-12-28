@@ -1,6 +1,8 @@
 import type { Reservation } from './formReservations';
+import { lineSummary, publishedLines, type RequestedLine } from './shop/requested-lines.ts';
 
 export interface FormEnvironment {
+  SHOP_DB?: D1Database;
   CONTACT_EMAIL?: string;
   CONTACT_SENDER_EMAIL?: string;
   CONTACT_MAIL?: SendEmail;
@@ -16,7 +18,12 @@ export async function handleForm(
   request: Request,
   env: FormEnvironment,
   send: typeof fetch = fetch,
-  accepted?: (reference: string, ids: string[], appointment: string | null, studio: string | null) => Promise<void>,
+  accepted?: (
+    reference: string,
+    lines: RequestedLine[],
+    appointment: string | null,
+    studio: string | null,
+  ) => Promise<void>,
   reserve?: (reference: string) => Promise<Reservation>,
   uncertain?: (reference: string) => Promise<void>,
 ) {
@@ -32,13 +39,27 @@ export async function handleForm(
       if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return reply('Invalid submission.', 400);
       body = parsed as Record<string, unknown>;
     } else if (request.headers.get('content-type')?.includes('application/x-www-form-urlencoded')) {
-      body = Object.fromEntries(new URLSearchParams(raw));
+      const params = new URLSearchParams(raw);
+      if (['designs', 'quantities'].some((key) => params.getAll(key).length > 1))
+        return reply('Duplicate selection.', 400);
+      body = Object.fromEntries(params);
     } else return reply('Unsupported form format.', 415);
   } catch {
     return reply('Invalid submission.', 400);
   }
   const field = (key: string) => (typeof body[key] === 'string' ? body[key].trim() : '');
   if (field('company_name')) return reply('Thank you for your submission.');
+  const ids = field('designs') ? field('designs').split(',') : [];
+  const amounts = field('quantities') ? field('quantities').split(',') : [];
+  if (
+    ['designs', 'quantities'].some((key) => key in body && typeof body[key] !== 'string') ||
+    ids.length > 12 ||
+    ids.length !== amounts.length ||
+    new Set(ids).size !== ids.length ||
+    ids.some((id) => !/^[a-z0-9-]{1,80}$/.test(id)) ||
+    amounts.some((amount) => !/^(?:[1-9]\d?|100)$/.test(amount))
+  )
+    return reply('Check the selected designs and supply one quantity from 1 to 100 for each. Reload older forms.', 400);
   const email = field('email');
   const fullname = field('fullname');
   const phone = field('phone');
@@ -111,10 +132,13 @@ export async function handleForm(
     )
       ? field('studio')
       : null;
-    const ids = field('designs')
-      .split(',')
-      .filter((v) => /^[a-z0-9-]{1,80}$/.test(v))
-      .slice(0, 12);
+    let lines: RequestedLine[] = [];
+    if (ids.length) {
+      if (!env.SHOP_DB) return reply('Design lookup unavailable. Please try again.', 503);
+      const published = await publishedLines(env.SHOP_DB, ids, amounts);
+      if (!published) return reply('A selected design is no longer available. Please review your selection.', 400);
+      lines = published;
+    }
     let reserved = false;
     if (reserve) {
       try {
@@ -147,7 +171,7 @@ export async function handleForm(
           to: recipient,
           replyTo: email,
           subject: `Website enquiry from ${fullname.replace(/[\r\n]/g, ' ')}`,
-          text: `Enquiry: ${reference}\nStudio page: ${studio || 'None'}\nDesigns: ${ids.map((id) => 'TIA-' + id).join(', ') || 'General'}\nRequested consultation (Dubai): ${appointment || 'None'}\nName: ${fullname}\nEmail: ${email}\nPhone: ${phone}\n${project ? project + '\n' : ''}Message: ${message}`,
+          text: `Enquiry: ${reference}\nStudio page: ${studio || 'None'}\nDesigns: ${lineSummary(lines)}\nRequested consultation (Dubai): ${appointment || 'None'}\nName: ${fullname}\nEmail: ${email}\nPhone: ${phone}\n${project ? project + '\n' : ''}Message: ${message}`,
         }),
         new Promise<never>((_, reject) => {
           timer = setTimeout(() => reject(new Error('Email deadline exceeded')), 15000);
@@ -166,7 +190,7 @@ export async function handleForm(
       clearTimeout(timer);
     }
     if (accepted)
-      await accepted(reference, ids, appointment || null, studio).catch(() =>
+      await accepted(reference, lines, appointment || null, studio).catch(() =>
         console.error('Accepted enquiry missing from dashboard', reference),
       );
     return reply('Thank you! Your message has been sent.');

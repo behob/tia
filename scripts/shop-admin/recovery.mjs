@@ -19,10 +19,15 @@ const cli = (...args) =>
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'ignore'],
   });
-const config = JSON.parse(readFileSync('wrangler.json'));
-assert.equal(config.name, 'tia');
-assert.equal(config.r2_buckets[0].bucket_name, 'tia-shop-media');
-assert.equal(config.d1_databases[0].database_name, 'tia-shop');
+const staging = process.argv[2] === '--staging';
+assert(verify || staging || !process.argv[2], 'Use --staging or omit for production');
+const fileName = staging ? 'wrangler.staging.json' : 'wrangler.json';
+const config = JSON.parse(readFileSync(fileName));
+const suffix = staging ? '-staging' : '';
+assert.equal(config.name, 'tia' + suffix);
+const bucket = 'tia-shop-media' + suffix;
+assert.equal(config.r2_buckets[0].bucket_name, bucket);
+assert.equal(config.d1_databases[0].database_name, 'tia-shop' + suffix);
 const read = (f) => JSON.parse(readFileSync(f, 'utf8'));
 const originals = read('src/lib/blog/originals.json');
 const designs = readFileSync('scripts/shop-admin/designs.sha256', 'utf8')
@@ -36,7 +41,7 @@ if (!verify) {
   const { accounts } = JSON.parse(cli('whoami', '--json'));
   assert.equal(accounts.length, 1, 'Select one Wrangler account');
   const auth = JSON.parse(cli('auth', 'token', '--json')).token;
-  const base = 'https://api.cloudflare.com/client/v4/accounts/' + accounts[0].id + '/r2/buckets/tia-shop-media/objects';
+  const base = 'https://api.cloudflare.com/client/v4/accounts/' + accounts[0].id + '/r2/buckets/' + bucket + '/objects';
   async function get(suffix) {
     for (let attempt = 0; attempt < 4; attempt++) {
       const res = await fetch(base + suffix, {
@@ -50,7 +55,7 @@ if (!verify) {
     }
     throw Error('Storage unavailable');
   }
-  cli('d1', 'export', 'SHOP_DB', '--remote', '--output', file);
+  cli('d1', 'export', 'SHOP_DB', '-c', fileName, '--remote', '--output', file);
   const keys = {};
   let cursor = '';
   do {

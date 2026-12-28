@@ -1,5 +1,9 @@
 # TIA shop administration
 
+## Enquiry quantities
+
+Apply [migration 0021 before releasing the Worker](runbook.md#phase-49-rollout). CRM cards show the quantities and estimate at submission. Later catalogue price changes do not update this snapshot. Older enquiries have no snapshot. Use the original correspondence to confirm older quantities. The new column stores design IDs, counts and unit prices only.
+
 Use the [local staff rehearsal](phase-31.md) to practise follow-up with synthetic records. Keep training data out of the hosted editor.
 
 The hosted editor lives at `/admin/` on the TIA Worker. Only identities allowed by the dedicated Cloudflare Access application should receive its signed assertion. The admin page, uploads, private previews and editing API require that assertion. Use one application for this path and its children, with a dedicated audience. Keep existing bot protection, Turnstile and all public form settings in place.

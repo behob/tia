@@ -8,18 +8,21 @@ import { checkVariants, discoveryQueries } from './shop-admin/discovery.mjs';
 import { readOnlyPage } from './read-only-page.mjs';
 import { checkHomeKeyboard } from './home-keyboard.mjs';
 import { checkSharedRecovery } from './shop-admin/shared-recovery.mjs';
+import { checkEnquiryRelease } from './shop-admin/enquiry-release.mjs';
 import { checkBathroomResults } from './filter-readiness.mjs';
 
-const [revision, localOrigin] = process.argv.slice(2);
+const [revision, target] = process.argv.slice(2);
+const staging = target === '--staging';
+const localOrigin = staging ? undefined : target;
 const site = 'https://tiadecors.com';
 if (revision === 'local') assert.match(localOrigin, /^http:\/\/127\.0\.0\.1:\d+$/);
 else {
   assert.match(revision ?? '', /^[a-f0-9]{40}$/, 'Supply the released SHA or local http://127.0.0.1:PORT');
   assert(!localOrigin);
 }
-const base = localOrigin || site;
+const base = staging ? 'https://tia-staging.b2bijith.workers.dev' : localOrigin || site;
 const capturedAt = new Date().toISOString();
-const stem = '.astro/outcomes/' + revision + '-' + capturedAt.replaceAll(':', '-');
+const stem = '.astro/outcomes/' + (staging ? 'staging-' : '') + revision + '-' + capturedAt.replaceAll(':', '-');
 mkdirSync('.astro/outcomes', { recursive: true });
 async function get(path) {
   const response = await fetch(base + path, { redirect: 'manual', signal: AbortSignal.timeout(30000) });
@@ -56,6 +59,7 @@ const photos = [],
 const browser = await chromium.launch();
 const journeys = {};
 try {
+  journeys.enquiries = await checkEnquiryRelease(browser, base);
   await checkHomeKeyboard(browser, base);
   journeys.homeKeyboard = true;
   journeys.sharedBoard = await checkSharedRecovery(browser, base);

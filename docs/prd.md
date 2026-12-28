@@ -1,5 +1,21 @@
 # Product requirements
 
+## Phase 52
+
+Check enquiry isolation, quantities, WhatsApp recovery and search at 320, 390 and 1440 px. Test delivery failures, retries, accepted email and stored quantities with local fixtures only. Candidate and live checks use same-origin GET requests and aggregate results. Never record form details or draft URLs in release reports.
+
+## Phases 50 and 51
+
+Reopening an unchanged WhatsApp request preserves intent and details. Before replacing an edited draft, offer resume, explicit discard or cancellation. Keep the draft in this tab where available and on the current page if storage fails. Quick quotes share selection and structured project fields only. Visitors review the outgoing text before leaving.
+
+Search links identify listed projects by the same section and number as their portfolio cards. Use existing category and date for the separate legacy project. Include pricing and privacy while preserving the catalogue search handoff.
+
+## Phases 48 and 49
+
+A new selection starts with its own project details and consultation time. Returning to the same draft restores available values. Visitors can review, edit or clear collapsed details. Keep appointments and private messages out of storage and shared links.
+
+Saving a new design from its detail page uses the selected quantity. Existing board quantities stay intact. Both enquiry forms carry up to 12 distinct published designs with independent quantities of 1–100. Changing notes must preserve counts. Staff receive the ordered quantities and published estimate in email and CRM, including any unpriced lines.
+
 ## Phase 47
 
 Release checks must exercise visible keyboard focus, board recovery, equivalent catalogue searches and empty results on a local candidate and on the expected live revision. Synthetic browser traffic must not submit enquiries or analytics. Keep functional evidence separate from aggregate business outcomes and compare only complete Dubai reporting periods.

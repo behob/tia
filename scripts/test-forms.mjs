@@ -69,7 +69,20 @@ assert.equal(
 assert.match(calls[1][1].text, /Installation area: Marina/);
 reset();
 const save = async (...args) => accepted.push(args);
-const consult = { ...valid, appointment: '2099-01-01T10:30', designs: '1,design-abc,wrong!' };
+const consult = { ...valid, appointment: '2099-01-01T10:30' };
+for (const [designs, quantities] of [
+  ['1,design-abc,wrong!', '1,2,3'],
+  ['1,1', '1,2'],
+  ['1', ''],
+  ['1,2', '1'],
+  ['1', '0'],
+  ['1', '101'],
+  ['1', '2.5'],
+  ['', '1'],
+  ['1', ['2']],
+  ['1', '01'],
+])
+  assert.equal((await handleForm(request({ ...valid, designs, quantities }), env, mock, save)).status, 400);
 for (const appointment of ['2000-01-01T13:00', '2099-02-30T12:00', 'bad'])
   assert.equal((await handleForm(request({ ...consult, appointment }), env, mock, save)).status, 400);
 for (const send of [
@@ -87,7 +100,7 @@ for (const send of [
 assert.equal(accepted.length, 0);
 reset();
 assert.equal((await handleForm(request(consult), env, mock, save)).status, 200);
-assert.deepEqual(accepted, [[accepted[0][0], ['1', 'design-abc'], consult.appointment, null]]);
+assert.deepEqual(accepted, [[accepted[0][0], [], consult.appointment, null]]);
 assert(calls[1][1].text.includes(consult.appointment));
 assert(calls[1][1].text.startsWith('Enquiry: ' + accepted[0][0] + '\n'));
 reset();

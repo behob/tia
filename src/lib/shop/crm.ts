@@ -24,6 +24,7 @@ export interface Card {
   cover: string | null;
   title: string | null;
   designs: string;
+  requested_lines: string | null;
   photos: string;
 }
 
@@ -32,7 +33,7 @@ export async function board(db: D1Database) {
   return (
     await db
       .prepare(
-        `SELECT plan.owner,plan.review,e.follow_up,e.lost_reason,e.reference,e.received,e.studio_path,
+      `SELECT plan.owner,plan.review,e.follow_up,e.lost_reason,e.reference,e.received,e.studio_path,e.requested_lines,
  (${quoteState.replaceAll('enquiries.', 'e.').replaceAll('quotation', 'e.quotation')}) AS quote_state,
  (SELECT expires FROM studio_quotes WHERE reference=e.reference ORDER BY version DESC LIMIT 1) expires,e.source,e.status,e.revision,e.designs,
  c.name,c.phone,c.location,c.brief,coalesce(c.design,'') design,
