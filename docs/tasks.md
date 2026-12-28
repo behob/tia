@@ -2,7 +2,15 @@
 
 ## Production and next phases
 
-Verified through Phase 47 at `2afb93a` on 28 December 2026 (Dubai). Earlier notes describe individual implementation sessions. Phase 31 staff acceptance remains pending.
+Deployed through Phase 52 at `6d58498` on 28 December 2026 (Dubai). Earlier notes describe individual implementation sessions. Phase 31 staff acceptance remains pending.
+
+[Live findings, reproduction steps and acceptance criteria for Phases 53–57](audit-phase-52.md)
+
+- [ ] 53 — Identify and reduce intermittent shop failures.
+- [ ] 54 — Recover failed searches and repair invalid selections.
+- [ ] 55 — Separate generated quote summaries from editable notes.
+- [ ] 56 — Isolate personal and shared full enquiry drafts.
+- [ ] 57 — Retain partial release evidence and verify the fixes.
 
 [Live findings, reproduction steps and acceptance criteria for Phases 48–52](audit-phase-47.md)
 
@@ -14,7 +22,7 @@ Verified through Phase 47 at `2afb93a` on 28 December 2026 (Dubai). Earlier note
 
 ### Phase 52 release verification
 
-The [isolated tests](../scripts/shop-admin/enquiry-lines.mjs) exercised exact browser submissions, failure, retry, duplicate protection, email and D1 at three widths. [Read-only journeys](../scripts/shop-admin/enquiry-release.mjs) passed locally. Staging restored on both sides of migration 0021. Follow [the release checks](runbook.md#phase-52-release-checks) for hosted results and promotion. No complete Dubai reporting period yet.
+The [isolated tests](../scripts/shop-admin/enquiry-lines.mjs) exercised exact browser submissions, failure, retry, duplicate protection, email and D1 at three widths. [Read-only journeys](../scripts/shop-admin/enquiry-release.mjs) passed locally. Both environments restored on both sides of migration 0021. See [release evidence and outstanding production 503s](phase-52.md). No complete Dubai reporting period yet.
 
 ### Phases 50 and 51 implemented locally
 

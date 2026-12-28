@@ -1,6 +1,8 @@
 # Project memory
 
-Production `2afb93a` verified through Phase 47 on 28 December 2026. Phases 48 through 52 prepared for release (shop cache 23). Staging restored before and after [migration 0021](runbook.md#phase-49-rollout). Verify production ledger and [release results](runbook.md#phase-52-release-checks) before marking live. Keep [Dubai reporting windows](phase-47.md) separate from functional checks.
+[Phases 53–57](audit-phase-52.md) prioritize shop 503s, recovery, conflicting quote text, same-tab full enquiry isolation and release checks. Root cause remains open.
+
+Production `6d58498` live through Phase 52 on 28 December 2026 (shop cache 23). Both D1 ledgers at 0021. [Release evidence](phase-52.md) includes intermittent production shop 503s requiring investigation. Keep [Dubai reporting windows](phase-47.md) separate from functional checks.
 
 [Phase 37](phase-37.md) adds `npm run audit:outcomes -- <full-sha>` for post-release checks. First reporting review due 26 January 2027 if coverage starts on 27 December.
 
