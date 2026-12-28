@@ -1,4 +1,5 @@
 ---
+import { shopTrace, unavailable } from '../../lib/shop/availability';
 import { mobileHeader } from '../../lib/pageHeader';
 import { env } from 'cloudflare:workers';
 import Layout from '../../layouts/Layout.astro';
@@ -11,22 +12,27 @@ import { PUBLIC_CACHE, shopEtag, notModified } from '../../lib/shop/http-cache';
 export const prerender = false;
 let visible: Awaited<ReturnType<typeof directory>>['visible'] = [];
 let categories: string[] = [];
+const trace = shopTrace('directory');
 try {
+  trace.begin('initialize');
   await ensureReady(env.SHOP_DB);
   if (Astro.request.headers.has('if-none-match')) {
+    trace.begin('revision');
     const current = await publicRevision(env.SHOP_DB);
     if (current !== null) {
       const cached = notModified(Astro.request, shopEtag('directory', current));
       if (cached) return cached;
     }
   }
+  trace.begin('items');
   const result = await directory(env.SHOP_DB);
   visible = result.visible;
   categories = result.categories;
   Astro.response.headers.set('Cache-Control', PUBLIC_CACHE);
   Astro.response.headers.set('ETag', shopEtag('directory', result.revision));
-} catch {
-  return new Response('Shop temporarily unavailable.', { status: 503, headers: { 'Cache-Control': 'no-store' } });
+} catch (error) {
+  trace.failed(error);
+  return unavailable();
 }
 ---
 

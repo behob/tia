@@ -1,6 +1,6 @@
 # Project memory
 
-[Phases 53–57](audit-phase-52.md) prioritize shop 503s, recovery, conflicting quote text, same-tab full enquiry isolation and release checks. Root cause remains open.
+[Phases 53–57](audit-phase-52.md) use shop cache 24 and no migrations. See [release checks](runbook.md#phase-57-release-checks). The original 503 cause remains unconfirmed.
 
 Production `6d58498` live through Phase 52 on 28 December 2026 (shop cache 23). Both D1 ledgers at 0021. [Release evidence](phase-52.md) includes intermittent production shop 503s requiring investigation. Keep [Dubai reporting windows](phase-47.md) separate from functional checks.
 

@@ -514,19 +514,40 @@ async function refresh() {
   if (grid) {
     const apply = browse(grid);
     const loading = grid.querySelector<HTMLElement>('#loading-index')!;
-    const timer = setTimeout(() => {
-      loading.hidden = false;
-    }, 400);
-    try {
-      apply(await loadCards());
-      performance.mark('shop-filters-ready');
-    } catch {
-      grid.removeAttribute('data-filtered');
-      loading.textContent = 'Live filters unavailable. Browse the designs below or reload to retry.';
-      loading.hidden = false;
-    } finally {
-      clearTimeout(timer);
+    const retry = document.createElement('button');
+    retry.type = 'button';
+    retry.textContent = 'Retry filters';
+    retry.hidden = true;
+    loading.insertAdjacentElement('afterend', retry);
+    async function attempt(restoring: boolean) {
+      retry.disabled = true;
+      loading.textContent = 'Loading all designs…';
+      const timer = setTimeout(() => {
+        loading.hidden = false;
+      }, 400);
+      try {
+        const index = await loadCards();
+        apply(index);
+        performance.mark('shop-filters-ready');
+        retry.remove();
+        if (restoring) {
+          const status = grid!.querySelector<HTMLElement>('.top-grid-content [role=status]')!;
+          status.tabIndex = -1;
+          status.textContent = 'Filters restored. ' + status.textContent;
+          status.focus({ preventScroll: true });
+        }
+      } catch {
+        loading.textContent = 'Live filters unavailable. Any designs shown are a preview, not verified matches.';
+        loading.hidden = false;
+        retry.hidden = false;
+        retry.disabled = false;
+        if (restoring) retry.focus();
+      } finally {
+        clearTimeout(timer);
+      }
     }
+    retry.onclick = () => void attempt(true);
+    await attempt(false);
     return;
   }
   const id = document.querySelector<HTMLElement>('[data-product]')?.dataset.product || '';

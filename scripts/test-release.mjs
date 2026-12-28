@@ -97,3 +97,86 @@ for (const [path, response] of [
   );
 }
 console.log('Studio release fixtures passed for both environments and seven failure cases.');
+
+const { runStages } = await import('./outcome-stages.mjs');
+const { shopTrace, unavailable } = await import('../src/lib/shop/availability.ts');
+const logs = [];
+const warn = console.warn;
+try {
+  console.warn = (entry) => logs.push(JSON.parse(entry));
+  for (const [operation, fault] of [
+    ['initialize', new Error('D1_ERROR private')],
+    ['items', new SyntaxError('private')],
+  ]) {
+    const trace = shopTrace('category');
+    trace.begin(operation);
+    trace.failed(fault);
+  }
+} finally {
+  console.warn = warn;
+}
+assert.deepEqual(
+  logs.map((r) => [r.operation, r.category]),
+  [
+    ['initialize', 'database'],
+    ['items', 'mapping'],
+  ],
+);
+assert(!JSON.stringify(logs).includes('private'));
+let snapshot;
+const fault = unavailable();
+assert.equal(fault.status, 503);
+assert.equal(fault.headers.get('cache-control'), 'no-store');
+assert.match(await fault.text(), /href="\/contact\/"/);
+assert.equal(
+  await runStages(
+    async () => {},
+    {
+      route: async () => assert.equal(fault.status, 200),
+      independent: async () => true,
+    },
+    (stages) => (snapshot = { ...stages }),
+  ),
+  false,
+);
+assert.deepEqual(snapshot, {
+  initialRevision: 'pass',
+  route: 'fail',
+  routeRevision: 'pass',
+  independent: 'pass',
+  finalRevision: 'pass',
+});
+let revisionChecks = 0;
+assert.equal(
+  await runStages(
+    async () => assert.equal(++revisionChecks, 1),
+    {
+      route: async () => assert.fail(),
+      independent: async () => true,
+    },
+    (stages) => (snapshot = { ...stages }),
+  ),
+  false,
+);
+assert.equal(snapshot.independent, 'skipped');
+assert.equal(snapshot.finalRevision, 'fail');
+
+// A rejected cold probe must not fan out to a second, healthy request.
+const { ensureInitialized } = await import('../src/lib/shop/availability.ts');
+const binding = {};
+const pending = Promise.withResolvers();
+const first = ensureInitialized(binding, () => pending.promise);
+let probes = 0;
+const second = ensureInitialized(binding, async () => {
+  probes++;
+});
+pending.reject(new Error('injected D1 failure'));
+await assert.rejects(first);
+await second;
+await ensureInitialized(binding, async () => {
+  probes++;
+});
+assert.equal(probes, 1);
+const { toProduct } = await import('../src/lib/shop/rows.ts');
+assert.throws(() => toProduct({ details: '{' }), SyntaxError);
+assert.equal(toProduct({ category: 'Bathroom', details: '{}' }).category, 'Bathroom');

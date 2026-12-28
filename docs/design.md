@@ -1,5 +1,9 @@
 # UI and UX direction
 
+## Shop recovery and notes
+
+Show Retry filters beside the preview warning and return keyboard focus to the results status after recovery. For an uncertain selection offer a new lookup. For invalid or withdrawn lines require explicit repair. Keep the board and typed notes intact. Show Notes (optional) on design requests with generated prices and quantities in the selection panel.
+
 ## WhatsApp drafts and site search
 
 Closing the preview keeps the draft. A changed request offers Resume previous draft, Discard and start new, or Cancel. Escape returns focus to the trigger. Show the exact text to be shared and explain which quick quote fields stay on the form.

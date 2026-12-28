@@ -66,7 +66,14 @@ export async function handleForm(
   const message = field('message');
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 320)
     return reply('Please provide a valid email address.', 400);
-  if (!fullname || !phone || !message || fullname.length > 100 || phone.length > 50 || message.length > 5000) {
+  if (
+    !fullname ||
+    !phone ||
+    (!ids.length && !message) ||
+    fullname.length > 100 ||
+    phone.length > 50 ||
+    message.length > 5000
+  ) {
     return reply('Please complete your name, phone number and message within the displayed limits.', 400);
   }
   const brief = [

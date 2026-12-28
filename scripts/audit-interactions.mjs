@@ -220,6 +220,9 @@ try {
     for (const text of await results.allTextContents()) assert(text.toLowerCase().includes('lighting'));
     await page.locator('#site-query').fill('zzzz-no-matching-title');
     assert(await page.locator('[data-search-empty]').isVisible());
+    await page.route('**/api/shop/catalogue?cards=1', (route) =>
+      route.fulfill({ json: { revision: 1, products: [{ id: 'example', name: 'Example', price: null }] } }),
+    );
     await page.goto(base + '/contact/?ref=TIA-example&quantity=4', { waitUntil: 'networkidle' });
     const draft = new URL(await page.locator('#enquiry .chat-fallback').getAttribute('href'));
     assert(await page.locator('#enquiry-name').evaluate((el) => el.getBoundingClientRect().bottom <= innerHeight));
@@ -233,7 +236,7 @@ try {
     await page.getByLabel('Full Name').fill('Test Visitor');
     await page.getByLabel('Phone *', { exact: true }).fill('+971500000000');
     await page.getByLabel('Email *', { exact: true }).fill('visitor@example.test');
-    await page.getByLabel('Message *', { exact: true }).fill('A local browser test.');
+    await page.getByLabel('Notes (optional)', { exact: true }).fill('A local browser test.');
     await page.getByRole('button', { name: 'Send Message' }).click();
     await page
       .getByRole('status')
@@ -625,7 +628,8 @@ try {
   await reducedPage.getByLabel('Quantity').fill('3');
   await reducedPage.getByRole('button', { name: 'Enquire About This Item' }).click();
   await reducedPage.waitForURL('**/contact/?topic=*#enquiry');
-  assert((await reducedPage.locator('#enquiry-message').inputValue()).includes(name + ' (quantity 3)'));
+  assert.equal(await reducedPage.locator('#enquiry-message').inputValue(), '');
+  assert.equal(await reducedPage.locator('#enquiry [name=quantities]').inputValue(), '3');
   // Include noindex archive variants and utility pages, skipping redirect stubs.
   const scanRoutes = readdirSync(root, { recursive: true })
     .filter(

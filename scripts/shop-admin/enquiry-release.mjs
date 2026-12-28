@@ -63,9 +63,55 @@ export async function checkEnquiryRelease(browser, base) {
       await close();
       await page.locator('#board-contact').click();
       await page.locator('#enquiry [data-lines] select').first().waitFor();
+      assert.equal(await page.locator('#enquiry-message').inputValue(), '');
       await page.locator('#enquiry-message').fill('Edited note');
       assert.equal(await page.locator('#enquiry [name=designs]').inputValue(), ids);
       assert.equal(await page.locator('#enquiry [name=quantities]').inputValue(), '3,2');
+      step = 'notes';
+      const note = page.locator('#enquiry-message');
+      const qty = page.locator('#enquiry [data-lines] select').last();
+      const ready = () => page.locator('#enquiry [data-send]:enabled').waitFor();
+      await ready();
+      for (const edit of ['Edited note appended', 'Before Edited note appended', 'Replacement', '']) {
+        await note.fill(edit);
+        await qty.selectOption('4');
+        assert.equal(await note.inputValue(), edit);
+        for (const target of ['#contact-chat', '#enquiry .chat-fallback']) {
+          const draft = new URL(await page.locator(target).getAttribute('href')).searchParams.get('text');
+          assert(draft.includes('× 4') && !draft.includes('× 2'));
+        }
+        await qty.selectOption('2');
+        assert.equal(await note.inputValue(), edit);
+      }
+      step = 'full draft';
+      const shared = page.url();
+      assert.equal(new URL(shared).searchParams.get('source'), 'shared');
+      const personal = shared.replace('source=shared', 'source=personal');
+      const location = page.locator('#enquiry [name=area]');
+      for (const [url, value, previous] of [
+        [personal, 'Private district', ''],
+        [shared, 'Shared district', ''],
+        [personal, 'Private district', 'Private district'],
+        [shared, 'Shared district', 'Shared district'],
+      ]) {
+        await page.goto(url);
+        await ready();
+        assert.equal(await location.inputValue(), previous);
+        for (const target of ['#contact-chat', '#enquiry .chat-fallback']) {
+          const draft = new URL(await page.locator(target).getAttribute('href')).searchParams.get('text');
+          assert(!draft.includes(value === 'Private district' ? 'Shared district' : 'Private district'));
+        }
+        if (!previous) {
+          await page.locator('#enquiry [data-brief] summary').click();
+          await location.fill(value);
+        }
+      }
+      await page.reload();
+      await ready();
+      assert.equal(await location.inputValue(), 'Shared district');
+      await page.goBack();
+      await ready();
+      assert.equal(await location.inputValue(), 'Private district');
       step = 'search';
       await page.goto(base + '/search/');
       const search = page.locator('#site-query');

@@ -6,11 +6,13 @@ Deployed through Phase 52 at `6d58498` on 28 December 2026 (Dubai). Earlier note
 
 [Live findings, reproduction steps and acceptance criteria for Phases 53–57](audit-phase-52.md)
 
-- [ ] 53 — Identify and reduce intermittent shop failures.
-- [ ] 54 — Recover failed searches and repair invalid selections.
-- [ ] 55 — Separate generated quote summaries from editable notes.
-- [ ] 56 — Isolate personal and shared full enquiry drafts.
-- [ ] 57 — Retain partial release evidence and verify the fixes.
+- [ ] 53 — Isolated concurrent initialization failures and instrumented public reads. Confirm the original cause from live events.
+- [x] 54 — Recover failed searches and repair invalid selections.
+- [x] 55 — Separate generated quote summaries from editable notes.
+- [x] 56 — Isolate personal and shared full enquiry drafts.
+- [ ] 57 — Stage reports and injected failures tested locally. Verify [both environments](runbook.md#phase-57-release-checks) before closing.
+
+The incident window on 28 December 2026 from 00:56 to 01:04 UTC had 928 D1 reads and 484,764 rows read in WEUR. Mean batch time was 0.78 ms. All 1,023 query records had an empty error dimension. This does not explain the 16 HTTP 503s or rule out transport failures. A local injected cold probe rejection is isolated from a concurrent successful read. No automatic retries were added. Review full Dubai reporting on 28 January 2027.
 
 [Live findings, reproduction steps and acceptance criteria for Phases 48–52](audit-phase-47.md)
 

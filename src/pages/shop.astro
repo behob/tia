@@ -1,4 +1,5 @@
 ---
+import { shopTrace } from '../lib/shop/availability';
 import DesignBoard from '../components/sections/DesignBoard.astro';
 import { mobileHeader } from '../lib/pageHeader';
 import { env } from 'cloudflare:workers';
@@ -31,28 +32,32 @@ let shop: Awaited<ReturnType<typeof catalogueFirstPage>> | null = null;
 let categories: { name: string; count?: number }[] = [...new Set(products.map((p) => p.data.category))].map((name) => ({
   name,
 }));
+const trace = shopTrace('shop');
 try {
   // Snapshot builds prerender this page for the offline audits; keep them
   // deterministic by rendering the static collection there (as with the
   // blog snapshot routes) instead of whatever the local D1 happens to hold.
   if (import.meta.env.MODE === 'snapshot') throw new Error('Snapshot build.');
+  trace.begin('initialize');
   await ensureReady(env.SHOP_DB);
   if (Astro.request.headers.has('if-none-match')) {
+    trace.begin('revision');
     const revision = await publishedShopRevision(env.SHOP_DB);
     if (revision !== null) {
       const cached = notModified(Astro.request, shopEtag('shop-page', revision), security);
       if (cached) return cached;
     }
   }
+  trace.begin('items');
   const first = await catalogueFirstPage(env.SHOP_DB, PAGE_SIZE);
-  if (first.total > 0) {
-    shop = first;
-    categories = first.categories.sort((a, b) => a.name.localeCompare(b.name));
-  }
-} catch {
+  if (!first.total) throw new Error('Shop catalogue is not initialised.');
+  shop = first;
+  categories = first.categories.sort((a, b) => a.name.localeCompare(b.name));
+} catch (error) {
+  if (import.meta.env.MODE !== 'snapshot') trace.failed(error);
   shop = null;
 }
-Astro.response.headers.set('Cache-Control', PUBLIC_CACHE);
+Astro.response.headers.set('Cache-Control', shop ? PUBLIC_CACHE : 'no-store');
 if (shop) Astro.response.headers.set('ETag', shopEtag('shop-page', shop.revision));
 for (const [name, value] of Object.entries(security)) Astro.response.headers.set(name, value);
 const pages = shop ? Math.ceil(shop.total / PAGE_SIZE) : 0;

@@ -1,5 +1,11 @@
 # Project architecture
 
+## Phases 53–57
+
+Shop cache version 24. Cache only completed initialization per D1 binding. A failed cold probe must not reject another request's healthy read. The guarded seed transaction still arbitrates concurrent imports. No application retries or publication caches. The public shop emits bounded [read failures](../src/lib/shop/availability.ts) per operation, distinguishing fallback HTTP 200 from HTTP 503. Fallback HTML is no-store.
+
+The full enquiry uses an allowlisted board source in its tab draft key. Legacy links use a neutral key. Source never authorizes access. Catalogue confirmation and Turnstile independently gate submission. Only verified lines generate totals. A separate notes field stays in memory. [Outcome stages](../scripts/outcome-stages.mjs) persist aggregate results after each check, recheck revision on failure and always finish with revision verification.
+
 ## Phase 52
 
 [Release enquiries](../scripts/shop-admin/enquiry-release.mjs) run in fresh read-only browser contexts per width. Failures expose only the step and viewport. The isolated shop suite replays the browser request body through the mail handler with temporary D1, mock verification and a mock mail provider. Separate staging and production reports check the build revision before and after sampling.

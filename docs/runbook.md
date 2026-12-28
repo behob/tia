@@ -1,5 +1,9 @@
 # Runbook: environments, deploys and rollback
 
+## Phase 57 release checks
+
+Use the Phase 52 deployment sequence without migrations. Run `node scripts/shop-admin/availability.mjs <sha> staging` and repeat with `production`. Six rounds of ten GETs distinguish invalid responses and fallback pages from server errors. Preserve first-attempt outcome JSON separately from diagnostics. Check Worker logs for `shop-read` by release, operation, category and outcome. Compare against HTTP 5xx and D1 query errors, region, rows read and batch duration over matching UTC windows. Do not export visitor URLs or raw exceptions.
+
 Updated 20 December 2026. Read [shop administration](shop-admin.md) before any database or media change.
 
 ## Environments

@@ -149,7 +149,13 @@ function update() {
   }
   contact.hidden = copy.disabled = !ids.length;
   contact.href =
-    '/contact/?designs=' + ids.join(',') + '&qty=' + ids.map((id) => quantities.get(id) || 1).join(',') + '#enquiry';
+    '/contact/?designs=' +
+    ids.join(',') +
+    '&qty=' +
+    ids.map((id) => quantities.get(id) || 1).join(',') +
+    '&source=' +
+    (browsingRecent ? 'recent' : shared.length ? 'shared' : 'personal') +
+    '#enquiry';
   link.hidden = true;
   link.value = boardLink(ids, quantities, !panel.hidden);
   find('import-board').hidden = !shared.length || !ids.length;
@@ -395,6 +401,10 @@ if (grid)
 function incoming() {
   const hash = new URLSearchParams(location.hash.slice(1));
   const comparison = hash.has('compare');
+  if (location.hash === '#my-board') {
+    void openBoard();
+    return;
+  }
   const ids = parse(hash.get(comparison ? 'compare' : 'board') || '').slice(0, comparison ? 3 : 12);
   const amounts = (hash.get('qty') || '').split(',');
   if (ids.length) {

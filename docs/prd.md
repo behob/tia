@@ -1,5 +1,9 @@
 # Product requirements
 
+## Phases 53–57
+
+Follow the [Phase 52 audit](audit-phase-52.md) for acceptance. Recover filters in place and distinguish a failed lookup from a withdrawn design. Confirm all lines before enabling quote handoffs. Keep notes optional for structured requests and require a message for general enquiries. Isolate full forms by source, design order and quantities. Count shop fallbacks separately from failures and keep independent release results even when a check fails.
+
 ## Phase 52
 
 Check enquiry isolation, quantities, WhatsApp recovery and search at 320, 390 and 1440 px. Test delivery failures, retries, accepted email and stored quantities with local fixtures only. Candidate and live checks use same-origin GET requests and aggregate results. Never record form details or draft URLs in release reports.

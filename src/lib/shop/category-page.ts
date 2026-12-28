@@ -1,3 +1,4 @@
+import type { shopTrace } from './availability';
 import { landings, pathFor } from './landings';
 import { ensureReady } from './store';
 import { categoryItems, shopTaxonomy, type TaxonomyRow } from './public-rows';
@@ -56,6 +57,7 @@ function summarise(rows: TaxonomyRow[]) {
 // 404/304/redirect outcomes so routes stay thin; drafts and unknown or
 // empty taxonomy never produce an ETag or a 304.
 export async function loadCategoryPage(
+  trace: ReturnType<typeof shopTrace>,
   db: D1Database,
   request: Request,
   url: URL,
@@ -63,9 +65,12 @@ export async function loadCategoryPage(
   categoryParam: string | undefined,
   subcategoryParam?: string,
 ): Promise<CategoryPageData | Response> {
+  trace.begin('initialize');
   await ensureReady(db);
+  trace.begin('taxonomy');
   const { revision, rows } = await shopTaxonomy(db);
   const categories = [...new Set(rows.map((row) => row.category))];
+  trace.begin('landings');
   const saved = await landings(db);
   const selected = saved.find((r) => r.path === url.pathname || r.aliases.includes(url.pathname));
   const parent = saved.find((r) => !r.collection && r.path === '/shop/category/' + categoryParam + '/');
@@ -107,6 +112,7 @@ export async function loadCategoryPage(
     if (cached) return cached;
   }
 
+  trace.begin('items');
   const { products, revision: itemsRevision } = await categoryItems(
     db,
     category,

@@ -1,3 +1,4 @@
+import { ensureInitialized } from './availability';
 import { allLandings, conflicts, storeLanding } from './landings';
 import { z } from 'astro/zod';
 import { products } from '../../data/products';
@@ -59,21 +60,8 @@ export async function catalogue(db: D1Database, admin = false): Promise<Catalogu
   await ensureReady(db);
   return readRows(db, admin);
 }
-// Memoise readiness per isolate: once the catalogue tables exist they stay
-// ready, so repeat requests skip the probe query. The promise itself is
-// cached (concurrent callers share one initialisation) and evicted on
-// rejection so a transient failure does not poison the isolate.
-const readyByDb = new WeakMap<D1Database, Promise<void>>();
-export function ensureReady(db: D1Database): Promise<void> {
-  let pending = readyByDb.get(db);
-  if (!pending) {
-    pending = initializeIfNeeded(db);
-    readyByDb.set(db, pending);
-    pending.catch(() => {
-      if (readyByDb.get(db) === pending) readyByDb.delete(db);
-    });
-  }
-  return pending;
+export function ensureReady(db: D1Database) {
+  return ensureInitialized(db, initializeIfNeeded);
 }
 async function initializeIfNeeded(db: D1Database) {
   if (await db.prepare('SELECT id FROM shop_state WHERE id=1').first()) return;

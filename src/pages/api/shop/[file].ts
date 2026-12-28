@@ -1,3 +1,4 @@
+import { shopTrace } from '../../../lib/shop/availability';
 import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
 import { publicCatalogue, publicRevision } from '../../../lib/shop/public-rows';
@@ -12,30 +13,37 @@ export const GET: APIRoute = async ({ params, url, request }) => {
     'Strict-Transport-Security': 'max-age=86400',
   });
   const missing = () => new Response(null, { status: 404, headers });
+  const trace = shopTrace('catalogue');
   try {
     const imageMatch = /^([a-f0-9-]{36})(-sm)?\.webp$/.exec(file);
     if (file !== 'catalogue' && !imageMatch) return missing();
     // Uploaded images stay private and uncacheable; only the public
     // catalogue JSON revalidates.
+    trace.begin('media');
     if (file !== 'catalogue')
       return await imageResponse(env.SHOP_DB, env.SHOP_MEDIA, imageMatch![1], headers, false, !!imageMatch![2]);
+    trace.begin('initialize');
     await ensureReady(env.SHOP_DB);
     const item = url.searchParams.get('item');
     const cards = url.searchParams.has('cards');
     const variant = item ? 'item-' + encodeURIComponent(item) : cards ? 'cards' : 'catalogue';
     if (request.headers.has('if-none-match')) {
+      trace.begin('revision');
       const revision = await publicRevision(env.SHOP_DB, item || undefined);
       if (revision !== null) {
         const cached = notModified(request, shopEtag(variant, revision), headers);
         if (cached) return cached;
       }
     }
+    trace.begin('items');
     const result = await publicCatalogue(env.SHOP_DB, item, cards);
     if (!result) return missing();
     headers.set('Cache-Control', PUBLIC_CACHE);
     headers.set('ETag', shopEtag(variant, result.revision));
     return Response.json(result, { headers });
-  } catch {
+  } catch (error) {
+    headers.set('Cache-Control', 'no-store');
+    trace.failed(error);
     return new Response(null, { status: 503, headers });
   }
 };

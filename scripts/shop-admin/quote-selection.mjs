@@ -63,7 +63,7 @@ export async function checkQuoteSelection(browser, base) {
     await page.locator('#comparison table').waitFor();
     await page.locator('#comparison-quote').click();
     assert.equal(await refs.inputValue(), pair);
-    assert.match(await message.inputValue(), total);
+    assert.equal(await message.inputValue(), '');
     assert.match(await page.locator('.quote-context').innerText(), total);
     await page.locator('#quote-close').click();
     assert(await page.locator('#comparison-quote').evaluate((el) => el === document.activeElement));
@@ -89,7 +89,8 @@ export async function checkQuoteSelection(browser, base) {
   await escape();
   await qty.selectOption('2');
   await quote.click();
-  assert.match(await message.inputValue(), /× 2/);
+  assert.equal(await message.inputValue(), '');
+  assert.equal(await page.locator('#quote [data-lines] select').first().inputValue(), '2');
   await escape();
   await qty.selectOption('3');
   await quote.click();
@@ -99,7 +100,7 @@ export async function checkQuoteSelection(browser, base) {
   const notes = ['first private note', 'second private note'];
   for (const [index, note] of notes.entries()) {
     await quick.nth(index).click();
-    assert((await message.inputValue()).includes(ids[index]));
+    assert.equal(await refs.inputValue(), ids[index]);
     await message.fill(note);
     await escape();
   }
@@ -128,11 +129,11 @@ export async function checkQuoteSelection(browser, base) {
   await page.locator('#quote .form-feedback.success').waitFor();
   await escape();
   await quick.first().click();
-  assert((await message.inputValue()).includes(ids[0]));
+  assert.equal(await message.inputValue(), '');
   await escape();
   await board.click();
   await page.locator('#board-contact').click();
-  await page.waitForFunction(() => document.querySelector('#enquiry-message')?.value.includes('35,350'));
+  await page.waitForFunction(() => document.querySelector('#enquiry [data-estimate]')?.textContent.includes('35,350'));
   assert.equal(await page.locator('#enquiry [name=designs]').inputValue(), pair);
   assert.match(new URL(await page.locator('#contact-chat').getAttribute('href')).searchParams.get('text'), total);
   await page.goto(base + '/shop/#board=' + pair + '&qty=8,2');

@@ -76,7 +76,13 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
   <fieldset data-selection hidden>
     <legend>Requested quantities</legend>
     <div data-lines></div>
-    <p data-estimate role="status"></p>
+    <p data-estimate role="status" tabindex="-1"></p>
+    <div data-repair hidden>
+      <button type="button" data-retry>Retry lookup</button>
+      <button type="button" data-remove>Remove unavailable designs</button>
+      <a href="/shop/#my-board">Return to board</a>
+      <button type="button" data-start>Start over</button>
+    </div>
     <small>Changes here apply to this enquiry only. The studio will confirm final pricing.</small>
   </fieldset>
   {(id === 'quote' || Astro.url.pathname.replace(/\/$/, '') === '/contact') && <ProjectBrief />}
@@ -88,12 +94,12 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
     <button type="button" data-clear-time>Clear appointment</button>
   </details>
   <div class="form-group mt-10" data-turnstile-key={siteKey ?? ''}></div>
-  <div class="form-group mt-10">
+  <fieldset data-send class="form-group mt-10">
     <button type="submit" class="tl-primary-btn"
       >{id === 'quote' ? 'Send quote request' : 'Send Message'}
       <span class="icon"><i class="fa-regular fa-arrow-right" aria-hidden="true"></i></span></button
     >
-  </div>
+  </fieldset>
   <p><a href="/privacy/"><u>How we use your details</u></a></p>
   <FormFeedback />
   {
@@ -154,26 +160,22 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
       ids.every((id) => /^[a-z0-9-]{1,80}$/.test(id)) &&
       values.length === ids.length &&
       values.every((value) => String(quantity(value)) === value);
-    if (!valid) {
-      form.querySelector('textarea')!.setCustomValidity('This selection is invalid. Reopen it from the design board.');
-      form.querySelector<HTMLElement>('[data-selection]')!.hidden = false;
-      form.querySelector<HTMLElement>('[data-estimate]')!.textContent =
-        'Invalid selection. Reopen your board or start a new enquiry.';
-    } else {
-      const amounts = ids.map((_, i) => quantity(values[i]));
-      const lines = ids.map((id, i) => 'TIA-' + id + ' × ' + amounts[i]);
-      const text = board
-        ? 'I would like to discuss these designs:\n' + lines.join('\n') + '\n'
-        : (topic
-            ? 'I would like to enquire about ' + topic + (ids.length ? ' (quantity ' + amounts[0] + ')' : '') + '.\n'
-            : '') + (ids.length ? 'Reference: ' + ref + '\n' : '');
-      enquiry(form)({
-        origin: board ? 'contact-board' : location.pathname + source.value + (ids.length ? '' : topic),
-        ids,
-        amounts,
-        text,
-      });
-    }
+    const sourceName = params.get('source') || '';
+    const origin = ['shared', 'personal', 'recent'].includes(sourceName) ? sourceName : 'neutral';
+    const keep = ids
+      .map((id, i) => ({ id, value: values[i] }))
+      .filter(
+        ({ id, value }, i) =>
+          /^[a-z0-9-]{1,80}$/.test(id) && ids.indexOf(id) === i && value && String(quantity(value)) === value,
+      )
+      .slice(0, 12);
+    enquiry(form)({
+      origin: board ? 'contact-board-' + origin : location.pathname + source.value + (ids.length ? '' : topic),
+      ids: keep.map((line) => line.id),
+      amounts: keep.map((line) => quantity(line.value)),
+      invalid: !valid || (params.has('ref') && !board && !ids.length) || board === '',
+      text: !board && !ids.length && topic ? 'I would like to enquire about ' + topic + '.\n' : '',
+    });
   }
 </script>
 <style>
@@ -205,6 +207,16 @@ const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
     border: 1px solid #887b6b;
     border-radius: 6px;
     padding: 6px;
+  }
+  [data-repair] :is(button, a) {
+    display: inline-block;
+    padding: 12px 8px;
+    background: transparent;
+    color: inherit;
+    text-decoration: underline;
+  }
+  [data-repair] button[hidden] {
+    display: none;
   }
   [data-clear-time] {
     background: transparent;

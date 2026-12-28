@@ -1,3 +1,4 @@
+import { shopTrace } from '../lib/shop/availability';
 import { landings, pathFor } from '../lib/shop/landings';
 import { env } from 'cloudflare:workers';
 import type { APIRoute } from 'astro';
@@ -9,15 +10,19 @@ import { PUBLIC_CACHE, shopEtag, notModified } from '../lib/shop/http-cache';
 
 export const prerender = false;
 export const GET: APIRoute = async ({ site, request }) => {
+  const trace = shopTrace('sitemap');
   try {
+    trace.begin('initialize');
     await ensureReady(env.SHOP_DB);
     if (request.headers.has('if-none-match')) {
+      trace.begin('revision');
       const revision = await publicRevision(env.SHOP_DB);
       if (revision !== null) {
         const cached = notModified(request, shopEtag('sitemap', revision));
         if (cached) return cached;
       }
     }
+    trace.begin('items');
     const { revision, ids, taxonomy } = await shopSitemap(env.SHOP_DB);
     // Every published product belongs here, including the original numeric
     // items and slugs that start with a digit (e.g. 3d-wall-panel-…).
@@ -26,6 +31,7 @@ export const GET: APIRoute = async ({ site, request }) => {
     // the indexability threshold (they serve noindex,follow instead).
     const categoryTotals = new Map<string, number>();
     for (const row of taxonomy) categoryTotals.set(row.category, (categoryTotals.get(row.category) ?? 0) + row.total);
+    trace.begin('landings');
     const saved = await landings(env.SHOP_DB);
     const landing = [
       ...[...categoryTotals]
@@ -60,7 +66,8 @@ export const GET: APIRoute = async ({ site, request }) => {
         },
       },
     );
-  } catch {
+  } catch (error) {
+    trace.failed(error);
     return new Response(null, { status: 503, headers: { 'Cache-Control': 'no-store' } });
   }
 };

@@ -506,10 +506,16 @@ try {
   await checkDiscovery(browser, base, sitemap);
   await checkSharedRecovery(browser, base);
   const blocked = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  await blocked.context().route('**/api/conversion', (route) => route.fulfill({ status: 204 }));
   await blocked.route('**/api/shop/catalogue?cards=1', (route) => route.abort());
   await blocked.goto(base + '/shop/?category=Bathroom');
   await assert.rejects(checkBathroomResults(blocked), /Live filters unavailable/);
   await blocked.unrouteAll();
+  const retryFilters = blocked.getByRole('button', { name: 'Retry filters' });
+  await retryFilters.press('Enter');
+  await checkBathroomResults(blocked);
+  assert.equal(await retryFilters.count(), 0);
+  assert.equal(new URL(blocked.url()).searchParams.get('category'), 'Bathroom');
   for (const width of [390, 1440]) {
     await blocked.setViewportSize({ width, height: width === 390 ? 844 : 900 });
     await blocked.reload();
@@ -517,6 +523,39 @@ try {
     assert.equal(await blocked.locator('.library-title h2').innerText(), 'Bathroom');
     await blocked.screenshot({ path: '.astro/filtered-' + width + '.jpg' });
   }
+  await blocked.setViewportSize({ width: 320, height: 780 });
+  const known = 'design-pebble-bathroom-vanity-01001';
+  const broken = base + '/contact/?designs=' + known + ',missing-design&qty=3';
+  await blocked.goto(broken);
+  const repairForm = blocked.locator('#enquiry');
+  const notes = repairForm.locator('textarea');
+  await notes.fill('Retain these notes');
+  assert(await repairForm.locator('[type=submit]').isDisabled());
+  await repairForm.locator('[data-remove]').click();
+  await repairForm.locator('[data-send]:enabled').waitFor();
+  assert.equal(await notes.inputValue(), 'Retain these notes');
+  assert.equal(await repairForm.locator('[name=designs]').inputValue(), known);
+  await blocked.route('**/api/shop/catalogue?cards=1', async (route) => {
+    await delay(500);
+    await route.fulfill({ status: 503 });
+  });
+  await blocked.goto(broken + ',2');
+  await notes.fill('Retain withdrawal note');
+  await repairForm.locator('[data-retry]').waitFor();
+  assert.equal(await blocked.locator('#contact-chat').getAttribute('href'), null);
+  await blocked.unrouteAll();
+  await repairForm.locator('[data-retry]').press('Enter');
+  await repairForm.locator('[data-remove]').waitFor();
+  assert(await repairForm.locator('[type=submit]').isDisabled());
+  await repairForm.locator('[data-remove]').click();
+  await repairForm.locator('[data-send]:enabled').waitFor();
+  assert.equal(await notes.inputValue(), 'Retain withdrawal note');
+  assert.equal(await repairForm.locator('[name=quantities]').inputValue(), '3');
+  assert(!(await blocked.locator('#contact-chat').getAttribute('href')).includes('missing-design'));
+  await blocked.goto(broken);
+  await repairForm.locator('[data-start]').click();
+  assert(await notes.evaluate((el) => el.required));
+  assert.equal(await repairForm.locator('[name=designs]').inputValue(), '');
   await blocked.close();
   const attribution = await browser.newPage();
   const signals = [];
@@ -559,7 +598,13 @@ try {
   await journey.locator('.sticky-enquire').tap();
   await journey.locator('#quote:visible').waitFor();
   assert.equal(await journey.locator('#quote [name=designs]').inputValue(), design);
-  assert.match(await journey.locator('#quote-message').inputValue(), /Quantity: 2/);
+  assert.equal(
+    await journey
+      .locator('#quote [name=quantities]')
+      .inputValue()
+      .then((value) => value.split(',')[0]),
+    '2',
+  );
   assert.equal(await journey.evaluate(() => sessionStorage.getItem('tia-entry-page')), '/portfolio-details');
   await journey.keyboard.press('Escape');
   await journey.goBack();
@@ -802,7 +847,13 @@ try {
       .includes('Quantity: 3'),
   );
   await visitor.locator('.sticky-enquire').click();
-  assert((await visitor.locator('#quote-message').inputValue()).includes('Quantity: 3'));
+  assert.equal(
+    await visitor
+      .locator('#quote [name=quantities]')
+      .inputValue()
+      .then((value) => value.split(',')[0]),
+    '3',
+  );
   await visitor.keyboard.press('Escape');
   await visitor.locator('#open-recent').click();
   await visitor.locator('#board-items input').first().waitFor();
@@ -1159,6 +1210,10 @@ try {
     event: 'category',
     path: '/shop/category/bathroom/',
   });
+  // Keep all asserted paths above the top-ten cutoff even when other journeys add events.
+  for (const [event, path] of [['whatsapp', '/shop/1/'], ['phone', '/contact/'], ['category', '/shop/category/walls/']]) {
+    for (let i = 0; i < 4; i++) assert.equal((await beacon({ event, path })).status, 204);
+  }
   await delay(300);
   const adminHtml = await (await fetch(base + '/admin/', { headers })).text();
   assert(adminHtml.includes('id="conversions"'));
@@ -1212,7 +1267,13 @@ try {
   await visitor.locator('#comparison table').waitFor();
   assert.equal(await visitor.locator('#board-items select').first().inputValue(), '3');
   await visitor.locator('#comparison-quote').click();
-  assert.match(await visitor.locator('#quote-message').inputValue(), /× 3/);
+  assert.equal(
+    await visitor
+      .locator('#quote [name=quantities]')
+      .inputValue()
+      .then((value) => value.split(',')[0]),
+    '3',
+  );
   assert.equal((await visitor.locator('#quote [name=designs]').inputValue()).split(',').length, 2);
   await visitor.keyboard.press('Escape');
   assert(await visitor.locator('#comparison table').isVisible());
@@ -1232,13 +1293,13 @@ try {
   assert(await visitor.getByText('Shared mood board', { exact: true }).isVisible());
   await visitor.locator('#board-contact').click();
   await visitor.waitForURL('**/contact/?designs=**');
-  await visitor.waitForFunction(() => document.querySelector('#enquiry-message')?.value.includes('TIA-'));
+  await visitor.waitForFunction(() => document.querySelector('#contact-chat')?.href.includes('TIA-'));
   assert.equal(await visitor.locator('#enquiry input[name=designs]').inputValue(), selected.join(','));
   const contactDraft = new URL(await visitor.locator('#contact-chat').getAttribute('href')).searchParams.get('text');
   const contactMessage = await visitor.locator('#enquiry-message').inputValue();
   selected.forEach((id, index) => {
     const line = 'TIA-' + id + ' × ' + (index === 0 ? 3 : 1);
-    assert(contactMessage.includes(line) && contactDraft.includes(line));
+    assert(!contactMessage && contactDraft.includes(line));
   });
   assert(adminHtml.includes('Design demand') && adminHtml.includes('Relative views'));
   assert(adminHtml.includes('WhatsApp click'));
