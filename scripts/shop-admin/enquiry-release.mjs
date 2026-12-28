@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { readOnlyPage } from '../read-only-page.mjs';
 
 // No submissions, screenshots, traces or raw Playwright errors in release evidence.
-export async function checkEnquiryRelease(browser, base) {
+export async function checkEnquiryRelease(browser, base, widths = [320, 390, 1440]) {
   let passed = 0;
-  for (const width of [320, 390, 1440]) {
+  for (const width of widths) {
     const page = await readOnlyPage(browser, base, { viewport: { width, height: 900 } });
     page.setDefaultTimeout(12000);
     let step = 'isolation';
@@ -70,7 +70,10 @@ export async function checkEnquiryRelease(browser, base) {
       step = 'notes';
       const note = page.locator('#enquiry-message');
       const qty = page.locator('#enquiry [data-lines] select').last();
-      const ready = () => page.locator('#enquiry [data-send]:enabled').waitFor();
+      const ready = async () => {
+        await page.locator('#enquiry [data-lines] select').first().waitFor();
+        await page.locator('#enquiry [data-send]:enabled').waitFor();
+      };
       await ready();
       for (const edit of ['Edited note appended', 'Before Edited note appended', 'Replacement', '']) {
         await note.fill(edit);

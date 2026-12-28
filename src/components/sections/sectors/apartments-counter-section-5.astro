@@ -1,4 +1,5 @@
 ---
+import { studioHistory } from '../../../data/studioHistory';
 import CounterValue from '../../ui/CounterValue.astro';
 import OptimizedImage from '../../ui/OptimizedImage.astro';
 interface Props {}
@@ -15,7 +16,7 @@ interface Props {}
           data-duration="0.9"
           data-stagger="0.03"
         >
-          Started In 1991
+          {studioHistory.started}
         </h4>
         <h2 class="section-title cursor-effect title-2">
           Behind <span>every statistic <br /> pulses</span> a human story
@@ -32,7 +33,7 @@ interface Props {}
     <div class="row gy-5 fade-wrapper">
       <div class="col-lg-3 col-md-6 fade-top">
         <div class="counter-item">
-          <h3 class="title"><CounterValue value="22" animate /><span class="icon">+</span></h3>
+          <h3 class="title"><CounterValue value={studioHistory.experience} animate /><span class="icon">+</span></h3>
           <h4 class="sub-title">Years experience</h4>
           <p>Improving homes with expert <br /> craftsmanship for years</p>
         </div>

@@ -1,3 +1,4 @@
+import { aboutDescription } from './studioHistory';
 import { portfolioDetail } from './portfolio';
 import { serviceFaqs, serviceDetails } from './services';
 import { site } from './site';
@@ -51,8 +52,7 @@ export const routeMeta = {
   },
   '/about': {
     title: 'About Us - TIA Interior',
-    description:
-      'Learn about TIA Interior, a luxury interior design and architecture studio based in Dubai with over 26 years of experience.',
+    description: aboutDescription,
     schemaType: 'about',
   },
   '/service': {

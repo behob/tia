@@ -7,7 +7,8 @@ const { value } = Astro.props;
 ---
 
 <!-- Match the theme's fixed digit width without measuring each digit at runtime. -->
-<span data-counter={Astro.props.animate ? value : undefined} class="odometer odometer-auto-theme">
+<span class="counter-readable">{value}</span>
+<span aria-hidden="true" data-counter={Astro.props.animate ? value : undefined} class="odometer odometer-auto-theme">
   {
     Array.from(value, (digit) => (
       <span class="odometer-digit">
@@ -45,3 +46,16 @@ const { value } = Astro.props;
     document.querySelectorAll('[data-counter]').forEach((el) => observer.observe(el));
   }
 </script>
+
+<style>
+  /* Compact page styles omit Bootstrap's visually-hidden utility. */
+  .counter-readable {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+</style>

@@ -1,0 +1,184 @@
+import assert from 'node:assert/strict';
+import { readOnlyPage } from '../read-only-page.mjs';
+
+const first = 'design-pebble-bathroom-vanity-01001';
+const second = 'design-forest-powder-room-02001';
+const pair = [first, second];
+
+async function repair(page, base) {
+  const el = (s) => page.locator(s);
+  await page.goto(base + '/shop/#compare=' + [first, first, second] + '&qty=3,7,2');
+  await el('#keep-lines').waitFor();
+  assert(await el('#copy-board').isDisabled());
+  assert(await el('#board-chat').isHidden());
+  assert(await el('#board-contact').isHidden());
+  assert(await el('#import-board').isHidden());
+  assert(await el('#board-quote').isHidden());
+  assert.equal(await el('#board-items select').inputValue(), '2');
+  await el('#keep-lines').press('Enter');
+  await el('#board-contact').waitFor();
+  const repaired = new URL(await el('#board-url').inputValue());
+  assert.equal(repaired.origin, base);
+  assert.equal(repaired.hash, '#board=' + second + '&qty=2');
+  await page.reload();
+  await el('#board-items select').waitFor();
+  assert.equal(await el('#board-items select').inputValue(), '2');
+  await page.goto(base + '/contact/?designs=' + pair + '&qty=3');
+  await el('#enquiry [data-remove]').waitFor();
+  assert((await el('#enquiry [data-estimate]').innerText()).includes(second));
+  assert.equal(await el('#contact-chat').getAttribute('href'), null);
+  await el('#enquiry [data-remove]').click();
+  await el('#contact-chat[href]').waitFor();
+  assert.equal(await el('#enquiry [name=designs]').inputValue(), first);
+  assert.equal(await el('#enquiry [name=quantities]').inputValue(), '3');
+}
+
+async function importBoard(page, base) {
+  const el = (s) => page.locator(s);
+  await page.goto(base + '/shop/category/bathroom/');
+  for (const id of pair) await el('.collection-grid [data-save="' + id + '"]').click();
+  await el('#open-board').click();
+  const quantities = el('#board-items select');
+  await quantities.first().selectOption('3');
+  await quantities.last().selectOption('2');
+  // Use the generated share field without changing the user's clipboard.
+  const link = await el('#board-url').inputValue();
+  assert.equal(link, base + '/shop/#board=' + pair + '&qty=3,2');
+  await quantities.first().selectOption('5');
+  await el('#close-board').click();
+  await el('.collection-grid [data-save="' + second + '"]').click();
+  await page.goto(link);
+  const counts = () => quantities.evaluateAll((nodes) => nodes.map((node) => node.value));
+  for (let i = 0; i < 2; i++) {
+    await el('#import-board').click();
+    assert.deepEqual(await counts(), ['3', '2']);
+    assert.match(await el('#board-result').innerText(), /this request 3, saved 5/);
+    assert.equal(await el('#board-url').inputValue(), link);
+  }
+
+  const checkChat = async (selector) => {
+    const text = new URL(await el(selector).getAttribute('href')).searchParams.get('text');
+    assert.deepEqual(text.match(/× \d+/g), ['× 3', '× 2']);
+    assert.deepEqual(
+      text.match(/TIA-[a-z0-9-]+/g),
+      pair.map((id) => 'TIA-' + id),
+    );
+  };
+  await checkChat('#board-chat');
+  await el('#compare-board').click();
+  await el('#comparison table').waitFor();
+  await el('#comparison-quote').click();
+  await el('#quote [data-send]:enabled').waitFor();
+  assert.equal(await el('#quote [name=designs]').inputValue(), pair.join(','));
+  assert.equal(await el('#quote [name=quantities]').inputValue(), '3,2');
+  await checkChat('#quote [data-chat]');
+  await page.keyboard.press('Escape');
+  await el('#board-contact').click();
+  await el('#enquiry [data-lines] select').first().waitFor();
+  await el('#enquiry [data-send]:enabled').waitFor();
+  assert.equal(new URL(page.url()).searchParams.get('source'), 'shared');
+  assert.equal(await el('#enquiry [name=designs]').inputValue(), pair.join(','));
+  assert.equal(await el('#enquiry [name=quantities]').inputValue(), '3,2');
+  await checkChat('#contact-chat');
+  await checkChat('#enquiry .chat-fallback');
+  await page.goto(link);
+  await el('#import-board').click();
+  await el('#view-personal').click();
+  await el('#board-items select').first().waitFor();
+  assert.deepEqual(await counts(), ['5', '2']);
+  await el('#board-contact').click();
+  assert.equal(new URL(page.url()).searchParams.get('source'), 'personal');
+}
+
+async function resume(page, base) {
+  const el = (s) => page.locator(s);
+  await page.goto(base + '/contact/?designs=' + first + ',absent-example&qty=3,2&source=shared');
+  await el('#enquiry [data-remove]').waitFor();
+  const area = el('#enquiry [name=area]');
+  const note = el('#enquiry-message');
+  await note.fill('Synthetic note');
+  await el('#enquiry [data-brief] summary').click();
+  await area.fill('Sample district');
+  await el('#enquiry [data-remove]').click();
+  await el('#contact-chat[href]').waitFor();
+  assert.equal(await area.inputValue(), 'Sample district');
+  assert.equal(await note.inputValue(), 'Synthetic note');
+  await el('#enquiry [data-lines] select').selectOption('4');
+  assert.equal(await area.inputValue(), '');
+  await el('#enquiry [data-brief] summary').click();
+  await area.fill('Another district');
+  assert(!page.url().includes('district'));
+  await page.reload();
+  await el('#enquiry [data-lines] select').waitFor();
+  await el('#enquiry [data-send]:enabled').waitFor();
+  assert.equal(await el('#enquiry [name=quantities]').inputValue(), '4');
+  assert.equal(await area.inputValue(), 'Another district');
+  assert.equal(await note.inputValue(), '');
+  await el('#enquiry [data-lines] select').selectOption('3');
+  assert.equal(await area.inputValue(), 'Sample district');
+  for (const target of ['#contact-chat', '#enquiry .chat-fallback']) {
+    const text = new URL(await el(target).getAttribute('href')).searchParams.get('text');
+    assert(text.includes('Sample district') && text.includes('× 3') && !text.includes('Another district'));
+  }
+}
+
+export const selectionJourneys = { repair, importBoard, resume };
+export async function runSelectionJourney(browser, base, width, journey) {
+  const page = await readOnlyPage(browser, base, { viewport: { width, height: 850 } });
+  page.setDefaultTimeout(15000);
+  try {
+    await journey(page, base);
+  } finally {
+    await page.context().close();
+  }
+}
+
+// Synthetic local fixtures only. Hosted checks never write browser storage directly.
+export async function checkSelectionLimits(browser, base, products) {
+  const ids = products.slice(0, 13).map((p) => p.id);
+  const page = await readOnlyPage(browser, base);
+  const el = (s) => page.locator(s);
+  try {
+    await page.goto(base + '/shop/');
+    await page.evaluate((ids) => localStorage.setItem('tia-designs-v1', ids.join(',')), ids.slice(0, 11));
+    await page.reload();
+    await page.goto(base + '/shop/#board=' + ids.slice(11).join(','));
+    await el('#import-board').click();
+    assert.match(await el('#board-result').innerText(), /1 space left/);
+    assert.equal(await page.evaluate(() => localStorage.getItem('tia-designs-v1')), ids.slice(0, 11).join(','));
+    await el('#board-items input').last().uncheck();
+    await el('#import-board').click();
+    await el('#view-personal').click();
+    assert.equal(await el('#board-items input').count(), 12);
+    await el('#board-items input').first().uncheck();
+    await el('#close-board').click();
+    await page.goto(base + '/shop/#board=' + ids[0]);
+    await el('#import-board').click();
+    assert.match(await el('#board-result').innerText(), /unselected/);
+    await el('#view-personal').click();
+    assert(!(await el('#board-items input').first().isChecked()));
+    await el('#close-board').click();
+    for (const accept of [false, true]) {
+      await page.goto(base + '/contact/?designs=' + first + '&qty=3');
+      await el('#enquiry [data-lines] select').waitFor();
+      const area = el('#enquiry [name=area]');
+      if (!(await area.isVisible())) await el('#enquiry [data-brief] summary').click();
+      await area.fill('Saved district');
+      await page.goto(base + '/contact/?designs=' + first + ',missing-line&qty=3,1');
+      await el('#enquiry [data-remove]').waitFor();
+      if (!(await area.isVisible())) await el('#enquiry [data-brief] summary').click();
+      await area.fill('Current district');
+      let prompted = false;
+      page.once('dialog', async (d) => {
+        prompted = true;
+        await (accept ? d.accept() : d.dismiss());
+      });
+      await el('#enquiry [data-remove]').click();
+      await el('#enquiry [data-send]:enabled').waitFor();
+      assert(prompted);
+      assert.equal(await area.inputValue(), accept ? 'Current district' : 'Saved district');
+    }
+  } finally {
+    await page.context().close();
+  }
+}

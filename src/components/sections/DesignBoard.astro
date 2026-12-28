@@ -58,6 +58,11 @@ interface Props {
     <button type="button" id="toggle-board" hidden>Select all</button>
   </div>
   <p role="status" id="board-result"></p>
+  <div id="board-repair" hidden>
+    <p role="alert"></p>
+    <button type="button" id="keep-lines">Keep valid designs only</button>
+    <button type="button" id="cancel-lines">Cancel</button>
+  </div>
   <p id="compare-hint" hidden>Compare prices, quantities and available specifications.</p>
   <div id="comparison" role="region" aria-label="Design comparison" tabindex="0" hidden></div>
   <button type="button" id="comparison-quote" hidden>Request a quote for these designs</button>
@@ -66,6 +71,7 @@ interface Props {
   <div class="actions">
     <button type="button" id="clear-recent" hidden>Clear history</button>
     <button id="import-board" hidden>Save to my board</button>
+    <button type="button" id="view-personal" hidden>View my saved board</button>
     <button id="copy-board">Copy link</button>
     <a href="/contact/" id="board-contact">Full enquiry form</a>
     <a id="board-chat" data-chat="board" target="_blank" rel="noopener noreferrer" hidden>WhatsApp ↗</a>
@@ -120,6 +126,15 @@ interface Props {
     outline: 2px solid #cdae7a;
   }
 
+  #board-repair,
+  #board-result {
+    overflow-wrap: anywhere;
+  }
+  #board-repair button {
+    min-height: 44px;
+    text-decoration: underline;
+    padding: 8px;
+  }
   .board-tools [hidden],
   #design-board [hidden] {
     display: none;

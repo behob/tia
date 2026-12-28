@@ -70,6 +70,7 @@ for (const group of ['portfolio', 'services', 'team']) {
 }
 for (const [file, label, scope] of [
   ['src/data/testimonials.ts', 'Testimonial and rating', 'Consent, review source and count'],
+  ['src/data/studioHistory.ts', 'Studio history', 'Dated evidence for start, experience and retrospective'],
   ['src/pages/about.astro', 'Awards and statistics', 'Award register, dates and totals'],
   ['src/data/pricing.ts', 'Monthly plans', 'Availability, billing currency, inclusions and differences'],
   ['src/pages/index.astro', 'Homepage claims', 'Figures and featured work'],

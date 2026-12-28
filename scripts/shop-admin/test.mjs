@@ -1,3 +1,4 @@
+import { selectionJourneys, runSelectionJourney, checkSelectionLimits } from './selection-release.mjs';
 import { checkBathroomResults } from '../filter-readiness.mjs';
 import { checkDiscovery } from './discovery.mjs';
 import { checkSharedRecovery } from './shared-recovery.mjs';
@@ -364,6 +365,11 @@ try {
   browser = await chromium.launch();
   await checkQuoteSelection(browser, base);
   await checkEnquiryRelease(browser, base);
+  for (const width of [320, 390, 1440]) {
+    for (const journey of Object.values(selectionJourneys)) await runSelectionJourney(browser, base, width, journey);
+  }
+  console.log('Selection repair, import and reload passed at all widths.');
+  await checkSelectionLimits(browser, base, cards.products);
   await checkEnquiryLines(browser, base, cards.products);
   await checkComparison(browser, base);
   await checkPortfolioLabels(browser, base);

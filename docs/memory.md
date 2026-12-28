@@ -1,8 +1,6 @@
 # Project memory
 
-[Phases 53–57](audit-phase-52.md) use shop cache 24 and no migrations. See [release checks](runbook.md#phase-57-release-checks). The original 503 cause remains unconfirmed.
-
-Production `6d58498` live through Phase 52 on 28 December 2026 (shop cache 23). Both D1 ledgers at 0021. [Release evidence](phase-52.md) includes intermittent production shop 503s requiring investigation. Keep [Dubai reporting windows](phase-47.md) separate from functional checks.
+[Phases 58–62](audit-phase-57.md) use cache 25 and no migrations. Both D1 ledgers were at 0021. [Release checks](runbook.md#phase-62-release-checks) include per-width selection repair, import and reload. Keep [existing studio claims](editorial-review.md) pending evidence by owner direction. The original 503 cause remains open. Keep [Dubai reporting](phase-47.md) separate from functional checks.
 
 [Phase 37](phase-37.md) adds `npm run audit:outcomes -- <full-sha>` for post-release checks. First reporting review due 26 January 2027 if coverage starts on 27 December.
 

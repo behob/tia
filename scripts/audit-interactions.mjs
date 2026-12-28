@@ -697,6 +697,14 @@ try {
   const plain = await noJs.newPage();
   await plain.goto(base, { waitUntil: 'networkidle' });
   assert(await plain.locator('h1').isVisible());
+  for (const tab of [plain, reducedPage]) {
+    if(tab !== plain) await tab.goto(base);
+    const counter = tab.locator('.counter-item h3').first();
+    assert.match(await counter.ariaSnapshot(), /22/);
+    assert.equal(await counter.locator('.odometer').getAttribute('aria-hidden'), 'true');
+    assert.equal(await tab.locator('.counter-text').first().getAttribute('aria-hidden'), 'true');
+    assert(await counter.locator('.counter-readable').evaluate(el => el.getBoundingClientRect().width <= 1));
+  }
   const slides = plain.locator('.antra-slider .swiper-slide');
   assert.equal(Math.round((await slides.nth(0).boundingBox()).y), Math.round((await slides.nth(1).boundingBox()).y));
   assert.equal(await plain.locator('.preloader').count(), 0);

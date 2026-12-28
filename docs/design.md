@@ -1,5 +1,11 @@
 # UI and UX direction
 
+## Board links and repairs
+
+Show invalid positions and references as text. Suppress actions that transfer the selection until the visitor explicitly keeps valid lines. After import explain any different personal counts and offer **View my saved board** without switching the active request. Repairing a Contact selection keeps entered details. If another brief would be replaced, offer the saved version first through a confirmation.
+
+Decorative counter lettering uses CSS and stays outside the accessibility tree. A single static text value accompanies the animated digits for assistive technology.
+
 ## Shop recovery and notes
 
 Show Retry filters beside the preview warning and return keyboard focus to the results status after recovery. For an uncertain selection offer a new lookup. For invalid or withdrawn lines require explicit repair. Keep the board and typed notes intact. Show Notes (optional) on design requests with generated prices and quantities in the selection panel.

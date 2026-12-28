@@ -1,10 +1,24 @@
 # Editorial review
 
+## Phase 61 inventory · awaiting evidence
+
+On 28 December 2026 the owner chose to retain existing wording while the technical changes ship. Review [the source](../src/data/studioHistory.ts) against dated records before changing any figure. Confirm the scope, effective date and approved wording for each row.
+
+| Claim | Existing use | Evidence needed |
+| --- | --- | --- |
+| Started in 1991 | Home, About, Apartments and Renovation | Dated founding or trading record |
+| 22+ years | Home, Apartments, Offices, Restaurants, Retail and Villas | Which team or practice and as-of date |
+| 26 years | About, Apartments, Fit-out and About metadata | Reconcile the visible figure with “over 26” in metadata |
+| 19 years | Villas | Confirm scope relative to the 22+ counter |
+| 15 years in 2025 | About retrospective | Dated event record and milestone definition |
+
+No separate founding date was found in the structured data source. Check the About description in rendered metadata and JSON-LD when approving changes. No figure has been inferred from the others.
+
 ## Phase 42 evidence gaps
 
 Confirm the About references to 1991, 26 years and the 2025 retrospective mentioning 15 years against dated studio records. Confirm both Basic and Premium monthly prices, currency, billing and inclusions with the owner. Existing claims remain unchanged pending evidence.
 
-Use the [portfolio worksheet](portfolio-review.md) for titles, images, rights and destinations of all 17 records. Display order is not evidence of identity. The [review register](content-review.md) includes pricing and About. All 72 entries await approval.
+Use the [portfolio worksheet](portfolio-review.md) for titles, images, rights and destinations of all 17 records. Display order is not evidence of identity. The [review register](content-review.md) includes pricing and About. All 73 entries await approval.
 
 [Source register](content-review.md) · [Portfolio exceptions and photo matches](portfolio-review.md)
 

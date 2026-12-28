@@ -8,7 +8,7 @@ interface Selection {
   amounts: number[];
   text: string;
   summary?: string;
-  invalid?: boolean;
+  issue?: string;
 }
 
 // Only structured project details may resume in this tab. Keep notes and
@@ -88,6 +88,7 @@ export function enquiry(form: HTMLFormElement) {
     if (!key) return;
     const brief = Object.fromEntries(fields.filter((f) => f.value).map((f) => [f.name, f.value]));
     drafts.set(key, { brief, time: appointment.value, note: message.value });
+    if (key.startsWith('invalid:')) return;
     try {
       if (Object.keys(brief).length) sessionStorage.setItem(key, JSON.stringify(brief));
       else sessionStorage.removeItem(key);
@@ -96,7 +97,9 @@ export function enquiry(form: HTMLFormElement) {
     }
   }
 
-  function switchDraft(next: string) {
+  function switchDraft(next: string, repairing: boolean) {
+    const incoming = fields.map((field) => field.value);
+    const time = appointment.value;
     save();
     key = next;
     const draft = drafts.get(key);
@@ -105,6 +108,19 @@ export function enquiry(form: HTMLFormElement) {
       brief ??= JSON.parse(sessionStorage.getItem(key) || '{}');
     } catch {
       /* Storage is optional. */
+    }
+    const conflict =
+      fields.some((field, i) => brief?.[field.name] && brief[field.name] !== incoming[i]) ||
+      (draft?.time && draft.time !== time);
+    if (
+      repairing &&
+      (!conflict ||
+        window.confirm(
+          'A saved brief exists for the remaining designs. Replace it with your current details? Cancel to use the saved brief.',
+        ))
+    ) {
+      save();
+      return;
     }
     for (const field of fields) {
       const value = brief?.[field.name];
@@ -115,15 +131,15 @@ export function enquiry(form: HTMLFormElement) {
     consultation.open = !!appointment.value;
   }
 
-  function updateSelection(edit = false) {
+  function updateSelection(edit = false, repairing = false) {
     if (!current) return;
     const { ids, amounts, origin, text } = current;
     const counts = new Map(ids.map((id, i) => [id, amounts[i]]));
     const total = cards.length ? budget(cards, counts) : '';
-    const next = 'tia-brief-v2:' + JSON.stringify([form.id, origin, ids, amounts]);
+    const next = (current.issue ? 'invalid:' : 'tia-brief-v2:') + JSON.stringify([form.id, origin, ids, amounts]);
     const changed = next !== key;
     const previousNote = message.value;
-    if (changed) switchDraft(next);
+    if (changed) switchDraft(next, repairing);
     message.required = !ids.length;
     title.textContent = ids.length ? 'Notes (optional)' : 'Message *';
     if (changed) message.value = edit ? previousNote : (drafts.get(key)?.note ?? (ids.length ? '' : text));
@@ -166,6 +182,11 @@ export function enquiry(form: HTMLFormElement) {
   form.addEventListener('input', (event) => {
     if (controls.includes(event.target as HTMLSelectElement)) {
       current!.amounts = controls.map((el) => Number(el.value));
+      if (!summary && !current!.issue) {
+        const url = new URL(location.href);
+        url.searchParams.set(url.searchParams.has('designs') ? 'qty' : 'quantity', current!.amounts.join(','));
+        history.replaceState(history.state, '', url);
+      }
       const warning = estimate.textContent;
       updateSelection(true);
       if (blocked) estimate.textContent = warning;
@@ -205,8 +226,8 @@ export function enquiry(form: HTMLFormElement) {
     queueMicrotask(refresh);
   });
 
-  return function prepare(selection: Selection, editing = false) {
-    lock(!!selection.ids.length || !!selection.invalid);
+  return function prepare(selection: Selection, editing = false, repairing = false) {
+    lock(!!selection.ids.length || !!selection.issue);
     current = selection;
     cards = [];
     controls.length = 0;
@@ -222,7 +243,7 @@ export function enquiry(form: HTMLFormElement) {
       rows.appendChild(label);
       controls.push(control);
     });
-    if (updateSelection(editing) && summary) form.dispatchEvent(new Event('input'));
+    if (updateSelection(editing, repairing) && (summary || repairing)) form.dispatchEvent(new Event('input'));
     if (!blocked) return;
     function revise(keep: number[]) {
       const ids = keep.map((i) => selection.ids[i]);
@@ -237,7 +258,11 @@ export function enquiry(form: HTMLFormElement) {
         }
         history.replaceState(history.state, '', url);
       }
-      prepare({ origin: selection.origin, ids, amounts, text: '' }, true);
+      prepare(
+        { origin: ids.length ? selection.origin : location.pathname + input('studio').value, ids, amounts, text: '' },
+        true,
+        !!ids.length,
+      );
       message.focus();
     }
     function problem(reason: string, keep?: number[]) {
@@ -251,7 +276,7 @@ export function enquiry(form: HTMLFormElement) {
         estimate.focus();
       };
       remove.hidden = !keep?.length;
-      remove.textContent = selection.invalid
+      remove.textContent = selection.issue
         ? 'Keep ' + keep?.length + ' valid lines only'
         : 'Remove unavailable designs';
       remove.onclick = () => revise(keep || []);
@@ -260,9 +285,9 @@ export function enquiry(form: HTMLFormElement) {
         if (summary) location.assign('/contact/#enquiry');
       };
     }
-    if (selection.invalid) {
+    if (selection.issue) {
       problem(
-        'Invalid selection. Check the quantities below before keeping valid lines.',
+        'Invalid selection. ' + selection.issue,
         selection.ids.map((_, i) => i),
       );
       return;

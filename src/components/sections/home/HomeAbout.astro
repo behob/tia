@@ -1,4 +1,5 @@
 ---
+import { studioHistory } from '../../../data/studioHistory';
 import OptimizedImage from '../../ui/OptimizedImage.astro';
 interface Props {}
 ---
@@ -23,7 +24,7 @@ interface Props {}
               data-duration="0.9"
               data-stagger="0.03"
             >
-              Started In 1991
+              {studioHistory.started}
             </p>
             <h2 class="section-title cursor-effect">
               Where Spaces <br /> Inspire, and <span>Design <br /> Comes Alive</span>

@@ -1,4 +1,5 @@
 ---
+import { studioHistory, aboutDescription } from '../data/studioHistory';
 import CounterValue from '../components/ui/CounterValue.astro';
 import OptimizedImage from '../components/ui/OptimizedImage.astro';
 import Layout from '../layouts/Layout.astro';
@@ -12,7 +13,7 @@ const header = mobileHeader();
 
 <Layout
   title="About Us - TIA Interior"
-  description="Learn about TIA Interior, a luxury interior design and architecture studio based in Dubai with over 26 years of experience."
+  description={aboutDescription}
 >
   <link
     slot="hero-preload"
@@ -41,7 +42,7 @@ const header = mobileHeader();
                 data-duration="0.9"
                 data-stagger="0.03"
               >
-                Started In 1991
+                {studioHistory.started}
               </h4>
               <h2 class="section-title title-2">
                 We Shape <span>Interior Designs, <br /> Crafting Timeless</span> and Inspiring <br /> Spaces
@@ -49,7 +50,7 @@ const header = mobileHeader();
             </div>
             <div class="about-counter-wrap">
               <div class="counter-content">
-                <h3 class="title"><CounterValue value="26" animate /></h3>
+                <h3 class="title"><CounterValue value={studioHistory.aboutExperience} animate /></h3>
                 <p>Years of <br /> experience</p>
               </div>
               <div class="counter-img">
@@ -128,8 +129,8 @@ const header = mobileHeader();
           <OptimizedImage src="/assets/img/images/history-img-1.webp" alt="" loading="lazy" />
         </div>
         <div class="history-content">
-          <h3 class="title">2025</h3>
-          <p>Celebrates 15 years with a retrospective showcase of the company's projects and milestones.</p>
+          <h3 class="title">{studioHistory.retrospectiveYear}</h3>
+          <p>{studioHistory.retrospective}</p>
         </div>
       </div>
     </div>

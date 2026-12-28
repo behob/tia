@@ -1,4 +1,5 @@
 ---
+import { studioHistory } from '../../../data/studioHistory';
 import CounterValue from '../../ui/CounterValue.astro';
 import OptimizedImage from '../../ui/OptimizedImage.astro';
 interface Props {}
@@ -6,9 +7,9 @@ interface Props {}
 
 <section class="counter-section pt-130 pb-130 counter-5 fade-wrapper tl-bg-color">
   <div class="shape-1"><OptimizedImage src="/assets/img/shapes/counter-shape-1.webp" alt="shape" loading="lazy" /></div>
-  <div class="counter-text"><span>tia</span></div>
+  <div class="counter-text" aria-hidden="true"></div>
   <div class="counter-element scroll-area">
-    <OptimizedImage class="scroll-img" src="/assets/img/images/counter-img-1.webp" alt="counter" loading="lazy" />
+    <OptimizedImage class="scroll-img" src="/assets/img/images/counter-img-1.webp" alt="" loading="lazy" />
   </div>
   <div class="container container-2">
     <div class="row section-heading-wrap fade-top">
@@ -43,13 +44,13 @@ interface Props {}
     <div class="row gy-5 fade-wrapper">
       <div class="col-lg-6">
         <div class="counter-img-5 slide-anim" data-delay="0.3" data-offset="100" data-direction="left">
-          <OptimizedImage src="/assets/img/images/counter-img-3.webp" alt="counter" loading="lazy" />
+          <OptimizedImage src="/assets/img/images/counter-img-3.webp" alt="" loading="lazy" />
         </div>
       </div>
       <div class="col-lg-6">
         <div class="counter-item-wrap-5 slide-anim" data-delay="0.3" data-offset="100" data-direction="right">
           <div class="counter-item">
-            <h3 class="title"><CounterValue value="22" animate /><span class="icon">+</span></h3>
+            <h3 class="title"><CounterValue value={studioHistory.experience} animate /><span class="icon">+</span></h3>
             <h4 class="sub-title">Years experience</h4>
             <p>Improving homes with expert <br /> craftsmanship for years</p>
           </div>

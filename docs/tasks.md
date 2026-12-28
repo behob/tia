@@ -2,7 +2,16 @@
 
 ## Production and next phases
 
-Deployed through Phase 52 at `6d58498` on 28 December 2026 (Dubai). Earlier notes describe individual implementation sessions. Phase 31 staff acceptance remains pending.
+Phase 62 release candidate follows Phase 57 at `a957ea8` on 28 December 2026 (Dubai). Earlier notes describe individual implementation sessions. Phase 31 staff acceptance remains pending.
+
+[Live audit, reproduction steps and acceptance criteria for Phases 58–62](audit-phase-57.md)
+
+- [x] 58 — Validate shared design and quantity pairs before any handoff.
+- [x] 59 — Explain import conflicts and preserve the active quote.
+- [x] 60 — Preserve enquiry edits through repair and reload.
+- [x] 61 — Centralize existing wording and expose stable counter values to assistive technology.
+- [ ] 61 editorial — [Owner evidence](editorial-review.md) pending. Retain all existing wording by owner direction.
+- [x] 62 — Add per-width quote checks to the [release gate](runbook.md#phase-62-release-checks). Verify the deployed revision in the release reports.
 
 [Live findings, reproduction steps and acceptance criteria for Phases 53–57](audit-phase-52.md)
 
@@ -10,7 +19,7 @@ Deployed through Phase 52 at `6d58498` on 28 December 2026 (Dubai). Earlier note
 - [x] 54 — Recover failed searches and repair invalid selections.
 - [x] 55 — Separate generated quote summaries from editable notes.
 - [x] 56 — Isolate personal and shared full enquiry drafts.
-- [ ] 57 — Stage reports and injected failures tested locally. Verify [both environments](runbook.md#phase-57-release-checks) before closing.
+- [x] 57 — Staging and production passed the release checks and 60 paced requests each. [Follow-up audit](audit-phase-57.md).
 
 The incident window on 28 December 2026 from 00:56 to 01:04 UTC had 928 D1 reads and 484,764 rows read in WEUR. Mean batch time was 0.78 ms. All 1,023 query records had an empty error dimension. This does not explain the 16 HTTP 503s or rule out transport failures. A local injected cold probe rejection is isolated from a concurrent successful read. No automatic retries were added. Review full Dubai reporting on 28 January 2027.
 

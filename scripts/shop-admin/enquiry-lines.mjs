@@ -57,6 +57,7 @@ async function verifyAccepted(attempts, products) {
     assert(results[0].reference === body.get('reference'));
     assert.deepEqual(JSON.parse(results[0].requested_lines), expected);
     assert(emails[0].includes(body.get('message')));
+    if (body.get('area')) assert(emails[0].includes('Installation area: ' + body.get('area')));
     for (const line of expected) assert(emails[0].includes('TIA-' + line.id + ' × ' + line.quantity + ' · '));
   } finally {
     await dispose?.();
@@ -239,12 +240,23 @@ export async function checkEnquiryLines(browser, base, products) {
     await contact.locator('[data-lines] select').last().selectOption('4');
     assert.equal(await contact.locator('[name=quantities]').inputValue(), '3,4');
     assert.equal(await page.locator('#enquiry-message').inputValue(), 'Keep these notes');
+    await page.locator('#contact-chat[href]').waitFor();
     assert.match(new URL(await page.locator('#contact-chat').getAttribute('href')).searchParams.get('text'), /× 4/);
+    // An absent line must be removed explicitly. Keep the verified quantities and current brief.
+    await page.goto(base + '/contact/?designs=' + refs + ',absent-example&qty=3,4,2&source=personal');
+    await contact.locator('[data-remove]').waitFor();
+    await contact.locator('[data-brief] summary').click();
+    await contact.locator('[name=area]').fill('Repair district');
+    await page.locator('#enquiry-message').fill('Keep these notes');
+    await contact.locator('[data-remove]').click();
+    await contact.locator('[data-send]:enabled').waitFor();
+    assert.equal(await contact.locator('[name=area]').inputValue(), 'Repair district');
     await contact.locator('[name=fullname]').fill('Test visitor');
     await contact.locator('[name=phone]').fill('0000000000');
     await contact.locator('[name=email]').fill('visitor@example.test');
     await contact.locator('[type=submit]').click();
     await contact.locator('.form-feedback.success').waitFor();
+    assert.equal(sent.at(-1).get('area'), 'Repair district');
     assert.equal(sent.at(-1).get('designs'), refs);
     assert.equal(sent.at(-1).get('quantities'), '3,4');
     await verifyAccepted(sent.slice(-1), products);

@@ -1,3 +1,4 @@
+import { parseSelection } from './selection';
 import { compareDesigns } from './compare';
 import { budget, boardLink, quantity, chatLink, selectionText } from './quotes';
 import { loadCards } from './cards';
@@ -92,6 +93,10 @@ for (const button of [quote, comparisonQuote]) button.addEventListener('click', 
 const contact = find<HTMLAnchorElement>('board-contact');
 const copy = find<HTMLButtonElement>('copy-board');
 const link = find<HTMLInputElement>('board-url');
+const repair = find('board-repair');
+const keepLines = find<HTMLButtonElement>('keep-lines');
+const viewPersonal = find('view-personal');
+find('cancel-lines').onclick = () => dialog.close();
 const items = find('board-items');
 function sync() {
   recentButton.hidden = !recent.length;
@@ -114,17 +119,20 @@ function sync() {
   });
 }
 function persist() {
+  let stored = true;
   rememberSelection();
   try {
     localStorage.setItem(key, saved.join(','));
   } catch {
+    stored = false;
     find('board-status').textContent = 'Changes last for this page only.';
   }
   sync();
+  return stored;
 }
 const selection = () => Array.from(items.querySelectorAll<HTMLInputElement>('input:checked'), (el) => el.value);
 function update() {
-  const ids = selection();
+  const ids = repair.hidden ? selection() : [];
   controller?.abort();
   compare.hidden = ids.length < 2 || ids.length > 3;
   if (compare.hidden) panel.hidden = true;
@@ -146,7 +154,7 @@ function update() {
   if (ids.length) {
     chat.href = chatLink(selectionMessage());
     chat.dataset.design = ids[0];
-  }
+  } else chat.removeAttribute('href');
   contact.hidden = copy.disabled = !ids.length;
   contact.href =
     '/contact/?designs=' +
@@ -156,27 +164,37 @@ function update() {
     '&source=' +
     (browsingRecent ? 'recent' : shared.length ? 'shared' : 'personal') +
     '#enquiry';
+  if (!ids.length) contact.removeAttribute('href');
   link.hidden = true;
-  link.value = boardLink(ids, quantities, !panel.hidden);
+  link.value = ids.length ? boardLink(ids, quantities, !panel.hidden) : '';
   find('import-board').hidden = !shared.length || !ids.length;
   const count = items.querySelectorAll('input').length;
-  toggle.hidden = count < 2;
+  toggle.hidden = !repair.hidden || count < 2;
   toggle.textContent = ids.length === count ? 'Deselect all' : 'Select all';
   find('board-count').textContent = count ? ids.length + ' of ' + count + ' selected' : '';
-  result.textContent =
-    ids.length > 3 ? 'Select two or three to compare' : !ids.length ? 'Select a design to enquire' : '';
+  result.textContent = !repair.hidden
+    ? ''
+    : ids.length > 3
+      ? 'Select two or three to compare'
+      : !ids.length
+        ? 'Select a design to enquire'
+        : '';
 }
 function render(checked?: string[]) {
   items.replaceChildren();
-  const ids = shared.length ? shared : saved;
-  find('board-title').textContent = browsingRecent
-    ? 'Recently viewed'
+  const ids = shared.length || !repair.hidden ? shared : saved;
+  find('board-title').textContent = !repair.hidden
+    ? 'Review shared designs'
+    : browsingRecent
+      ? 'Recently viewed'
+      : shared.length
+        ? 'Shared mood board'
+        : 'My mood board';
+  find('board-note').textContent = !repair.hidden
+    ? ''
     : shared.length
-      ? 'Shared mood board'
-      : 'My mood board';
-  find('board-note').textContent = shared.length
-    ? 'Choose the designs you want to save, share or enquire about.'
-    : 'Save up to 12 designs. Estimates are subject to studio confirmation.';
+      ? 'Choose the designs you want to save, share or enquire about.'
+      : 'Save up to 12 designs. Estimates are subject to studio confirmation.';
   find('clear-recent').hidden = !browsingRecent;
   for (const id of ids) {
     const row = document.createElement('article');
@@ -213,7 +231,7 @@ function render(checked?: string[]) {
       row.appendChild(price);
       row.appendChild(qty);
     } else row.textContent = 'Design unavailable';
-    if (!shared.length) {
+    if (!shared.length && repair.hidden) {
       const remove = document.createElement('button');
       remove.textContent = 'Remove';
       remove.onclick = () => {
@@ -227,19 +245,30 @@ function render(checked?: string[]) {
     items.appendChild(row);
   }
   update();
-  if (!ids.length) result.textContent = 'Use the heart on a design to save it here.';
+  if (!ids.length && repair.hidden) result.textContent = 'Use the heart on a design to save it here.';
 }
 function removeSaved(id: string) {
   saved = saved.filter((v) => v !== id);
   excluded.delete(id);
   personal.delete(id);
 }
-async function openBoard(ids: string[] = [], historyMode = false, comparison = false, amounts: string[] = []) {
+let opening = 0;
+async function openBoard(
+  ids: string[] = [],
+  historyMode = false,
+  comparison = false,
+  amounts: number[] = [],
+  issue = '',
+) {
+  const request = ++opening;
+  repair.hidden = true;
+  viewPersonal.hidden = true;
+  keepLines.onclick = null;
   panel.hidden = true;
   browsingRecent = historyMode;
   find('clear-recent').hidden = true;
   shared = ids;
-  quantities = ids.length ? new Map(ids.map((id, i) => [id, quantity(amounts[i])])) : personal;
+  quantities = ids.length ? new Map(ids.map((id, i) => [id, amounts[i] ?? 1])) : personal;
   dialog.showModal();
   dialog.scrollTop = 0;
   items.replaceChildren();
@@ -249,9 +278,47 @@ async function openBoard(ids: string[] = [], historyMode = false, comparison = f
     if ((saved.length || shared.length) && !cards) {
       cards = (await loadCards()).products;
     }
+    if (request !== opening || !dialog.open) return;
+    if (!historyMode && (ids.length || issue)) {
+      const valid = ids.filter((id) => cards?.some((p) => p.id === id));
+      const missing = ids.filter((id) => !valid.includes(id));
+      if (issue || missing.length) {
+        repair.hidden = false;
+        repair.querySelector('p')!.textContent = [
+          issue,
+          ...missing.map((id) => 'TIA-' + id + ' is unavailable.'),
+          valid.length ? 'Only the checked designs below will be kept.' : 'Request a new link or cancel.',
+        ].join(' ');
+        keepLines.hidden = !valid.length;
+        keepLines.onclick = () => {
+          const keep = selection();
+          if (!keep.length) {
+            result.textContent = 'Choose a design to keep.';
+            return;
+          }
+          const compareKept = comparison && keep.length >= 2;
+          const hash = new URLSearchParams(location.hash.slice(1));
+          for (const name of ['board', 'compare', 'qty', 'quantity']) hash.delete(name);
+          hash.set(compareKept ? 'compare' : 'board', keep.join(','));
+          hash.set('qty', keep.map((id) => quantities.get(id)!).join(','));
+          const url = new URL(location.href);
+          url.hash = hash.toString();
+          history.replaceState(history.state, '', url);
+          incomingHash = url.hash;
+          void openBoard(
+            keep,
+            false,
+            compareKept,
+            keep.map((id) => quantities.get(id)!),
+          );
+          find('close-board').focus();
+        };
+      }
+    }
     render();
     if (comparison && !compare.hidden) compare.click();
   } catch {
+    if (request !== opening) return;
     result.textContent = 'Unable to load designs. Close and try again.';
   }
 }
@@ -275,18 +342,19 @@ panel.addEventListener('keydown', (event) => {
 let incomingHash = '';
 dialog.addEventListener('close', () => {
   if (dialog.open) return;
+  opening++;
   controller?.abort();
   if (incomingHash && location.hash === incomingHash) {
     const url = new URL(location.href);
     const params = new URLSearchParams(incomingHash.slice(1));
-    for (const key of ['board', 'compare', 'qty']) params.delete(key);
+    for (const key of ['board', 'compare', 'qty', 'quantity']) params.delete(key);
     url.hash = params.toString();
     history.replaceState(history.state, '', url);
   }
   incomingHash = '';
 });
 function changeSelection() {
-  if (!shared.length) {
+  if (!shared.length && repair.hidden) {
     for (const box of items.querySelectorAll<HTMLInputElement>('input')) {
       if (box.checked) excluded.delete(box.value);
       else excluded.add(box.value);
@@ -335,10 +403,29 @@ window.addEventListener('pageshow', (event) => {
 });
 find('open-board').onclick = () => openBoard();
 find('close-board').onclick = () => dialog.close();
+viewPersonal.onclick = () => {
+  void openBoard();
+  find('close-board').focus();
+};
 find('import-board').onclick = () => {
+  const conflicts = selectedCards()
+    .filter((p) => saved.includes(p.id) && (excluded.has(p.id) || personal.get(p.id) !== quantities.get(p.id)))
+    .map(
+      (p) =>
+        p.name +
+        ' — this request ' +
+        quantities.get(p.id) +
+        ', saved ' +
+        (personal.get(p.id) ?? 1) +
+        (excluded.has(p.id) ? ' (unselected)' : '') +
+        '.',
+    );
   const next = [...new Set([...saved, ...selection()])];
   if (next.length > 12) {
-    result.textContent = 'Select fewer designs. Your board has ' + (12 - saved.length) + ' spaces left.';
+    const remaining = 12 - saved.length;
+    result.textContent = remaining
+      ? 'Select fewer designs. Your board has ' + remaining + (remaining === 1 ? ' space left.' : ' spaces left.')
+      : 'Your board is full. Remove a saved design before importing another.';
     return;
   }
   for (const id of next)
@@ -347,12 +434,15 @@ find('import-board').onclick = () => {
       window.dispatchEvent(new CustomEvent('tia:save', { detail: id }));
     }
   saved = next;
-  persist();
-  shared = [];
-  quantities = personal;
-  browsingRecent = false;
-  render();
-  result.textContent = 'Saved to your board.';
+  const persisted = persist();
+  viewPersonal.hidden = false;
+  result.textContent = [
+    persisted ? 'Saved to your board.' : 'Saved for this page only.',
+    'Your current request is unchanged.',
+    ...conflicts,
+  ].join(' ');
+  result.tabIndex = -1;
+  result.focus();
 };
 copy.onclick = async () => {
   try {
@@ -405,11 +495,10 @@ function incoming() {
     void openBoard();
     return;
   }
-  const ids = parse(hash.get(comparison ? 'compare' : 'board') || '').slice(0, comparison ? 3 : 12);
-  const amounts = (hash.get('qty') || '').split(',');
-  if (ids.length) {
+  if (comparison || hash.has('board')) {
+    const { ids, amounts, issue } = parseSelection(hash, comparison ? 'compare' : 'board');
     incomingHash = location.hash;
-    void openBoard(ids, false, comparison, amounts);
+    void openBoard(ids, false, comparison, amounts, issue);
   } else if (incomingHash && dialog.open) {
     dialog.close();
   }

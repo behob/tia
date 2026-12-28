@@ -1,5 +1,13 @@
 # Project architecture
 
+## Phases 58–62
+
+Shop cache version 25, no migrations. [Selection parsing](../src/lib/shop/selection.ts) validates ordered pairs at their original positions. All occurrences of a duplicate are excluded. Missing quantity lists mean one each. An explicit incomplete list requires confirmation of the surviving pairs. The catalogue still verifies publication, and the mail handler independently checks submitted lines.
+
+Saving a shared board updates personal storage while the active selection remains shared. Contact replaces the current history entry when counts change. The draft key includes source, ordered IDs and counts. Explicit repair carries the brief to the remaining selection after resolving any saved conflict. Invalid drafts stay in memory.
+
+[Studio history](../src/data/studioHistory.ts) supplies the existing experience figures and About description. Its digest is tracked in the [review register](content-review.md). Approval remains pending.
+
 ## Phases 53–57
 
 Shop cache version 24. Cache only completed initialization per D1 binding. A failed cold probe must not reject another request's healthy read. The guarded seed transaction still arbitrates concurrent imports. No application retries or publication caches. The public shop emits bounded [read failures](../src/lib/shop/availability.ts) per operation, distinguishing fallback HTTP 200 from HTTP 503. Fallback HTML is no-store.

@@ -1109,3 +1109,8 @@
 }
 
 /* !END: Home 1 CSS */
+
+// Decorative lettering behind the counters.
+.counter-text[aria-hidden='true']::before {
+  content: 'tia';
+}

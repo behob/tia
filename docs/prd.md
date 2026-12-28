@@ -1,5 +1,9 @@
 # Product requirements
 
+## Phases 58–62
+
+Follow the [live audit](audit-phase-57.md). Never move a quantity to another design. Require explicit repair of ambiguous links. Save without silently switching requests. Restore edited counts on reload without changing the saved board or putting private details in links. Preserve existing dated claims pending owner evidence. Test the quote journey independently at each release width.
+
 ## Phases 53–57
 
 Follow the [Phase 52 audit](audit-phase-52.md) for acceptance. Recover filters in place and distinguish a failed lookup from a withdrawn design. Confirm all lines before enabling quote handoffs. Keep notes optional for structured requests and require a message for general enquiries. Isolate full forms by source, design order and quantities. Count shop fallbacks separately from failures and keep independent release results even when a check fails.

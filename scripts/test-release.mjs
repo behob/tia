@@ -180,3 +180,30 @@ assert.equal(probes, 1);
 const { toProduct } = await import('../src/lib/shop/rows.ts');
 assert.throws(() => toProduct({ details: '{' }), SyntaxError);
 assert.equal(toProduct({ category: 'Bathroom', details: '{}' }).category, 'Bathroom');
+
+const { parseSelection } = await import('../src/lib/shop/selection.ts');
+for (const key of ['board', 'compare', 'designs']) {
+  const parse = (refs, qty) =>
+    parseSelection(new URLSearchParams({ [key]: refs, ...(qty === undefined ? {} : { qty }) }), key);
+  assert.deepEqual(parse('a,b'), { ids: ['a', 'b'], amounts: [1, 1], issue: '' });
+  assert.deepEqual(parse('a,b', '1,100').amounts, [1, 100]);
+  for (const counts of ['0,2', '101,2', '1.5,2', ',2', 'abc,2']) {
+    const result = parse('a,b', counts);
+    assert(result.issue);
+    assert.deepEqual(result.ids, ['b']);
+    assert.deepEqual(result.amounts, [2]);
+  }
+  for (const ids of ['a,a,b', 'a,!,b']) {
+    const result = parse(ids, '3,7,2');
+    assert(result.issue);
+    assert.equal(result.amounts[result.ids.indexOf('b')], 2);
+    if (ids === 'a,a,b') assert.deepEqual(result.ids, ['b']);
+  }
+  assert(parse('a,b', '3').issue.includes('TIA-b'));
+  assert(parse('a,b', '1,2,3').issue);
+  assert(parseSelection(new URLSearchParams(key + '=a&qty=1&qty=2'), key).issue);
+  const max = key === 'compare' ? 3 : 12;
+  const ids = Array.from({ length: max }, (_, i) => 'a' + i).join(',');
+  assert(!parse(ids).issue);
+  assert(parse(ids + ',extra').issue);
+}

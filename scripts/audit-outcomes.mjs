@@ -1,3 +1,4 @@
+import { selectionJourneys, runSelectionJourney } from './shop-admin/selection-release.mjs';
 import { runStages } from './outcome-stages.mjs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -36,7 +37,7 @@ async function verifyRevision() {
 
 let browser, sample;
 const photos = [];
-const report = { capturedAt, revision, base, photos, canonicalPassed: 0, handoffs: 0 };
+const report = { capturedAt, revision, base, photos, enquiries: { passed: 0 }, canonicalPassed: 0, handoffs: 0 };
 const checks = {
   feeds: async () => {
     const owners = await checkFeeds(base);
@@ -71,10 +72,22 @@ const checks = {
   browser: async () => {
     browser = await chromium.launch();
   },
-  enquiries: async () => {
-    report.enquiries = await checkEnquiryRelease(browser, base);
-    assert.equal(report.enquiries.passed, 3);
-  },
+  ...Object.fromEntries(
+    [320, 390, 1440].flatMap((width) => [
+      [
+        'enquiries' + width,
+        async () => {
+          const { passed } = await checkEnquiryRelease(browser, base, [width]);
+          assert.equal(passed, 1);
+          report.enquiries.passed++;
+        },
+      ],
+      ...Object.entries(selectionJourneys).map(([name, journey]) => [
+        name + width,
+        () => runSelectionJourney(browser, base, width, journey),
+      ]),
+    ]),
+  ),
   keyboard: () => checkHomeKeyboard(browser, base),
   shared: () => checkSharedRecovery(browser, base),
   discovery: async () => {

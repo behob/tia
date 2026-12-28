@@ -1,5 +1,9 @@
 # Runbook: environments, deploys and rollback
 
+## Phase 62 release checks
+
+Use the Phase 57 sequence. Check each width separately for enquiries, link repair, shared board import and Contact reload in the outcome JSON. [Selection journeys](../scripts/shop-admin/selection-release.mjs) use synthetic browser state and inspect generated links without contacting WhatsApp. Capacity and draft replacement fixtures run only locally. Do not submit a form on either hosted environment. Confirm the [pending studio history](editorial-review.md) remains unchanged.
+
 ## Phase 57 release checks
 
 Use the Phase 52 deployment sequence without migrations. Run `node scripts/shop-admin/availability.mjs <sha> staging` and repeat with `production`. Six rounds of ten GETs distinguish invalid responses and fallback pages from server errors. Preserve first-attempt outcome JSON separately from diagnostics. Check Worker logs for `shop-read` by release, operation, category and outcome. Compare against HTTP 5xx and D1 query errors, region, rows read and batch duration over matching UTC windows. Do not export visitor URLs or raw exceptions.
