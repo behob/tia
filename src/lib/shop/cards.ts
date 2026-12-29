@@ -8,7 +8,9 @@ export async function checkQuoteCards(ids: string[]): Promise<(QuoteCard | null)
     cache: 'no-store',
   });
   if (!response.ok) throw new Error('Lookup failed');
-  const { products } = await response.json();
+  const payload: unknown = await response.json();
+  if (!payload || typeof payload !== 'object' || !('products' in payload)) throw new Error('Missing selection');
+  const { products } = payload;
   if (
     !Array.isArray(products) ||
     products.length !== ids.length ||
