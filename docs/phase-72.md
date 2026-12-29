@@ -1,5 +1,18 @@
 # Phase 72 verification
 
+## Live release · 29 December 2026
+
+[Candidate CI](https://github.com/behob/tia/actions/runs/52559823203) and [main CI](https://github.com/behob/tia/actions/runs/52561612755) passed. GitHub main and production reported `9ba0731f5107bbc0af45f217edc5ce652a640465`. Production Worker `9362d8fe-73d1-4b96-8d19-2f613129e1bb` received 100% of traffic from 16:17:18 UTC. Both smoke checks passed with 1,404 products. No hosted forms were submitted.
+
+| Environment                       | First outcome run | Availability | Targeted accessibility | D1 rows read during window |
+| --------------------------------- | ----------------- | ------------ | ---------------------- | -------------------------: |
+| Staging, 16:11:45–16:15:28 UTC    | 35/35             | 60/60        | 16/16                  |                    431,717 |
+| Production, 16:17:59–16:21:58 UTC | 34/35             | 60/60        | 16/16                  |                    472,217 |
+
+No invalid responses, fallbacks or 5xx in the availability rounds. The Worker event samples each returned 50 HTTP 200 events. Database totals include unrelated activity. Production median LCP ranged from 716 to 1,532 ms with zero median layout shift on the six unthrottled test routes. Bathroom filters were ready at a median of 991 ms. These are lab results.
+
+Production importBoard320 failed once. The immediate extra revision check passed and is excluded from the denominator. On the same revision, three independent repeat imports at 320 px and one each at 390 and 1440 px passed. The first failure remains unexplained. Keep the original in `.astro/outcomes/` and the separate `.astro/72-import-diagnostics.json`. Add step-level diagnostics without recording draft URLs in the next investigation. All new lookup checks and existing draft checks passed on the first attempt. No complete Dubai reporting period yet.
+
 ## Local D1 read costs
 
 Run `npm run audit:shop-cost` from the repository root. The [measurement script](../scripts/shop-admin/read-cost.mjs) migrates a disposable database and seeds 1,395 generated designs at revision zero. It writes the median of three calls to each data path in `.astro/shop-cost.json`. Requests count D1 calls, including one call per batch. Bytes count serialized data before compression, excluding HTML, headers and shared initialization. SQL timings use the emulator clock. A zero can reflect timer resolution.

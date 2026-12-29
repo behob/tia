@@ -11,7 +11,7 @@ interface Props {
   <div tabindex="0" role="region" aria-label="Recently viewed designs"></div>
 </section>
 <script>
-  import { loadCards } from '../../lib/shop/cards';
+  import { loadRecent } from '../../lib/shop/cards';
   import { productUrl, thumbnail } from '../../lib/shop/catalogue';
   const section = document.querySelector<HTMLElement>('.recent[data-current]')!;
   const rail = section.querySelector('div')!;
@@ -24,15 +24,18 @@ interface Props {
   new ResizeObserver(sync).observe(rail);
   prev.onclick = () => rail.scrollBy({ left: -rail.clientWidth * 0.8 });
   next.onclick = () => rail.scrollBy({ left: rail.clientWidth * 0.8 });
+  let generation = 0;
   async function display() {
+    const request = ++generation;
     const ids = (localStorage.getItem('tia-recent-v1') || '')
       .split(',')
-      .filter((id) => id && id !== section.dataset.current)
+      .filter((id) => /^[a-z0-9-]{1,80}$/.test(id) && id !== section.dataset.current)
       .slice(0, 11);
     rail.replaceChildren();
     section.hidden = true;
     if (!ids.length) return;
-    const { products } = await loadCards();
+    const products = await loadRecent(ids);
+    if (request !== generation) return;
     if (!localStorage.getItem('tia-recent-v1')) return;
     for (const id of ids) {
       const p = products.find((card) => card.id === id);
@@ -42,7 +45,7 @@ interface Props {
       const photo = new Image(210, 240);
       photo.loading = 'lazy';
       photo.alt = '';
-      photo.src = thumbnail(p.images[0]);
+      photo.src = thumbnail(p.cover);
       a.replaceChildren(photo, p.name);
       rail.appendChild(a);
     }
@@ -65,6 +68,7 @@ interface Props {
   );
   observer.observe(document.querySelector('.product-description')!);
   window.addEventListener('tia:history-cleared', () => {
+    generation++;
     section.hidden = true;
     rail.replaceChildren();
   });

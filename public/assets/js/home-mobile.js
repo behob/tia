@@ -7,7 +7,7 @@
     const swiper = new Swiper(element, {
       slidesPerView: counts[0],
       spaceBetween: 24,
-      loop: counts.length > 1,
+      rewind: counts.length > 1,
       watchOverflow: true,
       autoplay: autoplay && !reduced,
       speed: reduced ? 0 : 800,

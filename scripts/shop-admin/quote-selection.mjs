@@ -201,6 +201,7 @@ export async function checkQuoteSelection(browser, base) {
   assert.equal(await page.locator('#board-items input:checked').count(), 0);
   assert(await quote.isHidden());
   await page.locator('#board-items button').last().click();
+  await boxes.nth(2).waitFor({ state: 'detached' });
   assert.equal(await boxes.count(), 2);
   assert(await quote.isHidden());
   await escape();

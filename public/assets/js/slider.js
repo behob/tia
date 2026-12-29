@@ -54,7 +54,7 @@
       autoplay: false,
       a11y: { enabled: true },
       pagination: { el: '.antra-swiper-pagination', clickable: true },
-      navigation: { nextEl: '.slider-navigation .swiper-next', prevEl: '.slider-navigation .swiper-prev' },
+      navigation: { addIcons: false, nextEl: '.slider-navigation .swiper-next', prevEl: '.slider-navigation .swiper-prev' },
     });
     track(window.mainSlider, 600);
     element.addEventListener('keydown', (event) => {

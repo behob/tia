@@ -1,5 +1,9 @@
 # Project memory
 
+[Phases 73–77](audit-phase-72.md) include Bootstrap 6.0.0-alpha.2, GSAP 3.15.1 and Swiper 14.5.0. See [architecture](architecture.md) for the vendor build and [release checks](runbook.md#phase-77-release-checks) for cache 28. Owner approvals excluded.
+
+[Phase 72 production](phase-72.md) at `9ba0731` on 29 December. One first-run importBoard320 failure remains unexplained. Five targeted repeats passed.
+
 [Phases 68–72](phase-72.md) use cache 27 without migrations. Quotes look up selected IDs and public category summaries revalidate against the revision and mutation token. Check [D1 capacity before hosted audits](runbook.md#phase-72-release-checks). Owner approvals remain excluded.
 
 [Phases 63–67](audit-phase-62.md) isolate same-page drafts and improve page structure. Phase 66 skipped by request. [Release checks](runbook.md#phase-67-release-checks) use cache 26 without migrations. Keep the 28 December database failures separate from the unconfirmed earlier incident.

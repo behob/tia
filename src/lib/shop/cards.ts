@@ -37,10 +37,42 @@ export function loadCards() {
   return (pending ??= fetch('/api/shop/catalogue?cards=1', { signal: AbortSignal.timeout(15000) })
     .then(async (response) => {
       if (!response.ok) throw new Error('Catalogue unavailable');
-      return (await response.json()) as Index;
+      const index: Index = await response.json();
+      if (
+        !Number.isInteger(index?.revision) ||
+        !Array.isArray(index.products) ||
+        new Set(index.products.map((p) => p?.id)).size !== index.products.length ||
+        !index.products.every(
+          (p) =>
+            typeof p?.id === 'string' &&
+            /^[a-z0-9-]{1,80}$/.test(p.id) &&
+            typeof p.name === 'string' &&
+            p.name.trim() &&
+            Array.isArray(p.images) &&
+            typeof p.images[0] === 'string' &&
+            p.images[0] &&
+            (p.price === null || (Number.isFinite(p.price) && p.price >= 0)),
+        )
+      )
+        throw new Error('Invalid catalogue');
+      return index;
     })
     .catch((error) => {
       pending = undefined;
       throw error;
     }));
+}
+
+export async function loadRecent(ids: string[]) {
+  if (pending) {
+    const { products } = await pending;
+    return products.filter((p) => ids.includes(p.id)).map((p) => ({ id: p.id, name: p.name, cover: p.images[0] }));
+  }
+  const response = await fetch('/api/shop/catalogue?' + new URLSearchParams({ recent: ids.join(',') }), {
+    cache: 'no-store',
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!response.ok) throw new Error('Recent designs unavailable');
+  const { products }: { products: { id: string; name: string; cover: string }[] } = await response.json();
+  return products;
 }

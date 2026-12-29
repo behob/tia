@@ -2,13 +2,24 @@
 
 ## Production and next phases
 
+The [Phases 73–77 release](runbook.md#phase-77-release-checks) includes Bootstrap 6.0.0-alpha.2, GSAP 3.15.1 and Swiper 14.5.0. The baseline is Phase 72 at `9ba0731`. See the [live audit and proposed Phases 73–77](audit-phase-72.md) for reproduction steps and acceptance criteria. Owner approvals are excluded.
+
+- [x] 73 — Prevent saved designs being overwritten across tabs.
+- [x] 74 — Retry a failed shared board or comparison in place.
+- [x] 75 — Avoid repeated specification downloads and limit recently viewed lookups.
+- [x] 76 — Fix heading levels on article and category templates.
+- [x] 77 — Capture import checkpoints and test failure isolation.
+
+### Phases 68–72
+
 The [Phases 68–72 plan](plan-phases-68-72.md) excludes owner approval work. See [measurements and release evidence](phase-72.md).
 
 - [x] 68 — Establish a repeatable database read baseline and check capacity before hosted audits.
 - [x] 69 — Validate selected designs without downloading the full catalogue on Contact.
 - [x] 70 — Reduce measured category and recommendation costs while preserving publication behavior.
 - [x] 71 — Verify draft recovery through outages and failed submissions.
-- [ ] 72 — Compare costs, verify the release and record reporting coverage.
+- [x] 72 — [Deployed and measured](phase-72.md) at `9ba0731`. No complete Dubai reporting period yet.
+- The first production importBoard320 failure remains unexplained. Five release retries and four subsequent audit runs passed. Follow-up is tracked in Phase 77.
 
 ### Phases 63–67
 

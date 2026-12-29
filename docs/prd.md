@@ -1,5 +1,9 @@
 # Product requirements
 
+## Phases 73–77
+
+Follow the [Phase 72 audit](audit-phase-72.md). Reconcile saved membership across tabs, preserving tab-specific quantities, exclusions and active shared requests. Keep failed shared links retryable without enabling unverified handoffs. Avoid repeat item loads for quantity edits and full catalogue loads for recent tiles. Preserve meaningful headings without JavaScript. Report import checkpoints without visitor content.
+
 ## Phases 68–72
 
 Follow the [catalogue reliability plan](plan-phases-68-72.md). Check up to twelve unique design IDs without requesting the entire catalogue on Contact. Preserve order, verify publication and distinguish missing items from failed requests. Keep submission checks independent and drafts private. Revalidate category counts and price ranges against current catalogue state. Record read costs and coverage separately from conversion outcomes.

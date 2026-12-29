@@ -60,7 +60,7 @@ const { post, related } = Astro.props;
               {
                 post.sections.map((section, index) => (
                   <>
-                    <h3 class="details-title-2">{section.title}</h3>
+                    <h2 class="details-title-2">{section.title}</h2>
                     <p class="mb-40">{section.text}</p>
                     {index === 0 && post.gallery.length > 0 && (
                       <div class="details-img-wrap mt-40 mb-40">
@@ -92,7 +92,7 @@ const { post, related } = Astro.props;
                     </div>
                     <div class="content">
                       <p>{post.quote.text}</p>
-                      <h4 class="author">{post.quote.author}</h4>
+                      <p class="author">{post.quote.author}</p>
                     </div>
                   </blockquote>
                 )
@@ -100,7 +100,7 @@ const { post, related } = Astro.props;
               {
                 post.conclusion && (
                   <>
-                    <h3 class="details-title-2">{post.conclusion.title}</h3>
+                    <h2 class="details-title-2">{post.conclusion.title}</h2>
                     <p>{post.conclusion.text}</p>
                   </>
                 )

@@ -1,5 +1,9 @@
 # Runbook: environments, deploys and rollback
 
+## Phase 77 release checks
+
+Use the Phase 72 sequence with shop cache 28 and no migration. Include the pinned Bootstrap prerelease, GSAP and Swiper. Run `npm run build:vendor` before verification and confirm reproducible output. Check the imports section of each outcome file for width, elapsed time, last completed step, failure class and aggregate same-origin response statuses. Keep initial results separate. Include the article and Bathroom category in accessibility checks, with and without JavaScript. The local shop suite intentionally injects an import failure before verifying recovery at the next width.
+
 ## Phase 72 release checks
 
 Run `npm run audit:shop-cost` on Node 24 before hosted checks. Compare the [local measurements](phase-72.md). Check aggregate D1 usage from midnight UTC across both databases. Allow for normal visitor traffic and both test windows before starting. Recheck before production. Preserve the first attempt. Avoid repeated full probes during exhaustion.

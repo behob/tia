@@ -14,6 +14,7 @@ const recentButton = find('open-recent');
 const quick = find('quick-board');
 const toggle = find<HTMLButtonElement>('toggle-board');
 let saved: string[] = [];
+let pageOnly = false;
 try {
   saved = parse(localStorage.getItem(key) || '');
   recent = parse(localStorage.getItem(recentKey) || '');
@@ -23,11 +24,13 @@ try {
     localStorage.setItem(recentKey, recent.join(','));
   }
 } catch {
+  pageOnly = true;
   find('board-status').textContent = 'Changes last for this page only.';
 }
 let shared: string[] = [];
 let cards: ShopCard[] | undefined;
 const result = find('board-result');
+const retry = find<HTMLButtonElement>('board-retry');
 const chat = find<HTMLAnchorElement>('board-chat');
 const quote = find<HTMLButtonElement>('board-quote');
 // Only design IDs, checked states and quantities belong in tab storage.
@@ -118,12 +121,51 @@ function sync() {
     button.textContent = button.closest('.shop-thumb') ? (on ? '♥' : '♡') : on ? 'Saved ✓' : 'Save design';
   });
 }
+// Only membership is shared. Preserve this tab's quantities and exclusions.
+function refreshSaved() {
+  if (pageOnly) return;
+  try {
+    const current = parse(localStorage.getItem(key) || '');
+    if (current.join() === saved.join()) return;
+    for (const id of saved)
+      if (!current.includes(id)) {
+        excluded.delete(id);
+        personal.delete(id);
+      }
+    for (const id of current) if (!saved.includes(id)) personal.set(id, 1);
+    saved = current;
+    rememberSelection();
+    sync();
+    if (dialog.open && !shared.length && repair.hidden && retry.hidden && !browsingRecent) {
+      if (cards) render();
+      else if (saved.length) void openBoard();
+    }
+  } catch {
+    pageOnly = true;
+    find('board-status').textContent = 'Changes last for this page only.';
+  }
+}
+window.addEventListener('storage', (event) => {
+  if (event.key === key || event.key === null) refreshSaved();
+});
+function editBoard(change: () => void) {
+  const apply = () => {
+    refreshSaved();
+    change();
+  };
+  if (!navigator.locks || pageOnly) return apply();
+  void navigator.locks.request(key, apply).catch(() => {
+    find('board-status').textContent = 'Could not update saved designs. Please try again.';
+  });
+}
 function persist() {
   let stored = true;
   rememberSelection();
   try {
+    if (pageOnly) throw new Error();
     localStorage.setItem(key, saved.join(','));
   } catch {
+    pageOnly = true;
     stored = false;
     find('board-status').textContent = 'Changes last for this page only.';
   }
@@ -131,9 +173,11 @@ function persist() {
   return stored;
 }
 const selection = () => Array.from(items.querySelectorAll<HTMLInputElement>('input:checked'), (el) => el.value);
+let comparisonIds = '';
+let refreshTotals: (() => void) | undefined;
 function update() {
   const ids = repair.hidden ? selection() : [];
-  controller?.abort();
+
   compare.hidden = ids.length < 2 || ids.length > 3;
   if (compare.hidden) panel.hidden = true;
   comparisonQuote.hidden = panel.hidden;
@@ -142,12 +186,23 @@ function update() {
   compare.textContent = panel.hidden ? 'Compare designs' : 'Hide comparison';
   find('compare-hint').hidden = compare.hidden || !panel.hidden;
   copy.textContent = panel.hidden ? 'Copy link' : 'Copy comparison link';
-  if (!panel.hidden) {
+  const nextIds = panel.hidden ? '' : ids.join(',');
+  const changed = nextIds !== comparisonIds;
+  if (changed) {
+    controller?.abort();
+    comparisonIds = nextIds;
+    refreshTotals = undefined;
+  } else refreshTotals?.();
+  if (!panel.hidden && changed) {
     controller = new AbortController();
     const { signal } = controller;
-    void compareDesigns(panel, selectedCards(), quantities, signal).catch(() => {
-      if (!signal.aborted) panel.textContent = 'Specifications unavailable. Reopen the comparison to retry.';
-    });
+    void compareDesigns(panel, selectedCards(), quantities, signal)
+      .then((render) => {
+        if (!signal.aborted) refreshTotals = render;
+      })
+      .catch(() => {
+        if (!signal.aborted) panel.textContent = 'Specifications unavailable. Reopen the comparison to retry.';
+      });
   }
   find('board-budget').textContent = ids.length ? budget(selectedCards(), quantities) : '';
   chat.hidden = quote.hidden = !ids.length;
@@ -234,12 +289,13 @@ function render(checked?: string[]) {
     if (!shared.length && repair.hidden) {
       const remove = document.createElement('button');
       remove.textContent = 'Remove';
-      remove.onclick = () => {
-        removeSaved(id);
-        persist();
-        render();
-        find('close-board').focus();
-      };
+      remove.onclick = () =>
+        editBoard(() => {
+          removeSaved(id);
+          persist();
+          render();
+          find('close-board').focus();
+        });
       row.appendChild(remove);
     }
     items.appendChild(row);
@@ -261,6 +317,9 @@ async function openBoard(
   issue = '',
 ) {
   const request = ++opening;
+  const retrying = document.activeElement === retry;
+  retry.hidden = true;
+  retry.onclick = null;
   repair.hidden = true;
   viewPersonal.hidden = true;
   keepLines.onclick = null;
@@ -270,13 +329,16 @@ async function openBoard(
   shared = ids;
   quantities = ids.length ? new Map(ids.map((id, i) => [id, amounts[i] ?? 1])) : personal;
   dialog.showModal();
+  if (retrying) find('close-board').focus();
   dialog.scrollTop = 0;
   items.replaceChildren();
   update();
   result.textContent = 'Loading designs…';
   try {
     if ((saved.length || shared.length) && !cards) {
-      cards = (await loadCards()).products;
+      const index = await loadCards();
+      if (request !== opening || !dialog.open) return;
+      cards = index.products;
     }
     if (request !== opening || !dialog.open) return;
     if (!historyMode && (ids.length || issue)) {
@@ -318,8 +380,11 @@ async function openBoard(
     render();
     if (comparison && !compare.hidden) compare.click();
   } catch {
-    if (request !== opening) return;
-    result.textContent = 'Unable to load designs. Close and try again.';
+    if (request !== opening || !dialog.open) return;
+    result.textContent = 'Unable to check designs. Check your connection and try again.';
+    retry.hidden = false;
+    retry.onclick = () => void openBoard(ids, historyMode, comparison, amounts, issue);
+    retry.focus();
   }
 }
 compare.onclick = () => {
@@ -342,6 +407,7 @@ panel.addEventListener('keydown', (event) => {
 let incomingHash = '';
 dialog.addEventListener('close', () => {
   if (dialog.open) return;
+  controller?.abort();
   opening++;
   controller?.abort();
   if (incomingHash && location.hash === incomingHash) {
@@ -388,11 +454,14 @@ find('clear-recent').onclick = () => {
 window.addEventListener('pageshow', (event) => {
   if (!event.persisted) return;
   try {
+    if (pageOnly) return;
     saved = parse(localStorage.getItem(key) || '');
     recent = parse(localStorage.getItem(recentKey) || '');
     restoreSelection();
     sync();
-    if (dialog.open) {
+    if (dialog.open && !panel.hidden) comparisonIds = '';
+    if (dialog.open && !cards && !shared.length && saved.length && retry.hidden) void openBoard();
+    else if (dialog.open && cards && retry.hidden) {
       if (browsingRecent) shared = recent;
       if (browsingRecent && !recent.length) dialog.close();
       else render(selection());
@@ -408,41 +477,45 @@ viewPersonal.onclick = () => {
   find('close-board').focus();
 };
 find('import-board').onclick = () => {
-  const conflicts = selectedCards()
-    .filter((p) => saved.includes(p.id) && (excluded.has(p.id) || personal.get(p.id) !== quantities.get(p.id)))
-    .map(
-      (p) =>
-        p.name +
-        ' — this request ' +
-        quantities.get(p.id) +
-        ', saved ' +
-        (personal.get(p.id) ?? 1) +
-        (excluded.has(p.id) ? ' (unselected)' : '') +
-        '.',
-    );
-  const next = [...new Set([...saved, ...selection()])];
-  if (next.length > 12) {
-    const remaining = 12 - saved.length;
-    result.textContent = remaining
-      ? 'Select fewer designs. Your board has ' + remaining + (remaining === 1 ? ' space left.' : ' spaces left.')
-      : 'Your board is full. Remove a saved design before importing another.';
-    return;
-  }
-  for (const id of next)
-    if (!saved.includes(id)) {
-      personal.set(id, quantities.get(id) || 1);
-      window.dispatchEvent(new CustomEvent('tia:save', { detail: id }));
+  const request = opening;
+  editBoard(() => {
+    if (request !== opening || !dialog.open || !shared.length || !selection().length || !repair.hidden) return;
+    const conflicts = selectedCards()
+      .filter((p) => saved.includes(p.id) && (excluded.has(p.id) || personal.get(p.id) !== quantities.get(p.id)))
+      .map(
+        (p) =>
+          p.name +
+          ' — this request ' +
+          quantities.get(p.id) +
+          ', saved ' +
+          (personal.get(p.id) ?? 1) +
+          (excluded.has(p.id) ? ' (unselected)' : '') +
+          '.',
+      );
+    const next = [...new Set([...saved, ...selection()])];
+    if (next.length > 12) {
+      const remaining = 12 - saved.length;
+      result.textContent = remaining
+        ? 'Select fewer designs. Your board has ' + remaining + (remaining === 1 ? ' space left.' : ' spaces left.')
+        : 'Your board is full. Remove a saved design before importing another.';
+      return;
     }
-  saved = next;
-  const persisted = persist();
-  viewPersonal.hidden = false;
-  result.textContent = [
-    persisted ? 'Saved to your board.' : 'Saved for this page only.',
-    'Your current request is unchanged.',
-    ...conflicts,
-  ].join(' ');
-  result.tabIndex = -1;
-  result.focus();
+    for (const id of next)
+      if (!saved.includes(id)) {
+        personal.set(id, quantities.get(id) || 1);
+        window.dispatchEvent(new CustomEvent('tia:save', { detail: id }));
+      }
+    saved = next;
+    const persisted = persist();
+    viewPersonal.hidden = false;
+    result.textContent = [
+      persisted ? 'Saved to your board.' : 'Saved for this page only.',
+      'Your current request is unchanged.',
+      ...conflicts,
+    ].join(' ');
+    result.tabIndex = -1;
+    result.focus();
+  });
 };
 copy.onclick = async () => {
   try {
@@ -458,21 +531,25 @@ document.addEventListener('click', (event) => {
   const button = (event.target as Element).closest<HTMLButtonElement>('button[data-save]');
   const id = button?.dataset.save;
   if (!id) return;
-  if (saved.includes(id)) removeSaved(id);
-  else if (saved.length >= 12) {
-    void openBoard().then(() => (result.textContent = 'Your board is full. Remove a design to save another.'));
-    return;
-  } else {
-    const amount = button.closest('.board-tools')
-      ? document.querySelector<HTMLInputElement>('#item-enquiry [name=quantity]')
-      : null;
-    if (amount && !amount.reportValidity()) return;
-    personal.set(id, quantity(amount?.value));
-    saved.push(id);
-    find('board-status').textContent = 'Saved to your board · Qty ' + personal.get(id);
-    window.dispatchEvent(new CustomEvent('tia:save', { detail: id }));
-  }
-  persist();
+  const removing = saved.includes(id);
+  editBoard(() => {
+    if (removing) removeSaved(id);
+    else if (saved.includes(id)) return;
+    else if (saved.length >= 12) {
+      void openBoard().then(() => (result.textContent = 'Your board is full. Remove a design to save another.'));
+      return;
+    } else {
+      const amount = button.closest('.board-tools')
+        ? document.querySelector<HTMLInputElement>('#item-enquiry [name=quantity]')
+        : null;
+      if (amount && !amount.reportValidity()) return;
+      personal.set(id, quantity(amount?.value));
+      saved.push(id);
+      find('board-status').textContent = 'Saved to your board · Qty ' + personal.get(id);
+      window.dispatchEvent(new CustomEvent('tia:save', { detail: id }));
+    }
+    persist();
+  });
 });
 find('open-board').parentElement!.classList.add('ready');
 sync();

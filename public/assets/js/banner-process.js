@@ -9,7 +9,7 @@
                 new Swiper(swiperContainer, {
                     // Optional parameters
                     direction: 'horizontal', // or 'vertical'
-                    loop: true, // Enable loop mode
+                    rewind: true,
                     slidesPerView: 4, // Number of slides per view
                     spaceBetween: 30, // Space between slides in pixels
 
@@ -71,41 +71,12 @@
             }
         }
 
-        // Filter out cloned slides from Swiper's loop mode
-        const originalItems = Array.from(items).filter(item => 
-            !item.classList.contains('swiper-slide-duplicate') && 
-            !item.classList.contains('cloned')
-        );
-
-        // Add a data-index to each original item
-        originalItems.forEach((item, i) => {
-            item.setAttribute('data-index', i);
-        });
-
-        // Ensure all items (including duplicates) have a data-index
-        items.forEach(item => {
-            const hasIndex = item.getAttribute('data-index');
-            if (hasIndex === null) {
-                const swiperIndex = item.getAttribute('data-swiper-slide-index');
-                if (swiperIndex !== null) {
-                    item.setAttribute('data-index', swiperIndex);
-                } else if (originalItems.length) {
-                    const list = Array.from(items);
-                    const pos = list.indexOf(item);
-                    const mapped = pos % originalItems.length;
-                    item.setAttribute('data-index', String(mapped));
-                }
-            }
-        });
-
-        // Add mouseenter event listener to each item
-        items.forEach(item => {
+        items.forEach((item, index) => {
             item.addEventListener('mouseenter', function() {
                 // Prevent animation if one is already running
                 if (imageList.classList.contains('running')) return;
                 
-                const index = parseInt(this.getAttribute('data-index'), 10);
-                if (isNaN(index) || index >= images.length || index < 0) return;
+                if (index >= images.length) return;
 
                 const curImgShow = document.querySelector('.banner-process-img.show');
                 const targetImg = images[index];

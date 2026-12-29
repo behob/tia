@@ -1,5 +1,9 @@
 # TIA shop administration
 
+## Recently viewed tiles
+
+GET `/api/shop/catalogue?recent=id1,id2` accepts 1–11 distinct references without extra query parameters. It returns published IDs, names and cover paths in requested order, omitting unavailable products. The response uses no-store. The quote endpoint retains positional nulls and its own validation.
+
 ## Quote availability
 
 GET `/api/shop/catalogue?designs=id1,id2` accepts one parameter with 1–12 distinct IDs. It returns ordered published summaries or null slots and uses no-store. Invalid selections return 400. Lookup failures return 503. Never pass quantities or customer details. [Read measurements](phase-72.md) cover warm and changed catalogue state. Editing landing metadata and published items must rotate the shop state token and bump the revision in the same transaction.

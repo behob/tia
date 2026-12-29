@@ -17,6 +17,7 @@ export async function compareDesigns(
     }),
   );
   if (signal.aborted) return;
+  const totals: (() => void)[] = [];
   const table = document.createElement('table');
   const caption = table.createCaption();
   caption.textContent = 'Compare designs';
@@ -64,7 +65,14 @@ export async function compareDesigns(
     heading.appendChild(name);
     body.insertRow().replaceChildren(heading);
     const row = body.insertRow();
-    for (const value of values) row.insertCell().textContent = value || 'Ask the studio';
+    for (const [i, value] of values.entries()) {
+      const cell = row.insertCell();
+      cell.textContent = value || 'Ask the studio';
+      if (label === 'Quantity' || label === 'Line estimate')
+        totals.push(() => {
+          cell.textContent = read(products[i]);
+        });
+    }
   }
   panel.replaceChildren(table);
   if (missing.length) {
@@ -74,4 +82,5 @@ export async function compareDesigns(
     panel.appendChild(note);
   }
   if (document.activeElement === panel) panel.scrollIntoView({ block: 'start' });
+  return () => totals.forEach((refresh) => refresh());
 }

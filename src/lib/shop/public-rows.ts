@@ -1,6 +1,17 @@
 import { toProduct } from './rows';
 import type { Product, QuoteCard, ShopCard } from './catalogue';
 
+// A recent tile only needs its label and cover. Never return draft rows.
+export async function recentCards(db: D1Database, ids: string[]) {
+  const { results } = await db
+    .prepare(
+      "SELECT p.id,p.name,json_extract(p.details,'$.images[0]') AS cover FROM json_each(?) j CROSS JOIN shop_products p ON p.id=j.value WHERE p.status='published' ORDER BY j.key",
+    )
+    .bind(JSON.stringify(ids))
+    .all<{ id: string; name: string; cover: string }>();
+  return { products: results };
+}
+
 // One slot per validated ID, including unavailable lines. Drive indexed lookups from the short list.
 export async function quoteCards(db: D1Database, ids: string[]) {
   const { results } = await db

@@ -73,6 +73,7 @@ const lastShown = firstShown + data.products.length - 1;
         )
       }
       <p class="showing" role="status">Showing {firstShown}–{lastShown} of {data.total} designs</p>
+      <h2 class="collection-heading">{data.heading} designs</h2>
       <div class="collection-grid">
         {
           data.products.map((product, index) => (
@@ -136,6 +137,14 @@ const lastShown = firstShown + data.products.length - 1;
   </section>
 </Layout>
 <style>
+  .collection-heading {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
   .category-landing {
     padding: 18px 0 110px;
     --line: #dcd8d0;

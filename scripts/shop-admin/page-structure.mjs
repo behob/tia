@@ -5,6 +5,18 @@ import { readOnlyPage } from '../read-only-page.mjs';
 export async function checkPageStructure(browser, base) {
   const axe = readFileSync('node_modules/axe-core/axe.min.js', 'utf8');
   for (const width of [320, 1440]) {
+    const plain = await readOnlyPage(browser, base, { viewport: { width, height: 850 }, javaScriptEnabled: false });
+    try {
+      for (const path of ['/shop/category/bathroom/', '/blog/transforming-spaces-into-dream-dwellings/']) {
+        await plain.goto(base + path);
+        const levels = await plain
+          .locator('main :is(h1,h2,h3,h4,h5,h6)')
+          .evaluateAll((nodes) => nodes.map((n) => Number(n.tagName[1])));
+        assert(levels.includes(2) && levels.every((n, i) => n <= (levels[i - 1] ?? 0) + 1), path + ' heading outline');
+      }
+    } finally {
+      await plain.context().close();
+    }
     const page = await readOnlyPage(browser, base, { viewport: { width, height: 850 } });
     try {
       for (const path of [
@@ -16,6 +28,8 @@ export async function checkPageStructure(browser, base) {
         '/search/?q=design',
         '/contact/?topic=Premium%20Plan',
         '/shop/?category=Bathroom',
+        '/shop/category/bathroom/',
+        '/blog/transforming-spaces-into-dream-dwellings/',
       ]) {
         await page.goto(base + path);
         await page.evaluate(axe);

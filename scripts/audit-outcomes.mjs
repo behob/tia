@@ -37,7 +37,16 @@ async function verifyRevision() {
 
 let browser, sample;
 const photos = [];
-const report = { capturedAt, revision, base, photos, enquiries: { passed: 0 }, canonicalPassed: 0, handoffs: 0 };
+const report = {
+  imports: {},
+  capturedAt,
+  revision,
+  base,
+  photos,
+  enquiries: { passed: 0 },
+  canonicalPassed: 0,
+  handoffs: 0,
+};
 const checks = {
   feeds: async () => {
     const owners = await checkFeeds(base);
@@ -84,7 +93,7 @@ const checks = {
       ],
       ...Object.entries(selectionJourneys).map(([name, journey]) => [
         name + width,
-        () => runSelectionJourney(browser, base, width, journey),
+        () => runSelectionJourney(browser, base, width, journey, report.imports),
       ]),
     ]),
   ),

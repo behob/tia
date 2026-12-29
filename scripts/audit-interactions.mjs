@@ -150,6 +150,9 @@ try {
   page.setDefaultTimeout(10000);
   await checkHomeKeyboard(browser, base);
   page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (/Swiper Loop Warning/i.test(message.text())) errors.push(message.text());
+  });
   for (const width of [1440, 390]) {
     console.log(`Checking controls at ${width}px`);
     await page.setViewportSize({ width, height: 900 });
@@ -328,7 +331,19 @@ try {
     await page.goto(base + route, { waitUntil: 'networkidle' });
     if (route === '/') {
       await checkHeroDelivery(page, '.webp');
-      assert(await page.evaluate(() => !!window.gsap && !!window.mainSlider));
+      const { gsap } = JSON.parse(readFileSync('package.json', 'utf8')).devDependencies;
+      assert.deepEqual(
+        await page.evaluate(() => [
+          window.gsap?.version,
+          window.ScrollTrigger?.version,
+          window.mainSlider?.initialized,
+        ]),
+        [gsap, gsap, true],
+      );
+      const column = page.locator('main .row > [class*="col-"]').first();
+      assert.equal(await column.evaluate((el) => getComputedStyle(el).paddingLeft), '12px');
+      const heading = page.locator('main .section-heading.mb-0').first();
+      assert.equal(await heading.evaluate((el) => getComputedStyle(el).marginBottom), '0px');
       const desktopScripts = await page.evaluate(() =>
         performance
           .getEntriesByType('resource')
@@ -338,6 +353,17 @@ try {
       assert(!desktopScripts.includes('/assets/js/home-mobile.js'));
       assert(desktopScripts.length <= 15);
       assert(desktopScripts.reduce((total, path) => total + statSync(join(root, path)).size, 0) < 550000);
+    }
+    if (route === '/spaces/villas') {
+      const blog = page.locator('.blog-carousel-2');
+      const visible = await blog.evaluate((el) => {
+        const bounds = el.getBoundingClientRect();
+        return el.swiper.slides.filter((slide) => {
+          const card = slide.getBoundingClientRect();
+          return card.width > 0 && card.left >= bounds.left - 1 && card.right <= bounds.right + 1;
+        }).length;
+      });
+      assert.equal(visible, 3, 'All three Villas blog cards should fit on desktop');
     }
     assert.equal(await page.locator('h1').count(), 1, `${route}: one primary heading`);
     assert(
@@ -698,12 +724,12 @@ try {
   await plain.goto(base, { waitUntil: 'networkidle' });
   assert(await plain.locator('h1').isVisible());
   for (const tab of [plain, reducedPage]) {
-    if(tab !== plain) await tab.goto(base);
+    if (tab !== plain) await tab.goto(base);
     const counter = tab.locator('.counter-item h3').first();
     assert.match(await counter.ariaSnapshot(), /22/);
     assert.equal(await counter.locator('.odometer').getAttribute('aria-hidden'), 'true');
     assert.equal(await tab.locator('.counter-text').first().getAttribute('aria-hidden'), 'true');
-    assert(await counter.locator('.counter-readable').evaluate(el => el.getBoundingClientRect().width <= 1));
+    assert(await counter.locator('.counter-readable').evaluate((el) => el.getBoundingClientRect().width <= 1));
   }
   const slides = plain.locator('.antra-slider .swiper-slide');
   assert.equal(Math.round((await slides.nth(0).boundingBox()).y), Math.round((await slides.nth(1).boundingBox()).y));

@@ -33,27 +33,36 @@ async function repair(page, base) {
   assert.equal(await el('#enquiry [name=quantities]').inputValue(), '3');
 }
 
-async function importBoard(page, base) {
+async function importBoard(page, base, mark) {
   const el = (s) => page.locator(s);
   await page.goto(base + '/shop/category/bathroom/');
   for (const id of pair) await el('.collection-grid [data-save="' + id + '"]').click();
   await el('#open-board').click();
+  await page.waitForFunction(() => document.querySelector('#saved-total').textContent === '2');
+  mark('saved');
   const quantities = el('#board-items select');
   await quantities.first().selectOption('3');
   await quantities.last().selectOption('2');
   // Use the generated share field without changing the user's clipboard.
   const link = await el('#board-url').inputValue();
   assert.equal(link, base + '/shop/#board=' + pair + '&qty=3,2');
+  mark('link');
   await quantities.first().selectOption('5');
   await el('#close-board').click();
   await el('.collection-grid [data-save="' + second + '"]').click();
+  await page.waitForFunction(() => document.querySelector('#saved-total').textContent === '1');
   await page.goto(link);
+  mark('opened');
   const counts = () => quantities.evaluateAll((nodes) => nodes.map((node) => node.value));
   for (let i = 0; i < 2; i++) {
     await el('#import-board').click();
+    await el('#board-result')
+      .filter({ hasText: /this request 3, saved 5/ })
+      .waitFor();
     assert.deepEqual(await counts(), ['3', '2']);
     assert.match(await el('#board-result').innerText(), /this request 3, saved 5/);
     assert.equal(await el('#board-url').inputValue(), link);
+    mark(i ? 'reimport' : 'import');
   }
 
   const checkChat = async (selector) => {
@@ -67,11 +76,13 @@ async function importBoard(page, base) {
   await checkChat('#board-chat');
   await el('#compare-board').click();
   await el('#comparison table').waitFor();
+  mark('comparison');
   await el('#comparison-quote').click();
   await el('#quote [data-send]:enabled').waitFor();
   assert.equal(await el('#quote [name=designs]').inputValue(), pair.join(','));
   assert.equal(await el('#quote [name=quantities]').inputValue(), '3,2');
   await checkChat('#quote [data-chat]');
+  mark('quote');
   await page.keyboard.press('Escape');
   await el('#board-contact').click();
   await el('#enquiry [data-lines] select').first().waitFor();
@@ -81,11 +92,13 @@ async function importBoard(page, base) {
   assert.equal(await el('#enquiry [name=quantities]').inputValue(), '3,2');
   await checkChat('#contact-chat');
   await checkChat('#enquiry .chat-fallback');
+  mark('contact');
   await page.goto(link);
   await el('#import-board').click();
   await el('#view-personal').click();
   await el('#board-items select').first().waitFor();
   assert.deepEqual(await counts(), ['5', '2']);
+  mark('personal');
   await el('#board-contact').click();
   assert.equal(new URL(page.url()).searchParams.get('source'), 'personal');
 }
@@ -180,13 +193,30 @@ async function lookup(page, base) {
 }
 
 export const selectionJourneys = { repair, importBoard, resume, drafts, lookup };
-export async function runSelectionJourney(browser, base, width, journey) {
-  const page = await readOnlyPage(browser, base, { viewport: { width, height: 850 } });
-  page.setDefaultTimeout(15000);
+export async function runSelectionJourney(browser, base, width, journey, diagnostics = {}) {
+  const started = performance.now();
+  const trace = { width, last: 'start', statuses: {}, failure: null };
+  let page;
   try {
-    await journey(page, base);
+    page = await readOnlyPage(browser, base, { viewport: { width, height: 850 } });
+    page.setDefaultTimeout(15000);
+    if (journey === importBoard)
+      page.on('response', (response) => {
+        if (new URL(response.url()).origin !== new URL(base).origin) return;
+        const status = response.status();
+        trace.statuses[status] = (trace.statuses[status] || 0) + 1;
+      });
+    await journey(page, base, (step) => {
+      trace.last = step;
+    });
+    trace.last = 'complete';
+  } catch (error) {
+    trace.failure =
+      error?.name === 'TimeoutError' ? 'timeout' : error?.code === 'ERR_ASSERTION' ? 'assertion' : 'browser';
+    throw error;
   } finally {
-    await page.context().close();
+    if (journey === importBoard) diagnostics[width] = { ...trace, elapsedMs: Math.round(performance.now() - started) };
+    await page?.context().close();
   }
 }
 
@@ -201,7 +231,9 @@ export async function checkSelectionLimits(browser, base, products) {
     await page.reload();
     await page.goto(base + '/shop/#board=' + ids.slice(11).join(','));
     await el('#import-board').click();
-    assert.match(await el('#board-result').innerText(), /1 space left/);
+    await el('#board-result')
+      .filter({ hasText: /1 space left/ })
+      .waitFor();
     assert.equal(await page.evaluate(() => localStorage.getItem('tia-designs-v1')), ids.slice(0, 11).join(','));
     await el('#board-items input').last().uncheck();
     await el('#import-board').click();
@@ -211,7 +243,9 @@ export async function checkSelectionLimits(browser, base, products) {
     await el('#close-board').click();
     await page.goto(base + '/shop/#board=' + ids[0]);
     await el('#import-board').click();
-    assert.match(await el('#board-result').innerText(), /unselected/);
+    await el('#board-result')
+      .filter({ hasText: /unselected/ })
+      .waitFor();
     await el('#view-personal').click();
     assert(!(await el('#board-items input').first().isChecked()));
     await el('#close-board').click();
