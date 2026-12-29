@@ -78,7 +78,7 @@ export async function checkEnquiryRelease(browser, base, widths = [320, 390, 144
       for (const edit of ['Edited note appended', 'Before Edited note appended', 'Replacement', '']) {
         await note.fill(edit);
         await qty.selectOption('4');
-        assert.equal(await note.inputValue(), edit);
+        assert.equal(await note.inputValue(), '');
         for (const target of ['#contact-chat', '#enquiry .chat-fallback']) {
           const draft = new URL(await page.locator(target).getAttribute('href')).searchParams.get('text');
           assert(draft.includes('× 4') && !draft.includes('× 2'));

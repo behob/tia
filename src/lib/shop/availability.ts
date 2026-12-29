@@ -11,8 +11,10 @@ export function shopTrace(route: Family) {
     },
     failed(error: unknown) {
       const message = error instanceof Error ? error.message : '';
-      const category =
-        error instanceof SyntaxError
+      const quota = /free tier daily row (read|write) limit/i.exec(message);
+      const category = quota
+        ? 'daily-' + quota[1].toLowerCase() + '-limit'
+        : error instanceof SyntaxError
           ? 'mapping'
           : /different request|I\/O context/i.test(message)
             ? 'request-context'

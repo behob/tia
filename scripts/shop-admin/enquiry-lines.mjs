@@ -167,11 +167,12 @@ export async function checkEnquiryLines(browser, base, products) {
     assert.equal(await appointment.inputValue(), time);
     await message.fill('Only my notes');
     await selection.selectOption('3');
-    assert.equal(await message.inputValue(), 'Only my notes');
+    assert.equal(await message.inputValue(), '');
     assert.equal(await area.inputValue(), '');
     assert.equal(await appointment.inputValue(), '');
     await page.locator('#quote [data-estimate]').filter({ hasText: '20,850' }).waitFor();
     await selection.selectOption('1');
+    assert.equal(await message.inputValue(), 'Only my notes');
     assert.equal(await area.inputValue(), 'Area A');
     assert.equal(await appointment.inputValue(), time);
     await chat.click();
@@ -239,7 +240,7 @@ export async function checkEnquiryLines(browser, base, products) {
     await page.locator('#enquiry-message').fill('Keep these notes');
     await contact.locator('[data-lines] select').last().selectOption('4');
     assert.equal(await contact.locator('[name=quantities]').inputValue(), '3,4');
-    assert.equal(await page.locator('#enquiry-message').inputValue(), 'Keep these notes');
+    assert.equal(await page.locator('#enquiry-message').inputValue(), '');
     await page.locator('#contact-chat[href]').waitFor();
     assert.match(new URL(await page.locator('#contact-chat').getAttribute('href')).searchParams.get('text'), /× 4/);
     // An absent line must be removed explicitly. Keep the verified quantities and current brief.

@@ -143,7 +143,7 @@ const jsonLd = [...siteJsonLd, ...routeJsonLd, ...customJsonLd.filter(Boolean)];
   </head>
 
   <body>
-    <a class="skip-link" href="#main-content">Skip to content</a>
+    <nav aria-label="Skip links"><a class="skip-link" href="#main-content">Skip to content</a></nav>
     <Header currentPath={currentPath} />
     <SearchBox />
     <Sidebar />

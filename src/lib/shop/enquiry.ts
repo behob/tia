@@ -22,6 +22,7 @@ export function enquiry(form: HTMLFormElement) {
   const consultation = appointment.closest('details')!;
   const section = form.querySelector<HTMLElement>('[data-selection]')!;
   const rows = form.querySelector<HTMLElement>('[data-lines]')!;
+  const draftStatus = form.querySelector<HTMLElement>('[data-draft-status]')!;
   const estimate = form.querySelector<HTMLElement>('[data-estimate]')!;
   const summary = form.closest('dialog')?.querySelector<HTMLElement>('.quote-context');
   const chat = form.querySelector<HTMLAnchorElement>('.chat-option a,.chat-fallback')!;
@@ -97,7 +98,7 @@ export function enquiry(form: HTMLFormElement) {
     }
   }
 
-  function switchDraft(next: string, repairing: boolean) {
+  function switchDraft(next: string, repairing: boolean, initialNote: string) {
     const incoming = fields.map((field) => field.value);
     const time = appointment.value;
     save();
@@ -111,17 +112,19 @@ export function enquiry(form: HTMLFormElement) {
     }
     const conflict =
       fields.some((field, i) => brief?.[field.name] && brief[field.name] !== incoming[i]) ||
-      (draft?.time && draft.time !== time);
+      (draft?.time && draft.time !== time) ||
+      (draft?.note && draft.note !== message.value);
     if (
       repairing &&
       (!conflict ||
         window.confirm(
-          'A saved brief exists for the remaining designs. Replace it with your current details? Cancel to use the saved brief.',
+          'Replace the saved details, notes and appointment for the remaining designs? Cancel to use the saved draft.',
         ))
     ) {
       save();
       return;
     }
+    message.value = draft?.note ?? initialNote;
     for (const field of fields) {
       const value = brief?.[field.name];
       field.value = typeof value === 'string' ? value.slice(0, 80) : '';
@@ -138,11 +141,9 @@ export function enquiry(form: HTMLFormElement) {
     const total = cards.length ? budget(cards, counts) : '';
     const next = (current.issue ? 'invalid:' : 'tia-brief-v2:') + JSON.stringify([form.id, origin, ids, amounts]);
     const changed = next !== key;
-    const previousNote = message.value;
-    if (changed) switchDraft(next, repairing);
+    if (changed) switchDraft(next, repairing, ids.length ? '' : text);
     message.required = !ids.length;
     title.textContent = ids.length ? 'Notes (optional)' : 'Message *';
-    if (changed) message.value = edit ? previousNote : (drafts.get(key)?.note ?? (ids.length ? '' : text));
     input('designs').value = ids.join(',');
     input('quantities').value = amounts.join(',');
     const lines = ids.map((id, i) => productRef(id) + ' × ' + amounts[i]);
@@ -188,7 +189,12 @@ export function enquiry(form: HTMLFormElement) {
         history.replaceState(history.state, '', url);
       }
       const warning = estimate.textContent;
-      updateSelection(true);
+      if (updateSelection(true)) {
+        draftStatus.textContent =
+          message.value || appointment.value || fields.some((field) => field.value)
+            ? 'Restored project details for these quantities. Review them before sending.'
+            : 'New draft for these quantities. Switch back to recover your previous details on this page.';
+      }
       if (blocked) estimate.textContent = warning;
     } else if (event.target === appointment || panel?.contains(event.target as Node)) {
       save();
@@ -219,6 +225,7 @@ export function enquiry(form: HTMLFormElement) {
     title.textContent = 'Message *';
     if (summary) summary.textContent = '';
     section.hidden = true;
+    draftStatus.textContent = '';
     rows.replaceChildren();
     if (panel) panel.open = false;
     consultation.open = false;
@@ -227,6 +234,7 @@ export function enquiry(form: HTMLFormElement) {
   });
 
   return function prepare(selection: Selection, editing = false, repairing = false) {
+    draftStatus.textContent = '';
     lock(!!selection.ids.length || !!selection.issue);
     current = selection;
     cards = [];

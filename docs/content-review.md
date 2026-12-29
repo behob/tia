@@ -80,7 +80,7 @@ Review one candidate per main listing first. See the [owner worksheet](portfolio
 | [Valeria Novikova](../src/content/team/valeria-novikova.json) | Interior Designer | Pending | `16857142bf544ba6f364d7b2662f85a99c44f6028a57c5f59621cc856659a321` |
 | [Testimonial and rating](../src/data/testimonials.ts) | Consent, review source and count | Pending | `445d1f109a87b47d1b5821fc253461d60d44ee976b88f0956cf4bc6ab0e98a84` |
 | [Studio history](../src/data/studioHistory.ts) | Dated evidence for start, experience and retrospective | Pending | `5d6656f77b46738bb6a40f6e2e23bf662c94a2af7e660fa9f8874d0ded89ab2f` |
-| [Awards and statistics](../src/pages/about.astro) | Award register, dates and totals | Pending | `c4cb1119cedf81a2a6fd4f4d274b20d8a51c2cfe637de09ec4f0591e8b1c90d6` |
+| [Awards and statistics](../src/pages/about.astro) | Award register, dates and totals | Pending | `35b396a2950edca5bffaab04761050d85fe65d36f5a242dbb44a7832540f5237` |
 | [Monthly plans](../src/data/pricing.ts) | Availability, billing currency, inclusions and differences | Pending | `22450dfbcdad7ec43f2e8d20509c6b62d629314f095615400d692f86fe704bce` |
 | [Homepage claims](../src/pages/index.astro) | Figures and featured work | Pending | `3adb928406b8f0f1157617c3356d90f1141197302554d8db5ace6d2ea1e969ff` |
 | [TestimonialSection.astro](../src/components/sections/TestimonialSection.astro) | Check figures, permissions and attribution | Pending | `91bd454b96c1b95d757cc4c44b15a62dae8942b9a54856e03993c64952efa444` |

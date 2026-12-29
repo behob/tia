@@ -122,7 +122,50 @@ async function resume(page, base) {
   }
 }
 
-export const selectionJourneys = { repair, importBoard, resume };
+async function drafts(page, base) {
+  for (const quick of [false, true]) {
+    const selection = pair.join(',') + '&qty=3,2';
+    await page.goto(base + (quick ? '/shop/#compare=' : '/contact/?designs=') + selection);
+    if (quick) await page.locator('#comparison-quote').click();
+    const form = page.locator(quick ? '#quote' : '#enquiry');
+    await form.locator('[data-lines] select').first().waitFor();
+    await form.locator('[data-send]:enabled').waitFor();
+    const qty = form.locator('[data-lines] select').first();
+    const note = form.locator('textarea');
+    const area = form.locator('[name=area]');
+    const time = form.locator('[name=appointment]');
+    const estimates = new Map();
+    for (const n of [3, 4, 3, 4]) {
+      await qty.selectOption(String(n));
+      const saved = estimates.has(n);
+      const district = 'District ' + n;
+      const appointment = '2099-05-0' + n + 'T10:00';
+      const message = 'Private note ' + n;
+      assert.equal(await note.inputValue(), saved ? message : '');
+      assert.equal(await area.inputValue(), saved ? district : '');
+      assert.equal(await time.inputValue(), saved ? appointment : '');
+      assert.equal(await form.locator('[name=quantities]').inputValue(), n + ',2');
+      const estimate = await form.locator('[data-estimate]').innerText();
+      if (saved) assert.equal(estimate, estimates.get(n));
+      else {
+        estimates.set(n, estimate);
+        await form.locator('[data-brief] summary').click();
+        await area.fill(district);
+        await form.locator('.consultation summary').click();
+        await time.fill(appointment);
+        await note.fill(message);
+      }
+      for (const selector of quick ? ['#quote [data-chat]'] : ['#contact-chat', '#enquiry .chat-fallback']) {
+        const text = new URL(await page.locator(selector).getAttribute('href')).searchParams.get('text');
+        assert(text.includes('× ' + n) && text.includes('× 2'));
+        assert(!/Private note|2099-05/.test(text));
+        if (!quick) assert(text.includes(district));
+      }
+    }
+  }
+}
+
+export const selectionJourneys = { repair, importBoard, resume, drafts };
 export async function runSelectionJourney(browser, base, width, journey) {
   const page = await readOnlyPage(browser, base, { viewport: { width, height: 850 } });
   page.setDefaultTimeout(15000);
@@ -168,6 +211,7 @@ export async function checkSelectionLimits(browser, base, products) {
       await el('#enquiry [data-remove]').waitFor();
       if (!(await area.isVisible())) await el('#enquiry [data-brief] summary').click();
       await area.fill('Current district');
+      await el('#enquiry-message').fill('Current notes');
       let prompted = false;
       page.once('dialog', async (d) => {
         prompted = true;
@@ -177,6 +221,7 @@ export async function checkSelectionLimits(browser, base, products) {
       await el('#enquiry [data-send]:enabled').waitFor();
       assert(prompted);
       assert.equal(await area.inputValue(), accept ? 'Current district' : 'Saved district');
+      assert.equal(await el('#enquiry-message').inputValue(), accept ? 'Current notes' : '');
     }
   } finally {
     await page.context().close();

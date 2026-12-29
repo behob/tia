@@ -13,6 +13,9 @@
     padding-bottom: 100px;
   }
   .history-text {
+    &::before {
+      content: 'tia';
+    }
     font-family: var(--tl-ff-heading);
     font-size: 420px;
     font-weight: 400;

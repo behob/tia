@@ -1,5 +1,9 @@
 # Product requirements
 
+## Phases 63–67
+
+On both enquiry forms, changing quantities opens the draft for that exact selection. Restore its notes, appointment and project fields together. Explain the switch and keep private notes and appointments on this page only. Explicit repair can carry the current draft forward. Check the [same-page journey](audit-phase-62.md) separately from reload at each release width. Preserve keyboard access to main content and keep decorative labels out of the heading outline. Phase 66 is excluded by owner direction.
+
 ## Phases 58–62
 
 Follow the [live audit](audit-phase-57.md). Never move a quantity to another design. Require explicit repair of ambiguous links. Save without silently switching requests. Restore edited counts on reload without changing the saved board or putting private details in links. Preserve existing dated claims pending owner evidence. Test the quote journey independently at each release width.

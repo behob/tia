@@ -1,5 +1,7 @@
 # Project memory
 
+[Phases 63–67](audit-phase-62.md) isolate same-page drafts and improve page structure. Phase 66 skipped by request. [Release checks](runbook.md#phase-67-release-checks) use cache 26 without migrations. Keep the 28 December database failures separate from the unconfirmed earlier incident.
+
 [Phases 58–62](audit-phase-57.md) use cache 25 and no migrations. Both D1 ledgers were at 0021. [Release checks](runbook.md#phase-62-release-checks) include per-width selection repair, import and reload. Keep [existing studio claims](editorial-review.md) pending evidence by owner direction. The original 503 cause remains open. Keep [Dubai reporting](phase-47.md) separate from functional checks.
 
 [Phase 37](phase-37.md) adds `npm run audit:outcomes -- <full-sha>` for post-release checks. First reporting review due 26 January 2027 if coverage starts on 27 December.

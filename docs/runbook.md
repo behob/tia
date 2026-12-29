@@ -1,5 +1,9 @@
 # Runbook: environments, deploys and rollback
 
+## Phase 67 release checks
+
+Follow the Phase 62 checks with shop cache 26 and no migration. Require drafts320, drafts390 and drafts1440 independently of resume. The local shop suite checks skip navigation, headings, landmarks and contrast. Review Worker shop-read categories including daily-read-limit and daily-write-limit against account-wide D1 usage. Pause repeated catalogue probes during confirmed exhaustion. Check availability again after recovery. Record first attempts separately and report only complete [Dubai periods](phase-47.md).
+
 ## Phase 62 release checks
 
 Use the Phase 57 sequence. Check each width separately for enquiries, link repair, shared board import and Contact reload in the outcome JSON. [Selection journeys](../scripts/shop-admin/selection-release.mjs) use synthetic browser state and inspect generated links without contacting WhatsApp. Capacity and draft replacement fixtures run only locally. Do not submit a form on either hosted environment. Confirm the [pending studio history](editorial-review.md) remains unchanged.

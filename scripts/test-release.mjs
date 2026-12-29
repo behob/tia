@@ -106,6 +106,7 @@ try {
   console.warn = (entry) => logs.push(JSON.parse(entry));
   for (const [operation, fault] of [
     ['initialize', new Error('D1_ERROR private')],
+    ['revision', new Error("D1_ERROR: Your account has exceeded D1's free tier daily row read limit. private")],
     ['items', new SyntaxError('private')],
   ]) {
     const trace = shopTrace('category');
@@ -119,6 +120,7 @@ assert.deepEqual(
   logs.map((r) => [r.operation, r.category]),
   [
     ['initialize', 'database'],
+    ['revision', 'daily-read-limit'],
     ['items', 'mapping'],
   ],
 );

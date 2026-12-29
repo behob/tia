@@ -2,6 +2,16 @@
 
 ## Production and next phases
 
+Production matched Phase 62 at `84db012` on 28 December 2026. See the [live audit and proposed acceptance criteria](audit-phase-62.md).
+
+- [x] 63 — Keep notes, appointment and project details together across quantity edits.
+- [x] 64 — Add independent same-page draft checks at all three widths before release.
+- [x] 65 — Correct heading structure and decorative lettering. Verify skip links in the shop suite.
+- [ ] 66 — Skipped by request. Pricing and commercial terms remain unchanged.
+- [ ] 67 — Run [release checks](runbook.md#phase-67-release-checks). No complete comparison periods yet.
+
+## Phase 62 release
+
 Phase 62 release candidate follows Phase 57 at `a957ea8` on 28 December 2026 (Dubai). Earlier notes describe individual implementation sessions. Phase 31 staff acceptance remains pending.
 
 [Live audit, reproduction steps and acceptance criteria for Phases 58–62](audit-phase-57.md)
