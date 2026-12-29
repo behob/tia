@@ -13,6 +13,27 @@ async function tabs(browser, base, width, products) {
   try {
     const [a, b] = await Promise.all([ctx.newPage(), ctx.newPage()]);
     await Promise.all([a, b].map((p) => p.goto(base + category)));
+    // Leave the document before it can acquire the lock, then complete the save in its successor.
+    await b.evaluate(
+      (k) =>
+        new Promise((ready) => {
+          navigator.locks.request(
+            k,
+            () =>
+              new Promise((release) => {
+                window.unlockBoard = release;
+                ready();
+              }),
+          );
+        }),
+      key,
+    );
+    await a.locator('.collection-grid [data-save]').nth(3).click();
+    await a.reload();
+    await b.evaluate(() => window.unlockBoard());
+    await total(a, 1);
+    await a.locator('.collection-grid [data-save]').nth(3).click();
+    await Promise.all([total(a, 0), total(b, 0)]);
     const save = (p, i) => p.locator('.collection-grid [data-save]').nth(i).click();
     await Promise.all([save(a, 0), save(b, 1)]);
     await Promise.all([total(a, 2), total(b, 2)]);

@@ -2,7 +2,7 @@
 
 ## Phases 73–77
 
-Shop cache 28, no migration. [Board edits](../src/lib/shop/board.ts) read current membership under an origin-wide Web Lock. Storage events reconcile other tabs while session quantities and exclusions remain local. Without Web Locks the handler rereads membership before writing, with no guarantee of simultaneous write ordering. Blocked storage falls back to page memory. Shared links retry the original selection in the dialog. Only a validated catalogue may trigger repair.
+Shop cache 28, no migration. [Board edits](../src/lib/shop/board.ts) read current membership under an origin-wide Web Lock. Pending heart edits survive same-tab navigation through a short sessionStorage queue. Storage events reconcile other tabs while session quantities and exclusions remain local. Without Web Locks the handler rereads membership before writing, with no guarantee of simultaneous write ordering. Blocked storage falls back to page memory. Shared links retry the original selection in the dialog. Only a validated catalogue may trigger repair.
 
 A comparison retains its specification cells while quantity and estimate cells update. Selection changes, reopening and history restoration refresh specifications. The recent rail uses the document index if available, otherwise a bounded published-cover query. See [release checks](runbook.md#phase-77-release-checks).
 

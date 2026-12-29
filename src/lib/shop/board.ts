@@ -289,13 +289,7 @@ function render(checked?: string[]) {
     if (!shared.length && repair.hidden) {
       const remove = document.createElement('button');
       remove.textContent = 'Remove';
-      remove.onclick = () =>
-        editBoard(() => {
-          removeSaved(id);
-          persist();
-          render();
-          find('close-board').focus();
-        });
+      remove.onclick = () => queueChange(id, 0);
       row.appendChild(remove);
     }
     items.appendChild(row);
@@ -527,29 +521,73 @@ copy.onclick = async () => {
     result.textContent = 'Copy the selected link.';
   }
 };
+// A navigation can cancel a pending Web Lock. Journal the intent before
+// yielding so the next shop document in this tab can finish it.
+const pendingKey = 'tia-board-pending-v1';
+const pending = new URLSearchParams();
+function rememberPending() {
+  try {
+    if (pending.size) sessionStorage.setItem(pendingKey, pending.toString());
+    else sessionStorage.removeItem(pendingKey);
+  } catch {
+    /* Continue in memory. */
+  }
+}
+function queueChange(id: string, count: number) {
+  pending.set(id, String(count));
+  rememberPending();
+  editBoard(() => {
+    if (pending.get(id) !== String(count)) return;
+    const full = count > 0 && !saved.includes(id) && saved.length >= 12;
+    if (!count) removeSaved(id);
+    else if (!full && !saved.includes(id)) {
+      personal.set(id, count);
+      saved.push(id);
+      find('board-status').textContent = 'Saved to your board · Qty ' + count;
+      window.dispatchEvent(new CustomEvent('tia:save', { detail: id }));
+    }
+    persist();
+    pending.delete(id);
+    rememberPending();
+    if (full) {
+      const message = 'Your board is full. Remove a design to save another.';
+      find('board-status').textContent = message;
+      if (!dialog.open)
+        void openBoard().then(() => {
+          if (!shared.length) result.textContent = message;
+        });
+    } else if (dialog.open && !shared.length && repair.hidden && retry.hidden) {
+      if (cards) render();
+      else if (saved.length) void openBoard();
+      if (!count) find('close-board').focus();
+    }
+  });
+}
+function resumePending() {
+  try {
+    const changes = new URLSearchParams(sessionStorage.getItem(pendingKey) || '');
+    for (const [id, value] of changes)
+      if (/^[a-z0-9-]{1,80}$/.test(id) && /^(?:0|[1-9]\d?|100)$/.test(value)) queueChange(id, Number(value));
+  } catch {
+    /* No tab storage. */
+  }
+}
+window.addEventListener('pagehide', () => {
+  for (const id of [...pending.keys()]) pending.delete(id);
+});
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted) resumePending();
+});
 document.addEventListener('click', (event) => {
   const button = (event.target as Element).closest<HTMLButtonElement>('button[data-save]');
   const id = button?.dataset.save;
   if (!id) return;
   const removing = saved.includes(id);
-  editBoard(() => {
-    if (removing) removeSaved(id);
-    else if (saved.includes(id)) return;
-    else if (saved.length >= 12) {
-      void openBoard().then(() => (result.textContent = 'Your board is full. Remove a design to save another.'));
-      return;
-    } else {
-      const amount = button.closest('.board-tools')
-        ? document.querySelector<HTMLInputElement>('#item-enquiry [name=quantity]')
-        : null;
-      if (amount && !amount.reportValidity()) return;
-      personal.set(id, quantity(amount?.value));
-      saved.push(id);
-      find('board-status').textContent = 'Saved to your board · Qty ' + personal.get(id);
-      window.dispatchEvent(new CustomEvent('tia:save', { detail: id }));
-    }
-    persist();
-  });
+  const amount = button.closest('.board-tools')
+    ? document.querySelector<HTMLInputElement>('#item-enquiry [name=quantity]')
+    : null;
+  if (!removing && amount && !amount.reportValidity()) return;
+  queueChange(id, removing ? 0 : quantity(amount?.value));
 });
 find('open-board').parentElement!.classList.add('ready');
 sync();
@@ -581,4 +619,5 @@ function incoming() {
   }
 }
 incoming();
+resumePending();
 window.addEventListener('hashchange', incoming);
