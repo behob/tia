@@ -1,5 +1,11 @@
 # Runbook: environments, deploys and rollback
 
+## Phase 72 release checks
+
+Run `npm run audit:shop-cost` on Node 24 before hosted checks. Compare the [local measurements](phase-72.md). Check aggregate D1 usage from midnight UTC across both databases. Allow for normal visitor traffic and both test windows before starting. Recheck before production. Preserve the first attempt. Avoid repeated full probes during exhaustion.
+
+Use the Phase 67 sequence, cache 27, no migration. Require lookup320, lookup390 and lookup1440 in addition to draft and resume results. Verify staging first and compare both live revision markers against the candidate. Record 5xx, fallback, sample coverage and reporting gaps separately.
+
 ## Phase 67 release checks
 
 Follow the Phase 62 checks with shop cache 26 and no migration. Require drafts320, drafts390 and drafts1440 independently of resume. The local shop suite checks skip navigation, headings, landmarks and contrast. Review Worker shop-read categories including daily-read-limit and daily-write-limit against account-wide D1 usage. Pause repeated catalogue probes during confirmed exhaustion. Check availability again after recovery. Record first attempts separately and report only complete [Dubai periods](phase-47.md).

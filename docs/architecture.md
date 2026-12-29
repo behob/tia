@@ -1,5 +1,11 @@
 # Project architecture
 
+## Phases 68–72
+
+Shop cache 27, no migration. [Contact and quick quotes](../src/lib/shop/enquiry.ts) request ordered ID, name and price slots through the [catalogue endpoint](../src/pages/api/shop/[file].ts). A single bound JSON array drives indexed ID lookups. Missing and unpublished rows both return null. Malformed responses fail closed. The grid and board still share their full search index.
+
+[Category and article queries](../src/lib/shop/public-rows.ts) retain one completed public taxonomy per Worker isolate. One D1 batch returns the current state and scans products only when the revision or mutation token differs. Never cache a promise, D1 handle or error. Landing metadata, aliases and product lists are read separately. All catalogue writes must keep the atomic revision and token update. Restore or rollback must preserve that invariant.
+
 ## Phases 58–62
 
 Shop cache version 25, no migrations. [Selection parsing](../src/lib/shop/selection.ts) validates ordered pairs at their original positions. All occurrences of a duplicate are excluded. Missing quantity lists mean one each. An explicit incomplete list requires confirmation of the surviving pairs. The catalogue still verifies publication, and the mail handler independently checks submitted lines.

@@ -1,3 +1,4 @@
+import { checkLookupRecovery } from './lookup-recovery.mjs';
 import { checkPageStructure } from './page-structure.mjs';
 import { selectionJourneys, runSelectionJourney, checkSelectionLimits } from './selection-release.mjs';
 import { checkBathroomResults } from '../filter-readiness.mjs';
@@ -364,6 +365,7 @@ try {
   assert(!directoryHtml.includes('/assets/js/'));
   assert(!directoryHtml.includes('venobox.min.css') && !directoryHtml.includes('/assets/css/animation.css'));
   browser = await chromium.launch();
+  await checkLookupRecovery(browser, base, cards.products);
   await checkPageStructure(browser, base);
   await checkQuoteSelection(browser, base);
   await checkEnquiryRelease(browser, base);
@@ -543,7 +545,7 @@ try {
   await repairForm.locator('[data-send]:enabled').waitFor();
   assert.equal(await notes.inputValue(), 'Retain these notes');
   assert.equal(await repairForm.locator('[name=designs]').inputValue(), known);
-  await blocked.route('**/api/shop/catalogue?cards=1', async (route) => {
+  await blocked.route('**/api/shop/catalogue?designs=*', async (route) => {
     await delay(500);
     await route.fulfill({ status: 503 });
   });

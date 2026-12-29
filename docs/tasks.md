@@ -2,13 +2,29 @@
 
 ## Production and next phases
 
+The [Phases 68–72 plan](plan-phases-68-72.md) excludes owner approval work. See [measurements and release evidence](phase-72.md).
+
+- [x] 68 — Establish a repeatable database read baseline and check capacity before hosted audits.
+- [x] 69 — Validate selected designs without downloading the full catalogue on Contact.
+- [x] 70 — Reduce measured category and recommendation costs while preserving publication behavior.
+- [x] 71 — Verify draft recovery through outages and failed submissions.
+- [ ] 72 — Compare costs, verify the release and record reporting coverage.
+
+### Phases 63–67
+
 Production matched Phase 62 at `84db012` on 28 December 2026. See the [live audit and proposed acceptance criteria](audit-phase-62.md).
 
 - [x] 63 — Keep notes, appointment and project details together across quantity edits.
 - [x] 64 — Add independent same-page draft checks at all three widths before release.
 - [x] 65 — Correct heading structure and decorative lettering. Verify skip links in the shop suite.
 - [ ] 66 — Skipped by request. Pricing and commercial terms remain unchanged.
-- [ ] 67 — Run [release checks](runbook.md#phase-67-release-checks). No complete comparison periods yet.
+- [x] 67 — [Release checks](runbook.md#phase-67-release-checks) passed on 29 December 2026. No complete Dubai comparison periods yet.
+
+### Phase 67 release evidence
+
+[Candidate verification](https://github.com/behob/tia/actions/runs/52479836176) and [main verification](https://github.com/behob/tia/actions/runs/52481303384) passed at `2780cf4bee8be91080423f7c186a1c53c0c4497d`. Production served Worker `d11fcb25-3812-4847-aa6f-42ef13930ed0` at 100% from 08:25:56 UTC. Both environments passed smoke, 32 outcome stages, 60 availability probes and 16 targeted accessibility checks each. The production sample covered 149 canonical pages and 1,543 sitemap paths. Median LCP ranged from 672 to 1,452 ms across six unthrottled mobile routes with zero median layout shift. No hosted form submission or staff acceptance test.
+
+On 28 December, seven production 503 records coincided with two initialization and five item-read database errors. The two D1 databases recorded 5,957,985 rows read combined from 00:00 to 13:33 UTC. Both catalogues recovered before deployment. Daily limits are a possible cause, still unconfirmed. On 29 December, staging recorded 775,388 rows read from 08:19:30 to 08:23:30 UTC and production 758,734 from 08:26:30 to 08:30:20 UTC. The returned Worker samples contained 50 HTTP 200 events each. These totals include other activity. Watch account-wide read volume before repeating full audits.
 
 ## Phase 62 release
 

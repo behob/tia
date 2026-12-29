@@ -1,5 +1,5 @@
-import { loadCards } from './cards';
-import { priceLabel, productRef, type ShopCard } from './catalogue';
+import { checkQuoteCards } from './cards';
+import { priceLabel, productRef, type QuoteCard } from './catalogue';
 import { budget, chatLink, lineFils, selectionText } from './quotes';
 
 interface Selection {
@@ -64,7 +64,7 @@ export function enquiry(form: HTMLFormElement) {
   );
   let chatText = '';
   let current: Selection | undefined;
-  let cards: ShopCard[] = [];
+  let cards: QuoteCard[] = [];
   const controls: HTMLSelectElement[] = [];
 
   function refresh() {
@@ -301,10 +301,9 @@ export function enquiry(form: HTMLFormElement) {
       return;
     }
     estimate.textContent = 'Checking selected designs…';
-    void loadCards()
-      .then(({ products }) => {
+    void checkQuoteCards(selection.ids)
+      .then((selected) => {
         if (current !== selection) return;
-        const selected = selection.ids.map((id) => products.find((p) => p.id === id));
         if (selected.some((p) => !p)) {
           const keep: number[] = [];
           selected.forEach((card, i) => {
@@ -314,12 +313,12 @@ export function enquiry(form: HTMLFormElement) {
           problem('A design is unavailable. Review the selection before sending.', keep);
           return;
         }
-        cards = selected as ShopCard[];
+        cards = selected as QuoteCard[];
         lock(false);
         updateSelection();
       })
       .catch(() => {
-        if (current === selection) problem('Could not check availability. Retry to confirm your designs.');
+        if (current === selection) problem('Could not check availability. Your request has not been sent. Retry or contact the studio separately.');
       });
   };
 }

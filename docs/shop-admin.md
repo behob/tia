@@ -1,5 +1,9 @@
 # TIA shop administration
 
+## Quote availability
+
+GET `/api/shop/catalogue?designs=id1,id2` accepts one parameter with 1–12 distinct IDs. It returns ordered published summaries or null slots and uses no-store. Invalid selections return 400. Lookup failures return 503. Never pass quantities or customer details. [Read measurements](phase-72.md) cover warm and changed catalogue state. Editing landing metadata and published items must rotate the shop state token and bump the revision in the same transaction.
+
 ## Enquiry quantities
 
 Apply [migration 0021 before releasing the Worker](runbook.md#phase-49-rollout). CRM cards show the quantities and estimate at submission. Later catalogue price changes do not update this snapshot. Older enquiries have no snapshot. Use the original correspondence to confirm older quantities. The new column stores design IDs, counts and unit prices only.

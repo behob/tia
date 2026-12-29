@@ -1,5 +1,7 @@
 # Project memory
 
+[Phases 68–72](phase-72.md) use cache 27 without migrations. Quotes look up selected IDs and public category summaries revalidate against the revision and mutation token. Check [D1 capacity before hosted audits](runbook.md#phase-72-release-checks). Owner approvals remain excluded.
+
 [Phases 63–67](audit-phase-62.md) isolate same-page drafts and improve page structure. Phase 66 skipped by request. [Release checks](runbook.md#phase-67-release-checks) use cache 26 without migrations. Keep the 28 December database failures separate from the unconfirmed earlier incident.
 
 [Phases 58–62](audit-phase-57.md) use cache 25 and no migrations. Both D1 ledgers were at 0021. [Release checks](runbook.md#phase-62-release-checks) include per-width selection repair, import and reload. Keep [existing studio claims](editorial-review.md) pending evidence by owner direction. The original 503 cause remains open. Keep [Dubai reporting](phase-47.md) separate from functional checks.

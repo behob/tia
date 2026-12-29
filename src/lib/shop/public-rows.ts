@@ -1,5 +1,16 @@
 import { toProduct } from './rows';
-import type { Product, ShopCard } from './catalogue';
+import type { Product, QuoteCard, ShopCard } from './catalogue';
+
+// One slot per validated ID, including unavailable lines. Drive indexed lookups from the short list.
+export async function quoteCards(db: D1Database, ids: string[]) {
+  const { results } = await db
+    .prepare(
+      "SELECT p.id,p.name,p.price FROM json_each(?) j CROSS JOIN shop_products p ON p.id=j.value WHERE p.status='published'",
+    )
+    .bind(JSON.stringify(ids))
+    .all<QuoteCard>();
+  return { products: ids.map((id) => results.find((card) => card.id === id) ?? null) };
+}
 
 // Cheap revalidation pre-check: current revision, but only when the given
 // product (if any) is published. Returns null for drafts/missing items so
@@ -182,35 +193,47 @@ export interface TaxonomyRow {
 // with the catalogue revision. Landing pages resolve slugs against this,
 // and the sitemap derives its category URLs (and noindex threshold) from
 // the same rows, so both always agree with what is published.
+// Only completed public aggregates live in the isolate. The store rotates
+// the token with each edit. Check D1 on every hit, including after rollback.
+let lastTaxonomy: { token: string; revision: number; rows: TaxonomyRow[] } | undefined;
+
 export async function shopTaxonomy(db: D1Database) {
+  const previous = lastTaxonomy;
+  // Keep state and aggregates in one snapshot. Drive the join from the single
+  // state row so an unchanged catalogue skips the product scan entirely.
   const [state, items] = await db.batch<Record<string, unknown>>([
-    db.prepare('SELECT revision FROM shop_state WHERE id=1'),
-    db.prepare(
-      `SELECT category, design_group AS grp, count(*) AS total,
+    db.prepare('SELECT revision,token FROM shop_state WHERE id=1'),
+    db
+      .prepare(
+        `SELECT category, design_group AS grp, count(*) AS total,
               min(price) AS min_price, max(price) AS max_price
-       FROM shop_products WHERE status='published'
+       FROM shop_state s CROSS JOIN shop_products p
+       WHERE s.id=1 AND (s.token IS NOT ?1 OR s.revision IS NOT ?2) AND p.status='published'
        GROUP BY category, design_group`,
-    ),
+      )
+      .bind(previous?.token ?? null, previous?.revision ?? null),
   ]);
   if (!state.results.length) throw new Error('Shop catalogue is not initialised.');
-  return {
-    revision: Number(state.results[0].revision),
-    rows: (
-      items.results as {
-        category: string;
-        grp: string | null;
-        total: number;
-        min_price: number | null;
-        max_price: number | null;
-      }[]
-    ).map((row): TaxonomyRow => ({
-      category: row.category,
-      group: row.grp,
-      total: Number(row.total),
-      minPrice: row.min_price === null ? null : Number(row.min_price),
-      maxPrice: row.max_price === null ? null : Number(row.max_price),
-    })),
-  };
+  const revision = Number(state.results[0].revision);
+  if (previous && previous.token === state.results[0].token && previous.revision === revision)
+    return { revision, rows: previous.rows };
+  const rows = (
+    items.results as {
+      category: string;
+      grp: string | null;
+      total: number;
+      min_price: number | null;
+      max_price: number | null;
+    }[]
+  ).map((row): TaxonomyRow => ({
+    category: row.category,
+    group: row.grp,
+    total: Number(row.total),
+    minPrice: row.min_price === null ? null : Number(row.min_price),
+    maxPrice: row.max_price === null ? null : Number(row.max_price),
+  }));
+  lastTaxonomy = { token: String(state.results[0].token), revision, rows };
+  return { revision, rows };
 }
 
 // One page of published products for a category (and optional group),

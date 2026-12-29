@@ -28,6 +28,8 @@ export interface ShopCard {
   price: number | null;
   images: string[];
 }
+export type QuoteCard = Pick<ShopCard, 'id' | 'name' | 'price'>;
+
 export interface Catalogue {
   revision: number;
   categories: string[];

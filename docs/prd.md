@@ -1,5 +1,9 @@
 # Product requirements
 
+## Phases 68–72
+
+Follow the [catalogue reliability plan](plan-phases-68-72.md). Check up to twelve unique design IDs without requesting the entire catalogue on Contact. Preserve order, verify publication and distinguish missing items from failed requests. Keep submission checks independent and drafts private. Revalidate category counts and price ranges against current catalogue state. Record read costs and coverage separately from conversion outcomes.
+
 ## Phases 63–67
 
 On both enquiry forms, changing quantities opens the draft for that exact selection. Restore its notes, appointment and project fields together. Explain the switch and keep private notes and appointments on this page only. Explicit repair can carry the current draft forward. Check the [same-page journey](audit-phase-62.md) separately from reload at each release width. Preserve keyboard access to main content and keep decorative labels out of the heading outline. Phase 66 is excluded by owner direction.

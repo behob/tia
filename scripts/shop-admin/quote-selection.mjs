@@ -111,6 +111,7 @@ export async function checkQuoteSelection(browser, base) {
   }
   await quick.first().click();
   assert.equal(await message.inputValue(), 'first private note');
+  await page.locator('#quote [data-chat][href]').waitFor();
   assert(!(await page.locator('#quote [data-chat]').getAttribute('href')).includes('private'));
   assert(!(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]).includes('private note'))));
   for (const [name, value] of [

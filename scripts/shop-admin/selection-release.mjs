@@ -165,7 +165,21 @@ async function drafts(page, base) {
   }
 }
 
-export const selectionJourneys = { repair, importBoard, resume, drafts };
+async function lookup(page, base) {
+  const calls = [];
+  page.on('request', (request) => {
+    const url = new URL(request.url());
+    if (url.pathname === '/api/shop/catalogue') calls.push(url.searchParams);
+  });
+  await page.goto(base + '/contact/?designs=' + pair.join(',') + '&qty=2,3');
+  await page.locator('#enquiry [data-lines] select').first().waitFor();
+  await page.locator('#enquiry [data-send]:enabled').waitFor();
+  assert.equal(calls.length, 1);
+  assert.deepEqual([...calls[0]], [['designs', pair.join(',')]]);
+  assert.equal(await page.locator('#enquiry [name=quantities]').inputValue(), '2,3');
+}
+
+export const selectionJourneys = { repair, importBoard, resume, drafts, lookup };
 export async function runSelectionJourney(browser, base, width, journey) {
   const page = await readOnlyPage(browser, base, { viewport: { width, height: 850 } });
   page.setDefaultTimeout(15000);

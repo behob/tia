@@ -1,5 +1,5 @@
 import { site } from '../../data/site';
-import { estimateLabel, productRef, unitFils, type ShopCard } from './catalogue';
+import { estimateLabel, productRef, unitFils, type QuoteCard } from './catalogue';
 export const chatLink = (text: string) =>
   'https://wa.me/' + site.phoneRaw.replace(/\D/g, '') + '?text=' + encodeURIComponent(text);
 export function quantity(value?: string) {
@@ -16,14 +16,14 @@ export function boardLink(ids: string[], counts: Map<string, number>, compare = 
     (amounts.some((n) => n !== 1) ? '&qty=' + amounts.join(',') : '')
   );
 }
-export function lineFils(card: ShopCard, counts: Map<string, number>) {
+export function lineFils(card: QuoteCard, counts: Map<string, number>) {
   const unit = unitFils(card.price);
   return unit === null ? null : unit * (counts.get(card.id) || 1);
 }
-export function budget(cards: ShopCard[], counts: Map<string, number>) {
+export function budget(cards: QuoteCard[], counts: Map<string, number>) {
   return estimateLabel(cards.map((card) => lineFils(card, counts)));
 }
-export function selectionText(cards: ShopCard[], counts: Map<string, number>) {
+export function selectionText(cards: QuoteCard[], counts: Map<string, number>) {
   return [
     'Hello TIA Interior, please quote the following selection.',
     ...cards.map(

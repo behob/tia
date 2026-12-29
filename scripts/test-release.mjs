@@ -106,6 +106,8 @@ try {
   console.warn = (entry) => logs.push(JSON.parse(entry));
   for (const [operation, fault] of [
     ['initialize', new Error('D1_ERROR private')],
+    ['items', new Error('D1_ERROR timeout private')],
+    ['revision', new Error('D1_ERROR free tier daily row write limit private')],
     ['revision', new Error("D1_ERROR: Your account has exceeded D1's free tier daily row read limit. private")],
     ['items', new SyntaxError('private')],
   ]) {
@@ -120,6 +122,8 @@ assert.deepEqual(
   logs.map((r) => [r.operation, r.category]),
   [
     ['initialize', 'database'],
+    ['items', 'timeout'],
+    ['revision', 'daily-write-limit'],
     ['revision', 'daily-read-limit'],
     ['items', 'mapping'],
   ],
