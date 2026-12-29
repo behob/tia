@@ -220,8 +220,8 @@ try {
     for (const text of await results.allTextContents()) assert(text.toLowerCase().includes('lighting'));
     await page.locator('#site-query').fill('zzzz-no-matching-title');
     assert(await page.locator('[data-search-empty]').isVisible());
-    await page.route('**/api/shop/catalogue?cards=1', (route) =>
-      route.fulfill({ json: { revision: 1, products: [{ id: 'example', name: 'Example', price: null }] } }),
+    await page.route('**/api/shop/catalogue?designs=example', (route) =>
+      route.fulfill({ json: { products: [{ id: 'example', name: 'Example', price: null }] } }),
     );
     await page.goto(base + '/contact/?ref=TIA-example&quantity=4', { waitUntil: 'networkidle' });
     const draft = new URL(await page.locator('#enquiry .chat-fallback').getAttribute('href'));
