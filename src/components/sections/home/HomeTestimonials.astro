@@ -1,90 +1,61 @@
 ---
 import OptimizedImage from '../../ui/OptimizedImage.astro';
+import { testimonials, testimonialStats } from '../../../data/testimonials';
+
 interface Props {}
+
+const testimonial = testimonials[0];
 ---
 
-<section class="testimonial-section pt-150 fade-wrapper">
-  <div class="container container-2">
-    <div class="row section-heading-wrap fade-top">
-      <div class="shape">
-        <OptimizedImage src="/assets/img/shapes/section-heading.webp" alt="" loading="lazy" />
+<section class="home-testimonials" aria-labelledby="home-testimonials-title">
+  <div class="home-testimonials__container">
+    <div class="home-testimonials__heading">
+      <div class="home-testimonials__label-wrap">
+        <p class="home-testimonials__label">Our clients say</p>
       </div>
-      <div class="col-lg-4 col-md-12">
-        <div class="section-heading mb-0">
-          <p
-            class="sub-heading"
-            data-text-animation="fade-in-right"
-            data-split="char"
-            data-duration="0.9"
-            data-stagger="0.03"
-          >
-            Owr clients say
-          </p>
-        </div>
-      </div>
-      <div class="col-lg-8 col-md-12">
-        <div class="section-heading section-heading-2 mb-0">
-          <h2 class="section-title cursor-effect title-2">
-            Here’s What <span>warm words <br /> our clients</span> say
-          </h2>
-        </div>
-      </div>
+      <h2 id="home-testimonials-title">
+        Here’s What <span>Warm Words<br class="home-testimonials__break" /> Our Clients</span> Say
+      </h2>
     </div>
-    <div class="row">
-      <div class="col-lg-6">
-        <div class="testi-img slide-anim" data-delay="0.3" data-offset="100" data-direction="left">
-          <OptimizedImage src="/assets/img/testi/testi-img-1.webp" alt="" loading="lazy" />
-        </div>
+
+    <div class="home-testimonials__layout">
+      <div class="home-testimonials__photo">
+        <OptimizedImage
+          src="/assets/img/testi/testi-img-1.webp"
+          alt=""
+          sizes="(max-width: 900px) 100vw, 45vw"
+          loading="lazy"
+        />
       </div>
-      <div class="col-lg-6">
-        <div class="testi-carousel-wrap slide-anim" data-delay="0.3" data-offset="100" data-direction="right">
-          <div class="testi-top-content">
-            <div class="left-content">
-              <h3 class="rating">4.80</h3>
-              <div class="rating-list">
-                <ul>
-                  <li><i class="fa-solid fa-star"></i></li>
-                  <li><i class="fa-solid fa-star"></i></li>
-                  <li><i class="fa-solid fa-star"></i></li>
-                  <li><i class="fa-solid fa-star"></i></li>
-                  <li><i class="fa-solid fa-star"></i></li>
-                </ul>
-                <span>2,688 reviews</span>
-              </div>
-            </div>
-            <div class="right-content">
-              <p>
-                From concept to reality, the team turned my <br /> vision into a stunning, livable space. I couldn’t <br
-                /> be happier with this!
-              </p>
+
+      <div class="home-testimonials__content">
+        <div class="home-testimonials__summary">
+          <div class="home-testimonials__rating">
+            <span class="home-testimonials__score">{testimonialStats.rating}</span>
+            <div class="home-testimonials__rating-details">
+              <span class="home-testimonials__stars" aria-hidden="true">
+                {Array.from({ length: 5 }, () => <span aria-hidden="true">★</span>)}
+              </span>
+              <span>{testimonialStats.reviewCount} reviews</span>
             </div>
           </div>
-          <div
-            class="testi-carousel swiper"
-            role="region"
-            aria-roledescription="carousel"
-            aria-label="Client testimonials"
-          >
-            <div class="swiper-wrapper">
-              <div class="swiper-slide">
-                <div class="testi-item">
-                  <p>
-                    “A wonderful experience! They knew what they were doing and were incredibly knowledgeable throughout
-                    the process."
-                  </p>
-                  <div class="testi-author">
-                    <div class="author-img">
-                      <OptimizedImage src="/assets/img/testi/testi-author-1.webp" alt="" loading="lazy" />
-                    </div>
-                    <h4 class="name">Morgan Dufresne <span>Company Owner</span></h4>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+          <p class="home-testimonials__tagline">{testimonialStats.tagline}</p>
         </div>
+
+        <figure class="home-testimonials__quote">
+          <blockquote>
+            “I absolutely love my new modern living room! The clean lines, neutral tones, and minimalist interior
+            create such a calming &amp; stylish atmosphere. Highly recommend their modern interior design services!”
+          </blockquote>
+          <figcaption class="home-testimonials__author">
+            <OptimizedImage src={testimonial.image} alt="" width={64} height={64} sizes="64px" loading="lazy" />
+            <div>
+              <strong>{testimonial.author}</strong>
+              <span>{testimonial.role}</span>
+            </div>
+          </figcaption>
+        </figure>
       </div>
     </div>
   </div>
 </section>
-<!-- ./ testimonial-section -->

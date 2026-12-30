@@ -1,4 +1,5 @@
 @use 'components/mobile-panels';
+@use 'components/home-testimonials';
 @forward 'components/theme' with (
   $compact-spacing: true
 );

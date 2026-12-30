@@ -446,7 +446,9 @@ try {
     await page.waitForFunction((el) => el.swiper?.initialized, await region.elementHandle());
   }
 
-  assert.equal(await page.locator('.swiper-initialized').count(), 5);
+    assert.equal(await page.locator('.swiper-initialized').count(), 4);
+    assert.equal(await page.locator('.home-testimonials blockquote').count(), 1);
+    assert.equal(await page.locator('.home-testimonials .home-testimonials__author').count(), 1);
   assert.equal(await page.locator('.odometer-digit').count(), 11);
   const carouselState = await page.locator('[aria-roledescription="carousel"]').evaluateAll((carousels) =>
     carousels.map((carousel) => {
@@ -463,7 +465,6 @@ try {
     carouselState,
     [
       { label: 'Featured projects', exposed: 1, hiddenInert: true },
-      { label: 'Client testimonials', exposed: 1, hiddenInert: true },
       { label: 'Client logos', exposed: 2, hiddenInert: true },
       { label: 'Design articles', exposed: 1, hiddenInert: true },
     ],

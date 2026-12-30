@@ -1,5 +1,11 @@
 # UI and UX direction
 
+## Homepage testimonials
+
+The homepage uses a rounded photo beside the rating, summary, quote and author on desktop.
+At smaller widths the photo and content stack, and the rating summary wraps when space is limited.
+Keep the heading and gold accents aligned with the reference while preserving readable text at phone widths.
+
 ## Availability during enquiries
 
 While availability is unconfirmed, keep the editable draft visible and disable quote submission and selection-specific chat. Announce the status. Offer retry for a failed check and explicit removal for confirmed unavailable lines. The general enquiry opens in a separate tab without the selection, so the visitor can return to the original draft.
