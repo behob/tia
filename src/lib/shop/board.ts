@@ -1,7 +1,7 @@
 import { parseSelection } from './selection';
-import { compareDesigns } from './compare';
+import { compareDesigns, UnavailableDesign } from './compare';
 import { budget, boardLink, quantity, chatLink, selectionText } from './quotes';
-import { loadCards } from './cards';
+import { loadCards, loadHistory, checkQuoteCards } from './cards';
 import { priceLabel, productUrl, thumbnail, type ShopCard } from './catalogue';
 const find = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const dialog = find<HTMLDialogElement>('design-board');
@@ -29,6 +29,7 @@ try {
 }
 let shared: string[] = [];
 let cards: ShopCard[] | undefined;
+let boardIndex: ShopCard[] | undefined;
 const result = find('board-result');
 const retry = find<HTMLButtonElement>('board-retry');
 const chat = find<HTMLAnchorElement>('board-chat');
@@ -75,6 +76,7 @@ function selectionMessage() {
 }
 const comparisonQuote = find<HTMLButtonElement>('comparison-quote');
 function requestQuote(this: HTMLButtonElement) {
+  if (this.hidden || this.disabled) return;
   const refs = selection().join(',');
   const text = selectionMessage();
   // Stack the quote above the board. Native dialog dismissal restores
@@ -147,6 +149,7 @@ function refreshSaved() {
 }
 window.addEventListener('storage', (event) => {
   if (event.key === key || event.key === null) refreshSaved();
+  if (event.key === recentKey || event.key === null) refreshRecent();
 });
 function editBoard(change: () => void) {
   const apply = () => {
@@ -175,12 +178,62 @@ function persist() {
 const selection = () => Array.from(items.querySelectorAll<HTMLInputElement>('input:checked'), (el) => el.value);
 let comparisonIds = '';
 let refreshTotals: (() => void) | undefined;
+const uncertain = new Set<string>();
+const recheck = find<HTMLButtonElement>('retry-comparison');
+const comparisonStatus = find('comparison-status');
+let checking = false;
+function updatePrices() {
+  for (const row of items.querySelectorAll<HTMLElement>('article')) {
+    const card = cards?.find((p) => p.id === row.dataset.id);
+    const label = row.querySelector('.line-price');
+    if (card && label) label.textContent = priceLabel(card.price, card.estimate);
+  }
+}
+function comparisonFailure(error: unknown) {
+  checking = false;
+  comparisonStatus.textContent =
+    error instanceof UnavailableDesign
+      ? error.message + ' is unavailable. Deselect it to continue.'
+      : 'Could not confirm prices. Recheck availability before sharing.';
+  panel.replaceChildren();
+  update();
+}
+recheck.onclick = async () => {
+  if (!panel.hidden) {
+    comparisonIds = '';
+    update();
+    panel.focus();
+    return;
+  }
+  const chosen = selectedCards();
+  controller?.abort();
+  controller = new AbortController();
+  const { signal } = controller;
+  checking = true;
+  comparisonStatus.textContent = 'Checking availability…';
+  update();
+  try {
+    const current = await checkQuoteCards(chosen.map((p) => p.id));
+    if (signal.aborted) return;
+    const missing = current.findIndex((p) => !p);
+    if (missing >= 0) throw new UnavailableDesign(chosen[missing].name);
+    current.forEach((p, i) => {
+      Object.assign(chosen[i], p);
+      uncertain.delete(chosen[i].id);
+    });
+    checking = false;
+    comparisonStatus.textContent = 'Availability updated. Review the estimate.';
+    updatePrices();
+    update();
+  } catch (error) {
+    if (!signal.aborted) comparisonFailure(error);
+  }
+};
 function update() {
   const ids = repair.hidden ? selection() : [];
 
   compare.hidden = ids.length < 2 || ids.length > 3;
   if (compare.hidden) panel.hidden = true;
-  comparisonQuote.hidden = panel.hidden;
   quote.textContent = ids.length === 1 ? 'Get a quote' : 'Get a joint quote';
   compare.setAttribute('aria-expanded', String(!panel.hidden));
   compare.textContent = panel.hidden ? 'Compare designs' : 'Hide comparison';
@@ -190,27 +243,45 @@ function update() {
   const changed = nextIds !== comparisonIds;
   if (changed) {
     controller?.abort();
+    if (checking) comparisonStatus.textContent = '';
+    checking = false;
     comparisonIds = nextIds;
     refreshTotals = undefined;
   } else refreshTotals?.();
   if (!panel.hidden && changed) {
     controller = new AbortController();
     const { signal } = controller;
+    checking = true;
+    comparisonStatus.textContent = 'Checking prices…';
+    ids.forEach((id) => uncertain.add(id));
     void compareDesigns(panel, selectedCards(), quantities, signal)
-      .then((render) => {
-        if (!signal.aborted) refreshTotals = render;
+      .then((data) => {
+        if (signal.aborted || !data) return;
+        ids.forEach((id) => uncertain.delete(id));
+        checking = false;
+        comparisonStatus.textContent = data.notice;
+        refreshTotals = data.refresh;
+        updatePrices();
+        update();
       })
-      .catch(() => {
-        if (!signal.aborted) panel.textContent = 'Specifications unavailable. Reopen the comparison to retry.';
+      .catch((error) => {
+        if (!signal.aborted) comparisonFailure(error);
       });
   }
-  find('board-budget').textContent = ids.length ? budget(selectedCards(), quantities) : '';
-  chat.hidden = quote.hidden = !ids.length;
-  if (ids.length) {
+  const blocked = ids.some((id) => uncertain.has(id));
+  if (!blocked && !recheck.hidden) comparisonStatus.textContent = '';
+  recheck.hidden = !blocked || checking;
+  if (blocked && !checking && !comparisonStatus.textContent)
+    comparisonStatus.textContent = 'Recheck availability before sharing.';
+  const ready = ids.length > 0 && !blocked;
+  comparisonQuote.hidden = panel.hidden || !ready;
+  find('board-budget').textContent = ready ? budget(selectedCards(), quantities) : '';
+  chat.hidden = quote.hidden = !ready;
+  if (ready) {
     chat.href = chatLink(selectionMessage());
     chat.dataset.design = ids[0];
   } else chat.removeAttribute('href');
-  contact.hidden = copy.disabled = !ids.length;
+  contact.hidden = copy.disabled = !ready;
   contact.href =
     '/contact/?designs=' +
     ids.join(',') +
@@ -219,10 +290,10 @@ function update() {
     '&source=' +
     (browsingRecent ? 'recent' : shared.length ? 'shared' : 'personal') +
     '#enquiry';
-  if (!ids.length) contact.removeAttribute('href');
+  if (!ready) contact.removeAttribute('href');
   link.hidden = true;
-  link.value = ids.length ? boardLink(ids, quantities, !panel.hidden) : '';
-  find('import-board').hidden = !shared.length || !ids.length;
+  link.value = ready ? boardLink(ids, quantities, !panel.hidden) : '';
+  find('import-board').hidden = !shared.length || !ready;
   const count = items.querySelectorAll('input').length;
   toggle.hidden = !repair.hidden || count < 2;
   toggle.textContent = ids.length === count ? 'Deselect all' : 'Select all';
@@ -236,7 +307,10 @@ function update() {
         : '';
 }
 function render(checked?: string[]) {
-  items.replaceChildren();
+  const active = document.activeElement;
+  const focused = active?.closest('article');
+  const index = focused ? Array.from(items.children).indexOf(focused) : -1;
+  const scroll = dialog.scrollTop;
   const ids = shared.length || !repair.hidden ? shared : saved;
   find('board-title').textContent = !repair.hidden
     ? 'Review shared designs'
@@ -251,8 +325,20 @@ function render(checked?: string[]) {
       ? 'Choose the designs you want to save, share or enquire about.'
       : 'Save up to 12 designs. Estimates are subject to studio confirmation.';
   find('clear-recent').hidden = !browsingRecent;
+  const previous = new Map(Array.from(items.children, (el) => [(el as HTMLElement).dataset.id, el]));
+  for (const [id, row] of previous) if (!id || !ids.includes(id)) row.remove();
   for (const id of ids) {
+    const existing = previous.get(id);
+    if (existing && !shared.length) {
+      const box = existing.querySelector('input');
+      if (box) box.checked = !excluded.has(id);
+      const amount = existing.querySelector('select');
+      if (amount) amount.value = String(quantities.get(id) || 1);
+      continue;
+    }
+    existing?.remove();
     const row = document.createElement('article');
+    row.dataset.id = id;
     const p = cards?.find((item) => item.id === id);
     if (p) {
       const anchor = document.createElement('a');
@@ -295,6 +381,16 @@ function render(checked?: string[]) {
     items.appendChild(row);
   }
   update();
+  if (index >= 0 && !active?.isConnected && dialog.open && !find<HTMLDialogElement>('quick-quote').open) {
+    const next = items.children[Math.min(index, items.children.length - 1)];
+    const target =
+      next?.querySelector<HTMLElement>(active!.tagName) ??
+      next?.querySelector<HTMLElement>('button') ??
+      find('close-board');
+    target.focus({ preventScroll: true });
+    dialog.scrollTop = scroll;
+    target.scrollIntoView({ block: 'nearest' });
+  }
   if (!ids.length && repair.hidden) result.textContent = 'Use the heart on a design to save it here.';
 }
 function removeSaved(id: string) {
@@ -309,7 +405,11 @@ async function openBoard(
   comparison = false,
   amounts: number[] = [],
   issue = '',
+  checked?: string[],
 ) {
+  controller?.abort();
+  checking = false;
+  comparisonStatus.textContent = '';
   const request = ++opening;
   const retrying = document.activeElement === retry;
   retry.hidden = true;
@@ -329,11 +429,17 @@ async function openBoard(
   update();
   result.textContent = 'Loading designs…';
   try {
-    if ((saved.length || shared.length) && !cards) {
-      const index = await loadCards();
-      if (request !== opening || !dialog.open) return;
-      cards = index.products;
-    }
+    if (saved.length || shared.length) {
+      if (historyMode) {
+        const products = await loadHistory(ids);
+        if (request !== opening || !dialog.open) return;
+        cards = products.map((p) => ({ ...p }));
+      } else {
+        boardIndex ??= (await loadCards()).products.map((p) => ({ ...p }));
+        if (request !== opening || !dialog.open) return;
+        cards = boardIndex;
+      }
+    } else cards = boardIndex;
     if (request !== opening || !dialog.open) return;
     if (!historyMode && (ids.length || issue)) {
       const valid = ids.filter((id) => cards?.some((p) => p.id === id));
@@ -371,13 +477,13 @@ async function openBoard(
         };
       }
     }
-    render();
+    render(checked);
     if (comparison && !compare.hidden) compare.click();
   } catch {
     if (request !== opening || !dialog.open) return;
     result.textContent = 'Unable to check designs. Check your connection and try again.';
     retry.hidden = false;
-    retry.onclick = () => void openBoard(ids, historyMode, comparison, amounts, issue);
+    retry.onclick = () => void openBoard(ids, historyMode, comparison, amounts, issue, checked);
     retry.focus();
   }
 }
@@ -403,7 +509,6 @@ dialog.addEventListener('close', () => {
   if (dialog.open) return;
   controller?.abort();
   opening++;
-  controller?.abort();
   if (incomingHash && location.hash === incomingHash) {
     const url = new URL(location.href);
     const params = new URLSearchParams(incomingHash.slice(1));
@@ -431,7 +536,40 @@ toggle.onclick = () => {
   changeSelection();
 };
 if (quick) quick.onclick = () => openBoard();
-recentButton.onclick = () => openBoard(recent, true);
+function refreshRecent() {
+  let latest: string[];
+  try {
+    latest = parse(localStorage.getItem(recentKey) || '');
+  } catch {
+    return;
+  }
+  if (latest.join() === recent.join()) return;
+  recent = latest;
+  sync();
+  if (dialog.open && browsingRecent) {
+    if (!recent.length) {
+      opening++;
+      dialog.close();
+      if (!find<HTMLDialogElement>('quick-quote').open) find('open-board').focus();
+    } else if (!find<HTMLDialogElement>('quick-quote').open) {
+      const picked = selection();
+      const prior = quantities;
+      const selected = recent.filter((id) => !prior.has(id) || picked.includes(id));
+      void openBoard(
+        recent,
+        true,
+        !panel.hidden,
+        recent.map((id) => prior.get(id) ?? 1),
+        '',
+        selected,
+      );
+    }
+  }
+}
+recentButton.onclick = () => {
+  refreshRecent();
+  if (recent.length) void openBoard(recent, true);
+};
 find('clear-recent').onclick = () => {
   try {
     localStorage.removeItem(recentKey);
@@ -450,16 +588,13 @@ window.addEventListener('pageshow', (event) => {
   try {
     if (pageOnly) return;
     saved = parse(localStorage.getItem(key) || '');
-    recent = parse(localStorage.getItem(recentKey) || '');
+    refreshRecent();
     restoreSelection();
     sync();
+    if (dialog.open && browsingRecent) return;
     if (dialog.open && !panel.hidden) comparisonIds = '';
     if (dialog.open && !cards && !shared.length && saved.length && retry.hidden) void openBoard();
-    else if (dialog.open && cards && retry.hidden) {
-      if (browsingRecent) shared = recent;
-      if (browsingRecent && !recent.length) dialog.close();
-      else render(selection());
-    }
+    else if (dialog.open && cards && retry.hidden) render(selection());
   } catch {
     /* Keep in-memory changes. */
   }
@@ -473,7 +608,15 @@ viewPersonal.onclick = () => {
 find('import-board').onclick = () => {
   const request = opening;
   editBoard(() => {
-    if (request !== opening || !dialog.open || !shared.length || !selection().length || !repair.hidden) return;
+    if (
+      request !== opening ||
+      !dialog.open ||
+      find('import-board').hidden ||
+      !shared.length ||
+      !selection().length ||
+      !repair.hidden
+    )
+      return;
     const conflicts = selectedCards()
       .filter((p) => saved.includes(p.id) && (excluded.has(p.id) || personal.get(p.id) !== quantities.get(p.id)))
       .map(
@@ -559,7 +702,6 @@ function queueChange(id: string, count: number) {
     } else if (dialog.open && !shared.length && repair.hidden && retry.hidden) {
       if (cards) render();
       else if (saved.length) void openBoard();
-      if (!count) find('close-board').focus();
     }
   });
 }

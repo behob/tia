@@ -76,3 +76,25 @@ export async function loadRecent(ids: string[]) {
   const { products }: { products: { id: string; name: string; cover: string }[] } = await response.json();
   return products;
 }
+
+export async function loadHistory(ids: string[]) {
+  if (pending) return (await pending).products.filter((p) => ids.includes(p.id));
+  const response = await fetch('/api/shop/catalogue?' + new URLSearchParams({ history: ids.join(',') }), {
+    cache: 'no-store',
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!response.ok) throw new Error('History unavailable');
+  const { products }: { products: ShopCard[] } = await response.json();
+  if (
+    !Array.isArray(products) ||
+    !products.every(
+      (p) =>
+        ids.includes(p.id) &&
+        p.name &&
+        p.images?.[0] &&
+        (p.price === null || (Number.isFinite(p.price) && p.price >= 0)),
+    )
+  )
+    throw new Error('Invalid history');
+  return products;
+}

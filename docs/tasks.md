@@ -2,6 +2,18 @@
 
 ## Production and next phases
 
+[Live audit for Phases 78–82](audit-phase-77.md) · 30 December 2026 · owner approvals excluded.
+
+- [x] 78 — Clear recent history across tabs and bound history-only reads.
+- [x] 79 — Reconcile comparison prices and availability before handoff.
+- [x] 80 — Stabilize the filtered shop during loading.
+- [x] 81 — Preserve keyboard focus during cross-tab changes.
+- [x] 82 — Respect reduced motion and improve sector readability.
+
+### Phases 73–77
+
+[Phase 77 production verification](phase-77.md) · f4f4fe2 · 30 December 2026.
+
 The [Phases 73–77 release](runbook.md#phase-77-release-checks) includes Bootstrap 6.0.0-alpha.2, GSAP 3.15.1 and Swiper 14.5.0. The baseline is Phase 72 at `9ba0731`. See the [live audit and proposed Phases 73–77](audit-phase-72.md) for reproduction steps and acceptance criteria. Owner approvals are excluded.
 
 - [x] 73 — Prevent saved designs being overwritten across tabs.

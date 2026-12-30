@@ -1,5 +1,9 @@
 # Product requirements
 
+## Phases 78–82
+
+Follow the [Phase 77 audit](audit-phase-77.md). History clearing must reach other tabs without removing saves. Keep board controls focused through unrelated edits. Never share a conflicting estimate. Preserve a usable server-rendered catalogue while filters load. Allow sector articles to be read without automatic advances or mandatory swipes.
+
 ## Phases 73–77
 
 Follow the [Phase 72 audit](audit-phase-72.md). Reconcile saved membership across tabs, preserving tab-specific quantities, exclusions and active shared requests. Keep failed shared links retryable without enabling unverified handoffs. Avoid repeat item loads for quantity edits and full catalogue loads for recent tiles. Preserve meaningful headings without JavaScript. Report import checkpoints without visitor content.

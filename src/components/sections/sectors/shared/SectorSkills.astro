@@ -4,7 +4,7 @@ interface Props {}
 ---
 
 <section class="skill-section pt-130 pb-130 overflow-hidden fade-wrapper">
-  <div class="skill-text">tia</div>
+  <div class="skill-text" aria-hidden="true"></div>
   <div class="shape-1"><OptimizedImage src="/assets/img/shapes/skill-shape-1.webp" alt="shape" loading="lazy" /></div>
   <div class="container container-2">
     <div class="row section-heading-wrap pl-0 mw-100 fade-top">
@@ -104,3 +104,7 @@ interface Props {}
     </div>
   </div>
 </section>
+
+<style>
+  .skill-text::before { content: "tia"; }
+</style>

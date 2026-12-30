@@ -58,7 +58,9 @@ interface Props {
     <button type="button" id="toggle-board" hidden>Select all</button>
   </div>
   <p role="status" id="board-result"></p>
-    <button type="button" id="board-retry" hidden>Retry loading designs</button>
+  <button type="button" id="board-retry" hidden>Retry loading designs</button>
+  <p role="status" id="comparison-status"></p>
+  <button type="button" id="retry-comparison" hidden>Recheck availability</button>
   <div id="board-repair" hidden>
     <p role="alert"></p>
     <button type="button" id="keep-lines">Keep valid designs only</button>
@@ -127,6 +129,10 @@ interface Props {
     outline: 2px solid #cdae7a;
   }
 
+  #comparison-status:empty {
+    display: none;
+  }
+  #comparison-status,
   #board-repair,
   #board-result {
     overflow-wrap: anywhere;

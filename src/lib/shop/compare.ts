@@ -1,5 +1,7 @@
 import { priceLabel, productUrl, thumbnail, type Product, type ShopCard } from './catalogue';
+import { checkQuoteCards } from './cards';
 import { lineFils } from './quotes';
+export class UnavailableDesign extends Error {}
 export async function compareDesigns(
   panel: HTMLElement,
   cards: ShopCard[],
@@ -7,16 +9,35 @@ export async function compareDesigns(
   signal: AbortSignal,
 ) {
   panel.textContent = 'Loading specifications…';
-  const products = await Promise.all(
+  const details = await Promise.all(
     cards.map(async (card) => {
-      const res = await fetch('/api/shop/catalogue?item=' + encodeURIComponent(card.id), { signal });
-      if (!res.ok) throw Error('Unavailable');
+      const res = await fetch('/api/shop/catalogue?item=' + encodeURIComponent(card.id), {
+        signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
+      }).catch(() => null);
+      if (res?.status === 404) return null;
+      if (!res?.ok) return undefined;
       const p: Product = ((await res.json()) as { products: Product[] }).products[0];
-      if (p.id !== card.id) throw Error('Unavailable');
+      if (p?.id !== card.id || !(p.price === null || (Number.isFinite(p.price) && p.price >= 0)))
+        throw Error('Invalid item');
       return p;
     }),
   );
   if (signal.aborted) return;
+  const notice: string[] = [];
+  if (details.some((p, i) => !p || p.price !== cards[i].price)) {
+    const current = await checkQuoteCards(cards.map((card) => card.id));
+    if (signal.aborted) return;
+    const missing = current.findIndex((p) => !p);
+    if (missing >= 0) throw new UnavailableDesign(cards[missing].name);
+    if (details.some((p, i) => p === null || (p && p.price !== current[i]!.price))) throw Error('Conflicting prices');
+    if (current.some((p, i) => p!.price !== cards[i].price)) notice.push('Prices updated. Review the new estimate.');
+    current.forEach((p, i) => Object.assign(cards[i], p));
+  }
+  if (details.includes(undefined)) notice.push('Some specifications are unavailable. Reopen the comparison to retry.');
+  const products = details.map(
+    (p, i) =>
+      p ?? { ...cards[i], description: '', material: '', finish: '', dimensions: '', status: 'published' as const },
+  );
   const totals: (() => void)[] = [];
   const table = document.createElement('table');
   const caption = table.createCaption();
@@ -82,5 +103,5 @@ export async function compareDesigns(
     panel.appendChild(note);
   }
   if (document.activeElement === panel) panel.scrollIntoView({ block: 'start' });
-  return () => totals.forEach((refresh) => refresh());
+  return { refresh: () => totals.forEach((refresh) => refresh()), notice: notice.join(' ') };
 }

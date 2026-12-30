@@ -1,3 +1,5 @@
+import { boardChecks } from './reconciliation.mjs';
+import { checkFilterLayout } from './filter-layout.mjs';
 import { checkBoardChanges } from './board-changes.mjs';
 import { checkLookupRecovery } from './lookup-recovery.mjs';
 import { checkPageStructure } from './page-structure.mjs';
@@ -366,6 +368,8 @@ try {
   assert(!directoryHtml.includes('/assets/js/'));
   assert(!directoryHtml.includes('venobox.min.css') && !directoryHtml.includes('/assets/css/animation.css'));
   browser = await chromium.launch();
+  await boardChecks(browser,base);
+  await checkFilterLayout(browser,base);
   await checkBoardChanges(browser, base, cards.products);
   await checkLookupRecovery(browser, base, cards.products);
   await checkPageStructure(browser, base);

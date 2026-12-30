@@ -1,5 +1,9 @@
 # Runbook: environments, deploys and rollback
 
+## Phase 82 release checks
+
+Use the Phase 77 sequence with shop cache 29 and no migration. Check [cross-tab and pricing fixtures](../scripts/shop-admin/reconciliation.mjs), [filter positions](../scripts/shop-admin/filter-layout.mjs) and [sector interactions](../scripts/sector-motion.mjs). The local suite checks the six layout profiles. For a full comparison pass five runs to checkFilterLayout against the isolated fixture worker. The performance report includes resultsTop samples. Keep price injections and delayed responses local. Verify the hosted history dialog uses bounded reads and real comparison totals agree. Keep release probes first-party and read-only.
+
 ## Phase 77 release checks
 
 Use the Phase 72 sequence with shop cache 28 and no migration. Include the pinned Bootstrap prerelease, GSAP and Swiper. Run `npm run build:vendor` before verification and confirm reproducible output. Check the imports section of each outcome file for width, elapsed time, last completed step, failure class and aggregate same-origin response statuses. Keep initial results separate. Include the article and Bathroom category in accessibility checks, with and without JavaScript. The local shop suite intentionally injects an import failure before verifying recovery at the next width.

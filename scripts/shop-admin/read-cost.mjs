@@ -99,6 +99,21 @@ try {
   );
   assert(report['category 304'].rows < report['category after change'].rows);
   assert(report.article.rows < report['article after change'].rows);
+  for (const n of [1, 12]) {
+    const ids = designs
+      .slice(0, n)
+      .map((p) => p.id)
+      .reverse();
+    await measure('history ' + n, async () => {
+      const result = await sql.historyCards(db, ids);
+      assert.deepEqual(
+        result.products.map((p) => p.id),
+        ids,
+      );
+      return result;
+    });
+    assert(report['history ' + n].rows < report.cards.rows && report['history ' + n].bytes < report.cards.bytes);
+  }
   for (const n of [1, 11]) {
     const recent = designs
       .slice(0, n)
@@ -142,6 +157,10 @@ try {
   const result = await sql.quoteCards(db, ids);
   assert.deepEqual(
     (await sql.recentCards(db, ids)).products.map((p) => p.id),
+    ids.slice(1),
+  );
+  assert.deepEqual(
+    (await sql.historyCards(db, ids)).products.map((p) => p.id),
     ids.slice(1),
   );
   assert.equal(result.products[0], null);

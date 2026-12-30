@@ -1,7 +1,7 @@
 import { shopTrace } from '../../../lib/shop/availability';
 import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
-import { publicCatalogue, publicRevision, quoteCards, recentCards } from '../../../lib/shop/public-rows';
+import { publicCatalogue, publicRevision, quoteCards, recentCards, historyCards } from '../../../lib/shop/public-rows';
 import { parseSelection } from '../../../lib/shop/selection';
 import { ensureReady, imageResponse } from '../../../lib/shop/store';
 import { PUBLIC_CACHE, shopEtag, notModified } from '../../../lib/shop/http-cache';
@@ -24,17 +24,23 @@ export const GET: APIRoute = async ({ params, url, request }) => {
     if (file !== 'catalogue')
       return await imageResponse(env.SHOP_DB, env.SHOP_MEDIA, imageMatch![1], headers, false, !!imageMatch![2]);
     const recent = url.searchParams.has('recent');
-    const selection = recent
-      ? parseSelection(new URLSearchParams({ designs: url.searchParams.get('recent')! }), 'designs')
-      : url.searchParams.has('designs')
-        ? parseSelection(url.searchParams, 'designs')
-        : null;
+    const history = url.searchParams.has('history');
+    const selection =
+      recent || history
+        ? parseSelection(
+            new URLSearchParams({ designs: url.searchParams.get(recent ? 'recent' : 'history')! }),
+            'designs',
+          )
+        : url.searchParams.has('designs')
+          ? parseSelection(url.searchParams, 'designs')
+          : null;
     if (selection && (selection.issue || (recent && selection.ids.length > 11) || url.searchParams.size !== 1))
       return new Response(null, { status: 400, headers });
     trace.begin('initialize');
     await ensureReady(env.SHOP_DB);
     if (selection) {
       trace.begin('items');
+      if (history) return Response.json(await historyCards(env.SHOP_DB, selection.ids), { headers });
       return Response.json(
         recent ? await recentCards(env.SHOP_DB, selection.ids) : await quoteCards(env.SHOP_DB, selection.ids),
         { headers },

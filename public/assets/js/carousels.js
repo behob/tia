@@ -204,65 +204,43 @@
       },
     });
 
-  // Blog Carousel
-  if (document.querySelector('.blog-carousel-2'))
-    new Swiper('.blog-carousel-2', {
-      slidesPerView: 3,
+  // Sector articles are manually advanced so reading time is unlimited.
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  document.querySelectorAll('.blog-carousel-2, .blog-carousel-3').forEach((el) => {
+    const swiper = new Swiper(el, {
+      slidesPerView: 1,
       spaceBetween: 24,
-      slidesPerGroup: 1,
       rewind: true,
-      autoplay: true,
-      grabcursor: true,
-      speed: 800,
+      autoplay: false,
+      grabCursor: true,
+      speed: motion.matches ? 0 : 400,
       breakpoints: {
-        320: {
-          slidesPerView: 1,
-          slidesPerGroup: 1,
-        },
-        767: {
-          slidesPerView: 2,
-          slidesPerGroup: 1,
-        },
-        1024: {
-          slidesPerView: 3,
-          slidesPerGroup: 1,
-        },
-        1199: {
-          slidesPerView: 3,
-          slidesPerGroup: 1,
-        },
+        767: { slidesPerView: 2 },
+        1024: { slidesPerView: el.classList.contains('blog-carousel-2') ? 3 : 2 },
       },
     });
-
-  // Blog Carousel
-  if (document.querySelector('.blog-carousel-3'))
-    new Swiper('.blog-carousel-3', {
-      slidesPerView: 2,
-      spaceBetween: 24,
-      slidesPerGroup: 1,
-      rewind: true,
-      autoplay: true,
-      grabcursor: true,
-      speed: 800,
-      breakpoints: {
-        320: {
-          slidesPerView: 1,
-          slidesPerGroup: 1,
-        },
-        767: {
-          slidesPerView: 2,
-          slidesPerGroup: 1,
-        },
-        1024: {
-          slidesPerView: 2,
-          slidesPerGroup: 1,
-        },
-        1199: {
-          slidesPerView: 2,
-          slidesPerGroup: 1,
-        },
-      },
-    });
+    const controls = document.createElement('div');
+    controls.className='article-controls';
+    el.before(controls);
+    for(const direction of ['Previous','Next']){
+      const button=document.createElement('button');
+      button.type='button';
+      button.textContent=direction+' article';
+      button.onclick=()=>direction==='Next'?swiper.slideNext():swiper.slidePrev();
+      controls.appendChild(button);
+    }
+    function sync(){
+      controls.hidden=swiper.isLocked;
+      swiper.slides.forEach((slide,index)=>{
+        const hidden=index<swiper.activeIndex||index>=swiper.activeIndex+swiper.params.slidesPerView;
+        slide.inert=hidden;
+        slide.setAttribute('aria-hidden',String(hidden));
+      });
+    }
+    swiper.on('slideChange transitionEnd resize lock unlock update',sync);
+    motion.addEventListener('change',()=>{swiper.params.speed=motion.matches?0:400;});
+    sync();
+  });
 
   function trackSlides(carousel) {
     const swiper = carousel.swiper;
@@ -282,7 +260,7 @@
     carousel.addEventListener('focusin', () => swiper.autoplay?.stop());
     syncAccessibleSlides();
   }
-  document.querySelectorAll('.swiper').forEach(trackSlides);
+  document.querySelectorAll('.swiper:not(.blog-carousel-3)').forEach(trackSlides);
 
   function startGallery(gallery) {
     if (gallery.swiper) return;

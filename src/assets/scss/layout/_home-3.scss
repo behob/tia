@@ -874,6 +874,22 @@
   }
 }
 
+.article-controls:not([hidden]) {
+  display:flex;
+  gap:10px;
+  justify-content:flex-end;
+  margin-bottom:20px;
+  button {
+    border:1px solid #765123;
+    border-radius:24px;
+    min-height:44px;
+    padding:8px 14px;
+    background:white;
+    color:#604426;
+    font-size:14px;
+    &:focus-visible {outline:3px solid #765123;outline-offset:3px}
+  }
+}
 .blog-carousel-2 {
   overflow: hidden;
   .swiper-slide {

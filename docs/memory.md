@@ -1,6 +1,8 @@
 # Project memory
 
-[Phases 73–77](audit-phase-72.md) include Bootstrap 6.0.0-alpha.2, GSAP 3.15.1 and Swiper 14.5.0. See [architecture](architecture.md) for the vendor build and [release checks](runbook.md#phase-77-release-checks) for cache 28. Owner approvals excluded.
+[Phases 78–82](audit-phase-77.md) address history clearing, comparison prices, stable filtering, board focus and sector motion. [Release procedure](runbook.md#phase-82-release-checks) uses shop cache 29 without migration. Owner approvals excluded.
+
+[Phases 73–77](phase-77.md) deployed as f4f4fe2 on 30 December 2026 with Bootstrap 6.0.0-alpha.2, GSAP 3.15.1 and Swiper 14.5.0. See [architecture](architecture.md) for the vendor build and [release checks](runbook.md#phase-77-release-checks) for cache 28. Owner approvals excluded.
 
 [Phase 72 production](phase-72.md) at `9ba0731` on 29 December. One first-run importBoard320 failure remains unexplained. Five targeted repeats passed.
 

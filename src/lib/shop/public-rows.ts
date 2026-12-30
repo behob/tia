@@ -12,6 +12,27 @@ export async function recentCards(db: D1Database, ids: string[]) {
   return { products: results };
 }
 
+// Up to twelve published designs, ordered by the caller's recent history.
+export async function historyCards(db: D1Database, ids: string[]) {
+  const { results } = await db
+    .prepare(
+      `SELECT p.id,p.name,p.category,p.price,json_extract(p.details,'$.alt') AS alt,json_extract(p.details,'$.estimate') AS estimate,json_extract(p.details,'$.images[0]') AS cover FROM json_each(?) j CROSS JOIN shop_products p ON p.id=j.value WHERE p.status='published' ORDER BY j.key`,
+    )
+    .bind(JSON.stringify(ids))
+    .all<{
+      id: string;
+      name: string;
+      category: string;
+      price: number | null;
+      alt: string;
+      estimate: number | null;
+      cover: string;
+    }>();
+  return {
+    products: results.map(({ cover, estimate, ...card }) => ({ ...card, estimate: !!estimate, images: [cover] })),
+  };
+}
+
 // One slot per validated ID, including unavailable lines. Drive indexed lookups from the short list.
 export async function quoteCards(db: D1Database, ids: string[]) {
   const { results } = await db

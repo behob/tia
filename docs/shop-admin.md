@@ -1,5 +1,9 @@
 # TIA shop administration
 
+## Recent design dialog
+
+GET `/api/shop/catalogue?history=id1,id2` accepts 1–12 distinct references as the only parameter. It returns ordered published cards with a single cover and price fields, omitting withdrawn designs. Responses use no-store. The separate rail and quote contracts remain unchanged.
+
 ## Recently viewed tiles
 
 GET `/api/shop/catalogue?recent=id1,id2` accepts 1–11 distinct references without extra query parameters. It returns published IDs, names and cover paths in requested order, omitting unavailable products. The response uses no-store. The quote endpoint retains positional nulls and its own validation.

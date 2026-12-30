@@ -1092,11 +1092,19 @@ $compact-spacing: false !default;
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  #scroll-percentage,
+  #scroll-percentage.active {
+    animation: none;
+    transition: none;
+  }
+}
+
 #scroll-percentage-value {
   height: calc(100% - 6px);
   width: calc(100% - 6px);
   background-color: var(--tl-color-common-white);
-  color: var(--tl-color-theme-primary);
+  color: #765123;
   border-radius: 50%;
   display: grid;
   place-items: center;

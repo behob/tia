@@ -1,3 +1,4 @@
+import { observeResults } from './shop-admin/filter-layout.mjs';
 import { checkBathroomResults } from './filter-readiness.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
@@ -88,6 +89,7 @@ try {
 
       const url = new URL(route, baseUrl).href;
       const filtered = route === '/shop/?category=Bathroom';
+      if (filtered) await page.addInitScript(observeResults);
       const response = await page.goto(url, { waitUntil: 'load' });
       if (!response?.ok()) throw new Error(`${route} returned ${response?.status()}`);
       await page.waitForTimeout(2500);
@@ -114,6 +116,7 @@ try {
 
         return {
           cls: audit.cls,
+          resultsTop: window.shopTiming?.top,
           domContentLoadedMs: navigation.domContentLoadedEventEnd,
           fcpMs: fcp,
           lcpMs: audit.lcp,
@@ -189,7 +192,7 @@ const report = {
   methodology: {
     browser: 'Playwright bundled Chromium',
     cache: 'fresh browser context per run',
-      requests: 'same-origin GET only, service workers blocked',
+    requests: 'same-origin GET only, service workers blocked',
     cpuThrottling: 'none',
     fieldData: false,
     networkThrottling: 'none',

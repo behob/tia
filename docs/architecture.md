@@ -1,5 +1,13 @@
 # Project architecture
 
+## Phases 78–82
+
+Shop cache 29, no migration. [The board](../src/lib/shop/board.ts) reconciles recent history on storage events, before opening and on restored pages. It invalidates pending loads when cleared. Personal rows retain DOM controls by ID. The standalone history dialog uses up to twelve published cards and the rail still uses up to eleven covers. Both can reuse a loaded index.
+
+[Comparisons](../src/lib/shop/compare.ts) reconcile inconsistent prices or missing item data with a bounded, ordered quote lookup. Conflicts suppress handoffs until resolved. An unavailable specification can still show a verified unit price. Quantity changes only update calculated cells. Enquiry validation remains independent.
+
+The filtered [shop](../src/pages/shop.astro) reserves the toolbar and count while JavaScript prepares the drawer and filters. [Frame samples](../scripts/shop-admin/filter-layout.mjs) complement layout shift measurements. The sector article carousels use manual navigation, keyboard focus on visible cards and live motion preferences.
+
 ## Phases 73–77
 
 Shop cache 28, no migration. [Board edits](../src/lib/shop/board.ts) read current membership under an origin-wide Web Lock. Pending heart edits survive same-tab navigation through a short sessionStorage queue. Storage events reconcile other tabs while session quantities and exclusions remain local. Without Web Locks the handler rereads membership before writing, with no guarantee of simultaneous write ordering. Blocked storage falls back to page memory. Shared links retry the original selection in the dialog. Only a validated catalogue may trigger repair.

@@ -964,8 +964,32 @@ const pages = shop ? Math.ceil(shop.total / PAGE_SIZE) : 0;
     font-size: 15px;
   }
 
+  /* Reserve the filtered toolbar before the index and drawer are ready. */
+  @media (scripting: enabled) and (max-width: 850px) {
+    .browse > aside {
+      display: none;
+    }
+    #filters-open[hidden] {
+      display: block !important;
+      visibility: hidden;
+    }
+  }
   @media (scripting: enabled) {
-    .shop-grid[data-filtered] :is(.features, .category-strip, .collection-intro p, .library-title > span) {
+    .shop-grid[data-filtered] #design-count {
+      display: block;
+      min-height: 26px;
+      line-height: 26px;
+    }
+    .shop-grid[data-filtered] #active-filters:empty:has(+ #loading-index) {
+      display: block;
+      height: 43px;
+    }
+    .shop-grid[data-filtered] #loading-index:not([hidden]) {
+      margin: -65px 0 22px;
+      min-height: 43px;
+      line-height: 1.4;
+    }
+    .shop-grid[data-filtered] :is(.features, .category-strip, .collection-intro > p, .library-title > span) {
       display: none;
     }
   }

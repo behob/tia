@@ -53,8 +53,9 @@ interface Props {
     sync();
   }
   function refresh() {
+    const current = generation + 1;
     void display().catch(() => {
-      section.hidden = true;
+      if (current === generation) section.hidden = true;
     });
   }
   const observer = new IntersectionObserver(
@@ -67,6 +68,14 @@ interface Props {
     { rootMargin: '400px' },
   );
   observer.observe(document.querySelector('.product-description')!);
+  window.addEventListener('storage', (event) => {
+    if (event.key === null || event.key === 'tia-recent-v1') {
+      generation++;
+      rail.replaceChildren();
+      section.hidden = true;
+      if (event.newValue) refresh();
+    }
+  });
   window.addEventListener('tia:history-cleared', () => {
     generation++;
     section.hidden = true;
