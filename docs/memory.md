@@ -1,3 +1,5 @@
+31 December audit follow-up: [runbook](runbook.md#31-december-audit-follow-up) records query-string redaction and the existing admin MFA configuration; keep business claims pending owner evidence and complete the isolated backup verification.
+
 # Project memory
 
 [Phases 78–82](audit-phase-77.md) address history clearing, comparison prices, stable filtering, board focus and sector motion. [Release procedure](runbook.md#phase-82-release-checks) uses shop cache 29 without migration. Owner approvals excluded.

@@ -1,5 +1,7 @@
 # Editorial review
 
+On 31 December 2026 the owner reconfirmed keeping existing business claims pending evidence. Do not mark the register approved or publish inferred corrections.
+
 ## Phase 61 inventory · awaiting evidence
 
 On 28 December 2026 the owner chose to retain existing wording while the technical changes ship. Review [the source](../src/data/studioHistory.ts) against dated records before changing any figure. Confirm the scope, effective date and approved wording for each row.

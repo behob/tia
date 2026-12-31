@@ -280,3 +280,8 @@ Private D1 exports were restored before and after 0020 on 24 December 2026. Stag
 - `HomeBlog.astro` and the four sector article components now render the actual top `getBlogPosts()` covers with responsive WebP `srcset`/`sizes` matching `src/worker.ts`'s `ORDER BY published_on DESC, order, slug LIMIT 4`.
 - `src/worker.ts` compares the full build-time `data-cover` path with the published cover via `src/lib/blog/originals.json`, then removes the marker. Matching covers retain responsive candidates. Title-based alt text follows editorial changes. Only changed or newly uploaded covers trigger dynamic rewriting to `/api/blog-media/...`.
 - After deploying, run `npm run audit:performance` on a networked machine with Chromium to capture a fresh mobile baseline against the 2.5 s LCP target.
+
+
+## 31 December audit follow-up
+
+Cloudflare Worker script settings now redact request query strings in logs and traces in staging and production. Existing log collection and trace settings were preserved. The source configuration sets the same value to prevent deployment drift. The admin application is configured for independent TOTP MFA with a 24-hour session; confirm a fresh authorized sign-in and recovery before changing that policy. The owner confirmed existing business claims should remain pending evidence. Current and historical D1 Time Travel bookmarks were available, but this does not replace restoration of a current private D1/R2 snapshot on an isolated host.

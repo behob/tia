@@ -1,21 +1,11 @@
-# Security Policy
+# Security policy
 
-## Supported Versions
+## Supported deployment
 
-Use this section to tell people about which versions of your project are
-currently being supported with security updates.
+Report security issues affecting the currently maintained TIA Interiors website at https://tiadecors.com or its associated admin application. Historical commits and template versions are not separately supported releases.
 
-| Version | Supported          |
-| ------- | ------------------ |
-| 5.1.x   | :white_check_mark: |
-| 5.0.x   | :x:                |
-| 4.0.x   | :white_check_mark: |
-| < 4.0   | :x:                |
+## Reporting a vulnerability
 
-## Reporting a Vulnerability
+Contact the studio privately at info@tiadecors.com with the subject "Security vulnerability report". Include the affected URL, a concise description, safe reproduction steps and the potential impact. Do not include passwords, API keys, personal information, customer records or full database exports. Do not post sensitive details in public GitHub issues.
 
-Use this section to tell people how to report a vulnerability.
-
-Tell them where to go, how often they can expect to get an update on a
-reported vulnerability, what to expect if the vulnerability is accepted or
-declined, etc.
+Test only within your authorization. Avoid disrupting the service, accessing other users' data or changing production records. The studio will review reports and coordinate next steps privately.
