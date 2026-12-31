@@ -83,8 +83,19 @@ const fixture =
     );
   };
 for (const target of ['production', 'staging']) await checkStudioRelease(fixture(target), target);
+await checkStudioRelease(
+  fixture('production', {
+    '/admin/': new Response('<html>Challenge</html>', {
+      status: 403,
+      headers: { 'cf-mitigated': 'challenge', 'content-type': 'text/html' },
+    }),
+  }),
+  'production',
+);
 for (const [path, response] of [
   ['/admin/crm/', new Response('public')],
+  ['/admin/', new Response(null, { status: 403 })],
+  ['/admin/', new Response('not a challenge page', { status: 403, headers: { 'cf-mitigated': 'challenge' } })],
   ['/admin/quote/', new Response(null, { status: 404 })],
   ['/admin/services/', Response.redirect('https://example.org/', 302)],
   ['/studio-sitemap.xml', new Response('<loc>' + site + service + '</loc>')],
@@ -96,7 +107,7 @@ for (const [path, response] of [
     error.message.includes(path),
   );
 }
-console.log('Studio release fixtures passed for both environments and seven failure cases.');
+console.log('Studio release fixtures passed for both environments and nine failure cases.');
 
 const { runStages } = await import('./outcome-stages.mjs');
 const { shopTrace, unavailable } = await import('../src/lib/shop/availability.ts');
