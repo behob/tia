@@ -6,7 +6,7 @@ interface Props {}
 <section class="sponsor-section sponsor-1 bg-grey pt-120 pb-130 overflow-hidden">
   <div class="container">
     <div class="sponsor-text-wrap">
-      <h5 class="sponsor-text">Our Website <span>75000</span>+ VIP Customer</h5>
+      <p class="sponsor-text">Our Website <span>75000</span>+ VIP Customer</p>
     </div>
     <div class="sponsor-carousel swiper" role="region" aria-roledescription="carousel" aria-label="Client logos">
       <div class="swiper-wrapper">
@@ -45,3 +45,12 @@ interface Props {}
   </div>
 </section>
 <!-- ./ sponsor-section -->
+
+<style>
+  .sponsor-text {
+    font-family: var(--tl-ff-heading);
+    color: var(--tl-color-heading-primary);
+    line-height: 1.2;
+    transition: all 0.3s ease-in-out;
+  }
+</style>
